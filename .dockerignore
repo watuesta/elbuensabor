@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+!.env.example
+pgdata
+backups
+*.sql
+*.sql.gz
+*.dump
+staticfiles
+docs
+**/__pycache__
+**/.DS_Store
+.claude
+.venv
