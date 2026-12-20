@@ -51,12 +51,15 @@
     {% if despacho and not despacho.abierto %}
       <section class="tarjeta despacho-salido">
         <div>
-          <span class="pastilla pastilla--reparto">{% icono "en_reparto" %}En reparto</span>
-          <p class="despacho-salido__texto">Despachado el {{ despacho.despachado_en|date:"j b Y" }} a las {{ despacho.despachado_en|time:"g:i a" }} por {{ despacho.despachado_por }}. Para agregar o cambiar productos usa «Editar despacho»; el cambio queda registrado.</p>
+          {% include "operacion/_pastilla_despacho.html" %}
+          <p class="despacho-salido__texto">Despachado el {{ despacho.despachado_en|date:"j b Y" }} a las {{ despacho.despachado_en|time:"g:i a" }} por {{ despacho.despachado_por }}.
+            {% if despacho.cuenta_recibida %}Las cuentas se entregaron el {{ despacho.cuenta_recibida.recepcion.creado_en|date:"j b Y" }}: el despacho ya no se cambia.{% else %}Para agregar o cambiar productos usa «Editar despacho»; el cambio queda registrado.{% endif %}</p>
         </div>
         <div class="despacho-salido__botones">
           <button type="button" class="boton boton--borde" hx-get="{% url 'despacho_ver' despacho.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Ver despacho</button>
-          <button type="button" class="boton boton--primario" hx-get="{% url 'despacho_editar' despacho.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar despacho</button>
+          {% if not despacho.cuenta_recibida %}
+            <button type="button" class="boton boton--primario" hx-get="{% url 'despacho_editar' despacho.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar despacho</button>
+          {% endif %}
         </div>
       </section>
     {% else %}

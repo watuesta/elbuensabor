@@ -31,9 +31,9 @@
             <span class="avatar avatar--grande" aria-hidden="true">{{ despacho.empleado.iniciales }}</span>
             <div class="reparto__quien">
               <h2 class="reparto__nombre">{{ despacho.empleado.nombre_completo }}</h2>
-              <span class="reparto__meta">Despachado {{ despacho.despachado_en|date:"j b Y" }} · por {{ despacho.despachado_por }}</span>
+              <span class="reparto__meta">Despachado {{ despacho.despachado_en|date:"j b Y" }} · por {{ despacho.despachado_por }}{% if despacho.cuenta_recibida %} · cuentas entregadas el {{ despacho.cuenta_recibida.recepcion.creado_en|date:"j b Y" }}{% endif %}</span>
             </div>
-            <span class="pastilla pastilla--reparto">{% icono "en_reparto" %}En reparto</span>
+            {% include "operacion/_pastilla_despacho.html" %}
           </header>
           {# Esta vista no muestra el porcentaje de comisión (regla del negocio). #}
           <div class="reparto__cuerpo">
@@ -50,13 +50,14 @@
               {% endfor %}
             </ul>
           </div>
-          {% if puede_ver_detalle or puede_editar %}
+          {# Con las cuentas ya entregadas el despacho no se cambia: no se ofrece editarlo. #}
+          {% if puede_ver_detalle or puede_editar and not despacho.cuenta_recibida %}
           <div class="reparto__acciones">
             {# El detalle muestra el porcentaje y lo que se le paga: Info no lo ve. #}
             {% if puede_ver_detalle %}
               <button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'despacho_ver' despacho.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Ver detalle</button>
             {% endif %}
-            {% if puede_editar %}
+            {% if puede_editar and not despacho.cuenta_recibida %}
               <button type="button" class="boton boton--primario boton--chico" hx-get="{% url 'despacho_editar' despacho.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar despacho</button>
             {% endif %}
           </div>

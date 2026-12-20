@@ -332,6 +332,45 @@ class VistasDespachoTests(TestCase):
         )
 
 
+class CuentasEntregadasTests(TestCase):
+    """Con la cuenta recibida en Entregas el despacho ya no se cambia: no se ofrece «Editar despacho»."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.gestion = crear_usuario(R.GESTION)
+        cls.carlos = crear_empleado(cls.gestion)
+        item = servicios.agregar_item(cls.carlos, timezone.localdate(), crear_producto(cls.gestion), Decimal("10"), cls.gestion)
+        cls.despacho = item.despacho
+        servicios.despachar(cls.despacho, cls.gestion)
+
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def recibir(self):
+        from operacion import entregas
+
+        entregas.recibir_cuentas([self.despacho.cuenta], "ACUMULAR", 20000, "EFECTIVO", self.gestion)
+
+    def test_sin_recibir_se_puede_editar(self):
+        pagina = self.client.get(reverse("en_reparto"))
+        self.assertContains(pagina, "Editar despacho")
+        self.assertNotContains(pagina, "Cuentas entregadas")
+
+    def test_recibida_no_muestra_editar(self):
+        self.recibir()
+        editar = reverse("despacho_editar", args=[self.despacho.pk])
+        pagina = self.client.get(reverse("en_reparto"))
+        self.assertContains(pagina, "Cuentas entregadas")
+        self.assertContains(pagina, "Ver detalle")
+        self.assertNotContains(pagina, editar)
+        detalle = self.client.get(reverse("despacho_ver", args=[self.despacho.pk]), HTTP_HX_REQUEST="true")
+        self.assertContains(detalle, "Cuentas entregadas")
+        self.assertNotContains(detalle, editar)
+        despachos = self.client.get(reverse("despachos"), {"empleado": self.carlos.pk})
+        self.assertContains(despachos, "ya no se cambia")
+        self.assertNotContains(despachos, editar)
+
+
 class EnRepartoParaInfoTests(TestCase):
     def test_info_ve_en_reparto_sin_el_detalle(self):
         gestion = crear_usuario(R.GESTION)

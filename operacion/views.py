@@ -88,7 +88,7 @@ def despachos(request):
     if empleado:
         despacho = (
             Despacho.objects.filter(empleado=empleado, fecha=fecha)
-            .select_related("despachado_por")
+            .select_related("despachado_por", "cuenta__recepcion")
             .prefetch_related(items_con_producto())
             .first()
         )
@@ -177,7 +177,8 @@ def render_popup(request, plantilla, contexto, status=200):
 @requiere_permiso("despachos")
 def ver_despacho(request, pk):
     despacho = get_object_or_404(
-        Despacho.objects.select_related("empleado", "despachado_por").prefetch_related(items_con_producto()), pk=pk
+        Despacho.objects.select_related("empleado", "despachado_por", "cuenta__recepcion").prefetch_related(items_con_producto()),
+        pk=pk,
     )
     contexto = {
         "despacho": despacho,
@@ -291,7 +292,7 @@ def en_reparto(request):
     fecha = leer_fecha(request.GET.get("fecha"))
     despachos_qs = (
         Despacho.objects.filter(fecha=fecha, estado=Despacho.Estado.EN_REPARTO)
-        .select_related("empleado", "despachado_por")
+        .select_related("empleado", "despachado_por", "cuenta__recepcion")
         .prefetch_related(items_con_producto())
         .order_by("empleado__primer_nombre", "empleado__primer_apellido")
     )

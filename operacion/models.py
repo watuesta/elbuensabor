@@ -99,6 +99,12 @@ class Despacho(Auditable):
     def total(self):
         return sum(item.total for item in self.items.all())
 
+    @property
+    def cuenta_recibida(self):
+        """La cuenta del día si ya se recibió en Entregas (desde ahí el despacho no se cambia); si no, None."""
+        cuenta = getattr(self, "cuenta", None)
+        return cuenta if cuenta is not None and cuenta.recibida else None
+
 
 class DespachoItem(Auditable):
     class Origen(models.TextChoices):
