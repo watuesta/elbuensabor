@@ -319,6 +319,8 @@ class VistasDespachoTests(TestCase):
         self.assertNotContains(pagina, "20%")
         self.assertNotContains(pagina, "Comisión")
         self.assertNotContains(pagina, "pagar")
+        self.assertContains(pagina, reverse("despacho_editar", args=[item.despacho.pk]))
+        self.assertContains(pagina, "Editar despacho")
 
     def test_info_no_entra(self):
         self.client.force_login(self.info)

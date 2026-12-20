@@ -11,7 +11,7 @@ from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
 from catalogo.models import Producto
-from core.permisos import requiere_permiso
+from core.permisos import puede, requiere_permiso
 from personas.models import Empleado
 
 from . import servicios
@@ -305,5 +305,6 @@ def en_reparto(request):
             "empleado": empleado,
             "despachos": lista,
             "total_dia": sum(d.total for d in lista),
+            "puede_editar": puede(request.user, "despachos", "editar"),
         },
     )

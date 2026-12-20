@@ -566,6 +566,8 @@ img { display: block; }
 .reparto__nombre { margin: 0; font-size: 17px; font-weight: 600; }
 .reparto__meta { font-size: 13px; color: var(--texto-suave); }
 .reparto__cuerpo { padding: 16px 18px 4px; }
+.reparto__acciones { display: flex; justify-content: flex-end; gap: 8px; padding: 4px 18px 16px; }
+.reparto__acciones .icono { width: 16px; height: 16px; }
 .reparto__total {
   display: flex; justify-content: space-between; align-items: center; padding: 16px 18px;
   background: var(--vinotinto); color: var(--crema);
