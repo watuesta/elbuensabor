@@ -6,14 +6,64 @@ window.numero = (valor) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-// Suma o resta en el stepper sin bajar de 1 (las fracciones se escriben a mano: 2,5 kg).
-window.pasoCantidad = (valor, paso) => {
+// Suma o resta en el stepper sin bajar del mínimo (1, o 0 en devoluciones) ni pasar del máximo.
+// Las fracciones se escriben a mano: 2,5 kg.
+window.pasoCantidad = (valor, paso, minimo = 1, maximo = Infinity) => {
   const n = Math.round((window.numero(valor) + paso) * 100) / 100;
-  return String(Math.max(1, n)).replace(".", ",");
+  return String(Math.min(maximo, Math.max(minimo, n))).replace(".", ",");
 };
 
+// "$44.640" -> 44640 (solo dígitos)
+window.aNumero = (valor) => Number(String(valor ?? "").replace(/\D/g, "")) || 0;
+
+// 44640 -> "44.640"
+window.miles = (valor) => Math.round(valor || 0).toLocaleString("es-CO").replace(/,/g, ".");
+
 // 127000 -> "$127.000"
-window.pesos = (valor) => "$" + Math.round(valor || 0).toLocaleString("es-CO").replace(/,/g, ".");
+window.pesos = (valor) => (valor < 0 ? "-$" : "$") + window.miles(Math.abs(valor || 0));
+
+// Entregas: vista previa del cierre de una o varias cuentas (fórmulas de 02-reglas-de-negocio.md).
+document.addEventListener("alpine:init", () => {
+  window.Alpine.data("cierreCuenta", (datos) => ({
+    cuentas: datos.cuentas,
+    modo: datos.modo,
+    monto: datos.monto,
+    medio: datos.medio,
+    efectivo: datos.efectivo,
+    transferencia: datos.transferencia,
+
+    vendidoItem(item) {
+      const n = Math.max(0, Math.round((numero(item.cantidad) - numero(item.devuelto)) * 100) / 100);
+      return String(n).replace(".", ",");
+    },
+    valorItem(item) {
+      return item.total - Math.round(numero(item.devuelto) * item.precio);
+    },
+    vendidoDe(cuenta) {
+      return cuenta.items.reduce((suma, item) => suma + this.valorItem(item), 0);
+    },
+    comisionDe(cuenta) {
+      return Math.round((this.vendidoDe(cuenta) * cuenta.porcentaje) / 100);
+    },
+    aRecibirDe(cuenta) {
+      const pagadaHoy = this.modo === "PAGAR_HOY" ? this.comisionDe(cuenta) : 0;
+      return this.vendidoDe(cuenta) - cuenta.creditos - pagadaHoy;
+    },
+    get devuelto() {
+      return this.cuentas.reduce((s, c) => s + c.items.reduce((t, i) => t + Math.round(numero(i.devuelto) * i.precio), 0), 0);
+    },
+    get vendido() { return this.cuentas.reduce((s, c) => s + this.vendidoDe(c), 0); },
+    get creditos() { return this.cuentas.reduce((s, c) => s + c.creditos, 0); },
+    get comision() { return this.cuentas.reduce((s, c) => s + this.comisionDe(c), 0); },
+    get aRecibir() { return this.cuentas.reduce((s, c) => s + this.aRecibirDe(c), 0); },
+    get hayMonto() { return String(this.monto ?? "").trim() !== ""; },
+    get diferencia() { return aNumero(this.monto) - this.aRecibir; },
+    get mixtoDescuadrado() {
+      const escrito = String(this.efectivo ?? "").trim() || String(this.transferencia ?? "").trim();
+      return Boolean(escrito) && aNumero(this.efectivo) + aNumero(this.transferencia) !== aNumero(this.monto);
+    },
+  }));
+});
 
 // Popup «Editar despacho»: filas de productos con vista previa de totales.
 document.addEventListener("alpine:init", () => {

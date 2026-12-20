@@ -1,0 +1,165 @@
+{% load formato entregas %}
+{# Detalle de la cuenta de un vendedor y un día, en 3 pasos. Los totales en pantalla son vista previa; el servidor recalcula al guardar. #}
+{{ cierre_js|json_script:"datos-cierre" }}
+<div class="cuenta-dia" x-data="cierreCuenta(JSON.parse(document.getElementById('datos-cierre').textContent))">
+  <header class="cuenta-dia__cabeza">
+    <span class="avatar avatar--grande" aria-hidden="true">{{ cuenta.empleado.iniciales }}</span>
+    <div class="cuenta-dia__quien">
+      <h2 class="cuenta-dia__titulo">{{ cuenta.empleado.nombre_completo }} · {{ cuenta.fecha|date:"l j b" }}</h2>
+      <span class="cuenta-dia__meta">Despachado {{ t.entregado|cop }} · ganancia {{ t.porcentaje|porcentaje }}</span>
+    </div>
+    {% if cuenta.recibida %}
+      <span class="pastilla pastilla--recibida">{% icono "check" %}Recibida</span>
+    {% elif cuenta.estado == "EN_PROCESO" %}
+      <span class="pastilla pastilla--arepas">En proceso{% if cuenta.dias > 0 %} · {{ cuenta.dias|antiguedad|lower }}{% endif %}</span>
+    {% else %}
+      <span class="pastilla pastilla--activo">Pendiente{% if cuenta.dias > 0 %} {{ cuenta.dias|antiguedad|lower }}{% else %} · hoy{% endif %}</span>
+    {% endif %}
+  </header>
+
+  {# ───── 1. Devoluciones ───── #}
+  <section class="paso" aria-labelledby="paso-devoluciones">
+    <h3 id="paso-devoluciones" class="paso__titulo"><span class="paso__numero" aria-hidden="true">1</span>Devoluciones</h3>
+    <div class="tabla-contenedor">
+      <table class="tabla tabla--devoluciones">
+        <thead><tr>
+          <th scope="col">Producto</th>
+          <th scope="col" class="num solo-amplio">Entregado</th>
+          <th scope="col" class="centro">Devuelto</th>
+          <th scope="col" class="num solo-amplio">Vendido</th>
+          <th scope="col" class="num">Total</th>
+        </tr></thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>
+                <b>{{ item.producto.nombre }}</b>
+                <span class="devolucion__meta">Entregado {{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }} · vendido <span x-text="vendidoItem(cuentas[0].items[{{ forloop.counter0 }}])">{{ item.cantidad|cantidad }}</span> {{ item.producto.unidad_corta }}</span>
+              </td>
+              <td class="num solo-amplio">{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }}</td>
+              <td class="centro">
+                {% if cuenta.recibida or not puede_recibir %}
+                  {{ item.devuelto|cantidad }} {{ item.producto.unidad_corta }}
+                {% else %}
+                  <div class="stepper stepper--chico">
+                    <button type="button" class="stepper__boton" aria-label="Quitar uno" @click="cuentas[0].items[{{ forloop.counter0 }}].devuelto = pasoCantidad(cuentas[0].items[{{ forloop.counter0 }}].devuelto, -1, 0)">−</button>
+                    <input class="stepper__valor" type="text" inputmode="decimal" name="devuelto_{{ item.pk }}" value="{{ item.devuelto|cantidad }}"
+                           x-model="cuentas[0].items[{{ forloop.counter0 }}].devuelto" aria-label="Devuelto de {{ item.producto.nombre }}" autocomplete="off">
+                    <button type="button" class="stepper__boton" aria-label="Sumar uno" @click="cuentas[0].items[{{ forloop.counter0 }}].devuelto = pasoCantidad(cuentas[0].items[{{ forloop.counter0 }}].devuelto, 1, 0, {{ item.cantidad|stringformat:'s' }})">+</button>
+                  </div>
+                {% endif %}
+              </td>
+              <td class="num solo-amplio"><span x-text="vendidoItem(cuentas[0].items[{{ forloop.counter0 }}])">{{ item.cantidad|cantidad }}</span> {{ item.producto.unidad_corta }}</td>
+              <td class="num"><b x-text="pesos(valorItem(cuentas[0].items[{{ forloop.counter0 }}]))">{{ item.total|cop }}</b></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr>
+          <th scope="row">Total vendido</th>
+          <td class="solo-amplio"></td>
+          <td class="centro vino texto-chico"><b x-show="devuelto > 0" x-text="'− ' + pesos(devuelto) + ' devuelto'">{% if t.devuelto %}− {{ t.devuelto|cop }} devuelto{% endif %}</b></td>
+          <td class="solo-amplio"></td>
+          <td class="num"><b x-text="pesos(vendido)">{{ t.vendido|cop }}</b></td>
+        </tr></tfoot>
+      </table>
+    </div>
+    {% if not cuenta.recibida and puede_recibir %}
+      <form method="post" action="{% url 'entrega_devoluciones' cuenta.pk %}?{{ consulta }}" hx-include="[name^='devuelto_']" class="paso__guardar">
+        {% csrf_token %}
+        <span class="campo__ayuda">Las devoluciones también se guardan al agregar un crédito o recibir la cuenta.</span>
+        <button type="submit" class="boton boton--borde boton--chico">Guardar devoluciones</button>
+      </form>
+    {% endif %}
+  </section>
+
+  {# ───── 2. Ventas a crédito ───── #}
+  <section class="paso" aria-labelledby="paso-creditos">
+    <h3 id="paso-creditos" class="paso__titulo"><span class="paso__numero" aria-hidden="true">2</span>Ventas a crédito</h3>
+    <p class="paso__ayuda">Lo que un cliente quedó debiendo se descuenta de lo que entrega el vendedor. Sí cuenta para su ganancia: la venta se hizo.</p>
+
+    {% for credito in creditos %}
+      <div class="credito{% if credito == credito_editando %} credito--editando{% endif %}">
+        <div class="credito__datos">
+          <b>{{ credito.cliente.nombre_completo }}{% if credito.cliente.nombre_negocio %} · {{ credito.cliente.nombre_negocio }}{% endif %}</b>
+          <span class="credito__meta">{% if credito.detalle %}{{ credito.detalle }} · {% endif %}{{ credito.fecha|date:"j b Y" }} · vendió {{ cuenta.empleado.nombre_pila }}</span>
+          {% if credito.pagado %}<span class="credito__meta credito__pagado">{% icono "check" %}Pagado el {{ credito.pagado_en|date:"j b Y" }} · registró {{ credito.pagado_por }}</span>{% endif %}
+        </div>
+        <b class="credito__valor">− {{ credito.valor|cop }}</b>
+        {% if not cuenta.recibida %}
+          <div class="acciones">
+            {% if puede_credito %}<a class="boton-icono boton-icono--editar" href="{% entregas_url nav credito=credito.pk %}" aria-label="Editar crédito de {{ credito.cliente }}" title="Editar">{% icono "editar" %}</a>{% endif %}
+            {% if puede_credito %}
+              <form method="post" action="{% url 'credito_quitar' credito.pk %}?{{ consulta }}" hx-include="[name^='devuelto_']">
+                {% csrf_token %}
+                <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Quitar crédito de {{ credito.cliente }}" title="Quitar">{% icono "eliminar" %}</button>
+              </form>
+            {% endif %}
+          </div>
+        {% elif not credito.pagado and puede_cobrar %}
+          <form method="post" action="{% url 'credito_cobrar' credito.pk %}?{{ consulta }}">
+            {% csrf_token %}
+            <button type="submit" class="boton boton--primario boton--chico">{% icono "check" %}Registrar pago</button>
+          </form>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="paso__vacio">Sin ventas a crédito {% if cuenta.recibida %}este día{% else %}por ahora{% endif %}.</p>
+    {% endfor %}
+
+    {% if not cuenta.recibida and puede_credito %}
+      <form method="post" class="form-credito" novalidate
+            action="{% if credito_editando %}{% url 'credito_editar' credito_editando.pk %}{% else %}{% url 'credito_agregar' cuenta.pk %}{% endif %}?{{ consulta }}"
+            hx-include="[name^='devuelto_']">
+        {% csrf_token %}
+        {% if form_credito.non_field_errors %}<p class="alerta alerta--error" role="alert">{{ form_credito.non_field_errors|join:" " }}</p>{% endif %}
+        <div class="form-credito__fila">
+          <div class="campo form-credito__cliente{% if form_credito.cliente.errors %} campo--error{% endif %}">
+            <span class="campo__etiqueta">Cliente<span class="obligatorio" aria-hidden="true">*</span></span>
+            {% url 'buscar_clientes' as url_clientes %}
+            {% if puede_crear_cliente %}{% url 'cliente_rapido' as url_crear_cliente %}{% endif %}
+            {% include "componentes/combobox.html" with url=url_clientes nombre="cliente" modo="valor" texto=cliente_sel.nombre_completo valor=cliente_sel.pk etiqueta="Cliente" placeholder="Busca por nombre o negocio…" crear_url=url_crear_cliente %}
+            {% for error in form_credito.cliente.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+          </div>
+          {% include "componentes/campo.html" with campo=form_credito.valor prefijo="$" clase="form-credito__valor" %}
+        </div>
+        {% include "componentes/campo.html" with campo=form_credito.fecha %}
+        {% include "componentes/campo.html" with campo=form_credito.detalle %}
+        <div class="form-credito__pie">
+          <span class="campo__ayuda">Queda a nombre del cliente y de {{ cuenta.empleado.nombre_pila }}.</span>
+          <div class="form-credito__botones">
+            {% if credito_editando %}<a class="boton boton--borde" href="{% entregas_url nav %}">Cancelar</a>{% endif %}
+            <button type="submit" class="boton boton--accion">{% if credito_editando %}{% icono "check" %}Guardar crédito{% else %}{% icono "mas" %}Agregar crédito{% endif %}</button>
+          </div>
+        </div>
+      </form>
+    {% endif %}
+  </section>
+
+  {# ───── 3. Cerrar la cuenta ───── #}
+  <section class="paso" aria-labelledby="paso-cierre">
+    <h3 id="paso-cierre" class="paso__titulo"><span class="paso__numero" aria-hidden="true">3</span>{% if cuenta.recibida %}Cuenta recibida{% else %}Cerrar la cuenta{% endif %}</h3>
+    {% if cuenta.recibida %}
+      <div class="cierre">
+        <div class="cierre__resumen">
+          <div class="cierre__linea"><span>Total vendido</span><b>{{ t.vendido|cop }}</b></div>
+          <div class="cierre__linea"><span>Ventas a crédito ({{ creditos|length }})</span><b>− {{ t.creditos|cop }}</b></div>
+          <div class="cierre__linea"><span>Ganancia del vendedor ({{ t.porcentaje|porcentaje }}) · {{ cuenta.get_comision_modo_display|lower }}</span><b>{% if cuenta.comision_modo == "PAGAR_HOY" %}− {% endif %}{{ t.comision|cop }}</b></div>
+          <div class="cierre__total"><span>Dinero a recibir</span><b>{{ cuenta.dinero_esperado|cop }}</b></div>
+        </div>
+        <div class="cierre__recibido">
+          <p class="cierre__dato"><span>Recibido</span><b>{{ cuenta.recepcion.monto_recibido|cop }}</b></p>
+          <p class="cierre__dato"><span>Medio de pago</span><b>{{ cuenta.recepcion.get_medio_pago_display }}{% if cuenta.recepcion.medio_pago == "MIXTO" %} ({{ cuenta.recepcion.monto_efectivo|cop }} efectivo · {{ cuenta.recepcion.monto_transferencia|cop }} transferencia){% endif %}</b></p>
+          <p class="cierre__dato"><span>Diferencia</span><b>{{ cuenta.recepcion.diferencia|cop }} {% if cuenta.recepcion.diferencia == 0 %}<span class="pastilla pastilla--activo">{% icono "check" %}Cuadra</span>{% elif cuenta.recepcion.diferencia > 0 %}<span class="pastilla pastilla--arepas">Sobró</span>{% else %}<span class="pastilla pastilla--activo">Faltó</span>{% endif %}</b></p>
+          {% if recibidas_juntas %}<p class="campo__ayuda">Se recibió junto con {% for otra in recibidas_juntas %}{{ otra.despacho.fecha|date:"j b" }}{% if not forloop.last %}, {% endif %}{% endfor %}: el recibido y la diferencia son del total.</p>{% endif %}
+          <p class="autoria">{% icono "persona" %}<span>Recibida el {{ cuenta.recepcion.creado_en|date:"j b Y" }} a las {{ cuenta.recepcion.creado_en|time:"g:i a" }} por <b>{{ cuenta.recepcion.creado_por.firma }}</b></span></p>
+        </div>
+      </div>
+    {% elif puede_recibir %}
+      <form method="post" action="{% url 'entrega_recibir' %}?{{ consulta }}" hx-include="[name^='devuelto_']" class="cierre" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="cuentas" value="{{ cuenta.pk }}">
+        {% include "operacion/_entregas_cierre.html" with etiqueta_boton="Recibir cuenta del" fecha_boton=cuenta.fecha n_creditos=creditos|length porcentaje_texto=t.porcentaje|porcentaje %}
+      </form>
+    {% endif %}
+  </section>
+</div>

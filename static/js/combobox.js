@@ -50,7 +50,7 @@ document.addEventListener("alpine:init", () => {
       const pedido = ++this._pedido;
       this.cargando = true;
       try {
-        const respuesta = await fetch(`${this.url}?q=${encodeURIComponent(this.texto.trim())}`, {
+        const respuesta = await fetch(`${this.url}${this.url.includes("?") ? "&" : "?"}q=${encodeURIComponent(this.texto.trim())}`, {
           headers: { Accept: "application/json" },
         });
         const datos = await respuesta.json();

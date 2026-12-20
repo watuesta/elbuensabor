@@ -69,6 +69,7 @@
           <div>
             {% if entrada_actual %}<span class="miga">{{ entrada_actual.miga }} / {{ entrada_actual.etiqueta }}</span>{% endif %}
             <h1 class="titulo-vista">{% block titulo_vista %}{{ entrada_actual.etiqueta }}{% endblock %}</h1>
+            {% block subtitulo %}{% endblock %}
           </div>
           <div class="encabezado__acciones">{% block acciones %}{% endblock %}</div>
         </header>

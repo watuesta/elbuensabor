@@ -241,7 +241,7 @@ img { display: block; }
 .tabla .num { text-align: right; }
 .tabla .col-id { font-size: 13px; font-weight: 600; color: var(--texto-suave); width: 1%; }
 .tabla thead .col-id { font-size: 12px; color: var(--vinotinto-700); }
-.tabla .fila-activa td { background: #FDF7E6; }
+.tabla .fila-activa td, .tabla .fila-activa th { background: #FDF7E6; }
 .sin-dato { font-size: 13px; font-weight: 600; color: var(--error); }
 
 .pastilla {
@@ -956,6 +956,224 @@ img { display: block; }
 @media (max-width: 767px) {
   .cuenta__tarjeta { padding: 52px 20px 24px; }
   .cuenta__logo { width: 140px; height: 140px; }
+}
+
+/* ───────── Entregas (mockup 06) ───────── */
+
+.subtitulo-vista { margin: 0; font-size: 15px; font-weight: 600; color: var(--vinotinto); }
+.pastilla--recibida { display: inline-flex; align-items: center; gap: 4px; background: #E8F3EC; color: var(--exito); }
+.pastilla .icono { width: 13px; height: 13px; }
+.enlace-boton { align-self: flex-start; padding: 0; border: none; background: none; font: 600 13px var(--fuente-texto); color: var(--vinotinto); text-decoration: underline; cursor: pointer; }
+
+.navegador-dia { display: flex; align-items: center; gap: 10px; }
+.navegador-dia__flecha, .navegador-dia__hoy {
+  display: inline-flex; align-items: center; justify-content: center; height: 44px; border-radius: var(--radio);
+  background: #fff; border: 1px solid var(--borde-fuerte); color: var(--vinotinto); text-decoration: none;
+}
+.navegador-dia__flecha { width: 44px; }
+.navegador-dia__flecha .icono { width: 18px; height: 18px; }
+.navegador-dia__hoy { padding: 0 16px; background: var(--crema); border-color: var(--crema); font-weight: 700; color: var(--vinotinto-900); }
+.navegador-dia__hoy--activo { background: var(--dorado); border-color: var(--dorado); }
+.navegador-dia__fecha { margin: 0; }
+.navegador-dia__fecha label {
+  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; min-width: 210px;
+  background: #fff; border: 1px solid var(--borde-fuerte); border-radius: var(--radio); color: var(--vinotinto);
+}
+.navegador-dia__fecha .icono { width: 18px; height: 18px; flex: none; }
+.navegador-dia__fecha input { border: none; background: none; font: 700 15px var(--fuente-texto); color: var(--texto); flex: 1 1 auto; min-width: 0; }
+.navegador-dia__fecha label:focus-within { border-color: var(--vinotinto); box-shadow: var(--foco); }
+
+.entregas { display: flex; flex-direction: column; gap: 18px; }
+.tira-dias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.dia-tira {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 6px;
+  background: #fff; border: 1px solid var(--borde-fuerte); border-radius: var(--radio-lg);
+  text-decoration: none; color: var(--texto);
+}
+.dia-tira:hover { border-color: var(--vinotinto); }
+.dia-tira__semana { font-size: 13px; color: var(--texto-suave); text-transform: capitalize; }
+.dia-tira__numero { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.dia-tira__estado { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--texto-suave); }
+.dia-tira__estado .icono { width: 12px; height: 12px; }
+.dia-tira__estado--pendiente { padding: 2px 6px; border-radius: 6px; background: var(--crema); color: var(--vinotinto-900); font-weight: 700; }
+.dia-tira__estado--vacio { font-weight: 500; }
+.dia-tira--elegido { background: var(--vinotinto); border-color: var(--vinotinto); color: #fff; }
+.dia-tira--elegido .dia-tira__semana { color: var(--crema); }
+.dia-tira--elegido .dia-tira__estado { color: var(--crema); }
+.dia-tira--elegido .dia-tira__estado--pendiente { background: var(--dorado); color: var(--vinotinto-900); }
+
+.alerta-dias { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; }
+.alerta-dias__texto { margin: 0; display: flex; align-items: flex-start; gap: 10px; font-size: 14px; }
+.alerta-dias__texto .icono { width: 20px; height: 20px; flex: none; }
+.alerta-dias__boton { flex: none; background: #fff; }
+
+.entregas__grilla {
+  display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start;
+  grid-template-areas: "lista detalle" "estado detalle"; grid-template-rows: auto 1fr;
+}
+.entregas__lista { grid-area: lista; display: flex; flex-direction: column; gap: 12px; }
+.entregas__detalle { grid-area: detalle; }
+.entregas__estado { grid-area: estado; align-self: start; display: flex; flex-direction: column; gap: 12px; }
+.pestanas--llenas { align-self: stretch; display: flex; }
+.pestanas--llenas .pestanas__opcion { flex: 1 1 0; justify-content: center; padding: 0 10px; font-size: 14px; }
+.entregas__buscar { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.entregas__limpiar { align-self: flex-end; font-size: 13px; font-weight: 600; color: var(--vinotinto); }
+.entregas__vacio .vacio__titulo { display: flex; align-items: center; gap: 6px; font-size: 16px; }
+.entregas__vacio .icono { width: 18px; height: 18px; color: var(--exito); }
+
+.grupo-vendedor { background: #fff; border: 1px solid var(--borde); border-radius: var(--radio-lg); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.grupo-vendedor__cabeza { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+.grupo-vendedor__cabeza .avatar { width: 38px; height: 38px; }
+.grupo-vendedor__quien { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.grupo-vendedor__meta { font-size: 12px; color: var(--texto-suave); }
+.grupo-vendedor__total { font-size: 16px; }
+.dias-cuenta { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dia-cuenta {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radio);
+  background: var(--fondo); border: 1px solid var(--borde); text-decoration: none; color: var(--texto);
+}
+.dia-cuenta:hover { border-color: var(--dorado); }
+.dia-cuenta--elegido { background: var(--crema); border-color: var(--dorado); }
+.dia-cuenta--recibida { opacity: .8; }
+.dia-cuenta__fecha { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
+.dia-cuenta__fecha span { font-size: 12px; color: var(--texto-suave); }
+.dia-cuenta__hoy { font-size: 12px; color: var(--texto-suave); }
+.dia-cuenta__valor { font-size: 15px; }
+.dia-cuenta .pastilla { font-size: 11px; }
+
+.total-pendiente {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px;
+  border-radius: var(--radio-lg); background: var(--vinotinto-700); color: var(--crema);
+}
+.total-pendiente span { font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.total-pendiente b { font-size: 22px; color: #fff; }
+
+.lista-simple { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lista-simple a {
+  display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--borde);
+  font-size: 14px; color: var(--texto); text-decoration: none;
+}
+.lista-simple li:last-child a { border-bottom: none; }
+.lista-simple a:hover b:first-child { text-decoration: underline; }
+.creditos-cobrar { padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
+
+.cuenta-dia { display: flex; flex-direction: column; gap: 26px; }
+.cuenta-dia__cabeza { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cuenta-dia__quien { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cuenta-dia__titulo { margin: 0; font-size: 22px; font-weight: 700; }
+.cuenta-dia__meta { font-size: 13px; color: var(--texto-suave); }
+
+.paso { display: flex; flex-direction: column; gap: 12px; }
+.paso__titulo { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; }
+.paso__numero {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--vinotinto); color: #fff; font-size: 13px; font-weight: 700;
+}
+.paso__ayuda { margin: 0; font-size: 13px; color: var(--texto-suave); line-height: 1.5; }
+.paso__vacio { margin: 0; font-size: 14px; color: var(--texto-suave); }
+.paso__guardar { margin: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+
+.tabla .centro { text-align: center; }
+.tabla--devoluciones .stepper { margin: 0 auto; width: max-content; }
+.tabla--devoluciones tfoot th, .tabla--devoluciones tfoot td { background: #FDF7E6; border-bottom: none; }
+.devolucion__meta { display: none; font-size: 12px; color: var(--texto-suave); }
+.tabla--compacta th, .tabla--compacta td { padding: 10px 6px; font-size: 13px; }
+.tabla--compacta thead th { background: none; color: var(--texto-suave); font-size: 11px; padding-top: 0; }
+.tabla--compacta th a { color: var(--texto); text-decoration: none; font-weight: 700; }
+.tabla--compacta th a:hover { text-decoration: underline; }
+
+.credito {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radio);
+  background: var(--fondo); border: 1px solid var(--borde);
+}
+.credito--editando { border-color: var(--dorado); background: var(--crema); }
+.credito__datos { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.credito__meta { font-size: 12px; color: var(--texto-suave); }
+.credito__pagado { display: inline-flex; align-items: center; gap: 4px; color: var(--exito); font-weight: 600; }
+.credito__pagado .icono { width: 14px; height: 14px; }
+.credito__valor { color: var(--vinotinto); font-size: 16px; white-space: nowrap; }
+.credito form { margin: 0; }
+
+.form-credito {
+  margin: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px;
+  border: 1.5px dashed var(--dorado); border-radius: var(--radio-lg);
+}
+.form-credito__fila { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.form-credito__pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.form-credito__botones { display: flex; gap: 10px; }
+
+.cierre { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
+.tabla--compacta th[scope="row"] { white-space: nowrap; }
+.cierre__resumen { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: var(--radio-lg); background: var(--crema); }
+.cierre__linea { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--vinotinto-900); }
+.cierre__modo .segmentado__opcion span { height: 40px; font-size: 14px; background: #fff; }
+.cierre__nota { margin: 0; font-size: 12px; color: var(--vinotinto-900); }
+.cierre__total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1.5px solid var(--dorado); font-weight: 700; color: var(--vinotinto-900); }
+.cierre__total b { font-size: 30px; color: var(--vinotinto); }
+.cierre__recibido { display: flex; flex-direction: column; gap: 12px; }
+.cierre__monto input { font-size: 24px !important; font-weight: 700 !important; }
+.cierre__dato { margin: 0; display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.cierre__dato b { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; text-align: right; }
+.diferencia {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px;
+  border-radius: var(--radio); background: var(--fondo); border: 1px solid var(--borde); font-weight: 600;
+}
+.diferencia b { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.diferencia--descuadre { background: var(--alerta-fondo); border-color: var(--festivo-borde); }
+.cierre__boton {
+  height: 56px; font-size: 17px; font-weight: 700; background: var(--vinotinto); color: var(--crema);
+}
+.cierre__boton:hover { background: var(--vinotinto-700); color: #fff; }
+.cierre__boton .icono { width: 20px; height: 20px; }
+
+.estado__subtitulo { margin: 6px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--texto-suave); }
+.estado__ganancia { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--borde); font-size: 14px; }
+.estado__ganancia span { flex: 1 1 auto; }
+
+@media (max-width: 1199px) {
+  .encabezado__acciones:has(.navegador-dia) { width: 100%; }
+  .entregas__grilla { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lista" "detalle" "estado"; grid-template-rows: none; }
+  .navegador-dia { width: 100%; }
+  .navegador-dia__fecha { flex: 1 1 auto; }
+  .navegador-dia__fecha label { justify-content: center; }
+  .navegador-dia__fecha input { flex: 0 1 auto; }
+  .tabla--devoluciones .solo-amplio { display: none; }
+  .devolucion__meta { display: block; }
+}
+
+@media (max-width: 767px) {
+  .tira-dias { gap: 6px; }
+  .dia-tira { padding: 10px 2px; }
+  .dia-tira__numero { font-size: 18px; }
+  .dia-tira__estado--vacio { display: none; }
+  .alerta-dias { flex-direction: column; align-items: stretch; }
+  .navegador-dia__fecha label { min-width: 0; padding: 0 10px; }
+  .entregas__detalle { padding: 0; background: none; border: none; }
+  .cuenta-dia__titulo { font-size: 20px; }
+  .cuenta-dia__cabeza .avatar { display: none; }
+  .tabla--devoluciones thead { display: none; }
+  .tabla--devoluciones, .tabla--devoluciones tbody, .tabla--devoluciones tfoot { display: block; }
+  .tabla--devoluciones tbody tr {
+    display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 14px; margin-bottom: 10px;
+    background: #fff; border: 1px solid var(--borde); border-radius: var(--radio-lg);
+  }
+  .tabla--devoluciones tbody td { padding: 0; border: none; }
+  .tabla--devoluciones tbody td:first-child { grid-column: 1; }
+  .tabla--devoluciones tbody td:last-child { grid-column: 2; grid-row: 1; text-align: right; }
+  .tabla--devoluciones tbody td.centro { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .tabla--devoluciones tbody td.centro::before { content: "Devuelto"; font-size: 14px; font-weight: 600; color: var(--vinotinto); }
+  .tabla--devoluciones .stepper { margin: 0; }
+  .tabla--devoluciones tfoot tr { display: flex; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: var(--radio); background: #FDF7E6; }
+  .tabla--devoluciones tfoot th, .tabla--devoluciones tfoot td { padding: 0; background: none; }
+  .tabla--devoluciones tfoot td:empty { display: none; }
+  .credito { flex-wrap: wrap; }
+  .form-credito__fila, .cierre { grid-template-columns: minmax(0, 1fr); }
+  .form-credito__pie { flex-direction: column; align-items: stretch; }
+  .form-credito__botones .boton { flex: 1 1 0; }
+  .cierre__boton { width: 100%; }
+  .entregas__estado { padding: 18px 14px; }
+  .tabla--compacta th, .tabla--compacta td { padding: 10px 4px; font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

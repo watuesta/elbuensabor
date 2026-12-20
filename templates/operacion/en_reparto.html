@@ -6,7 +6,7 @@
     <div class="filtro-fecha__campo filtros-reparto__empleado">
       <span class="filtro-fecha__etiqueta">Empleado</span>
       {% url 'buscar_empleados' as url_empleados %}
-      {% include "componentes/combobox.html" with url=url_empleados nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo valor=empleado.pk etiqueta="Empleado" placeholder="Todos" %}
+      {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo valor=empleado.pk etiqueta="Empleado" placeholder="Todos" %}
     </div>
     <label class="filtro-fecha__campo">
       <span class="filtro-fecha__etiqueta">Fecha</span>

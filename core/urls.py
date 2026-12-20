@@ -5,7 +5,6 @@ from . import views
 # Rutas de cada sección. Mientras una fase no la construye, muestra "en construcción".
 SECCIONES = {
     "resumen": "resumen/",
-    "entregas": "entregas/",
     "compras": "compras/",
     "nomina": "nomina/",
     "gastos": "gastos/",

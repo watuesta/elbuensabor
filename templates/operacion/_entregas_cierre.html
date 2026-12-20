@@ -1,0 +1,56 @@
+{% load formato %}
+{# Paso 3 compartido (un día o varios juntos). Vista previa con Alpine (cierreCuenta); el servidor recalcula al recibir. #}
+<div class="cierre__resumen">
+  <div class="cierre__linea"><span>Total vendido</span><b x-text="pesos(vendido)"></b></div>
+  <div class="cierre__linea"><span>Ventas a crédito ({{ n_creditos }})</span><b x-text="'− ' + pesos(creditos)"></b></div>
+  <div class="cierre__linea"><span>Ganancia del vendedor ({{ porcentaje_texto }})</span><b x-text="(modo === 'PAGAR_HOY' ? '− ' : '') + pesos(comision)"></b></div>
+  <fieldset class="segmentado cierre__modo">
+    <legend class="visualmente-oculto">Ganancia del vendedor</legend>
+    {% for valor, etiqueta in modos.choices %}
+      <label class="segmentado__opcion">
+        <input type="radio" name="modo" value="{{ valor }}" x-model="modo"{% if cierre.modo == valor %} checked{% endif %}>
+        <span>{{ etiqueta }}</span>
+      </label>
+    {% endfor %}
+  </fieldset>
+  <p class="cierre__nota" x-show="modo === 'ACUMULAR'" x-cloak>Quedan <b x-text="pesos(comision)"></b> por pagarle; se ven en su estado de cuenta.</p>
+  <div class="cierre__total"><span>Dinero a recibir</span><b x-text="pesos(aRecibir)"></b></div>
+</div>
+
+<div class="cierre__recibido">
+  <div class="campo">
+    <label class="campo__etiqueta" for="monto-recibido">Monto recibido<span class="obligatorio" aria-hidden="true">*</span></label>
+    <span class="campo__grupo cierre__monto"><span class="campo__afijo">$</span><input id="monto-recibido" name="monto" inputmode="numeric" autocomplete="off" x-model="monto" :placeholder="miles(aRecibir)" value="{{ cierre.monto }}"></span>
+    <button type="button" class="enlace-boton" @click="monto = miles(aRecibir)">Recibí exactamente <span x-text="pesos(aRecibir)"></span></button>
+  </div>
+  <fieldset class="segmentado">
+    <legend class="visualmente-oculto">Medio de pago</legend>
+    {% for valor, etiqueta in medios %}
+      <label class="segmentado__opcion">
+        <input type="radio" name="medio" value="{{ valor }}" x-model="medio"{% if cierre.medio == valor %} checked{% endif %}>
+        <span>{{ etiqueta }}</span>
+      </label>
+    {% endfor %}
+  </fieldset>
+  <div class="campos-par" x-show="medio === 'MIXTO'" x-cloak>
+    <div class="campo">
+      <label class="campo__etiqueta" for="monto-efectivo">En efectivo</label>
+      <span class="campo__grupo"><span class="campo__afijo">$</span><input id="monto-efectivo" name="efectivo" inputmode="numeric" autocomplete="off" x-model="efectivo" value="{{ cierre.efectivo }}"></span>
+    </div>
+    <div class="campo">
+      <label class="campo__etiqueta" for="monto-transferencia">Por transferencia</label>
+      <span class="campo__grupo"><span class="campo__afijo">$</span><input id="monto-transferencia" name="transferencia" inputmode="numeric" autocomplete="off" x-model="transferencia" value="{{ cierre.transferencia }}"></span>
+    </div>
+    <p class="campo__error" x-show="mixtoDescuadrado" x-text="'Efectivo + transferencia suman ' + pesos(aNumero(efectivo) + aNumero(transferencia)) + '; deben sumar el monto recibido.'"></p>
+  </div>
+  <div class="diferencia" :class="hayMonto && (diferencia === 0 ? 'diferencia--cuadra' : 'diferencia--descuadre')">
+    <span>Diferencia</span>
+    <b>
+      <span x-text="hayMonto ? pesos(diferencia) : '—'">—</span>
+      <span class="pastilla pastilla--activo" x-show="hayMonto && diferencia === 0" x-cloak>{% icono "check" %}Cuadra</span>
+      <span class="pastilla pastilla--arepas" x-show="hayMonto && diferencia > 0" x-cloak>Sobra</span>
+      <span class="pastilla pastilla--activo" x-show="hayMonto && diferencia < 0" x-cloak>Falta</span>
+    </b>
+  </div>
+  <button type="submit" class="boton cierre__boton">{% icono "check" %}{{ etiqueta_boton }}{% if fecha_boton %} {{ fecha_boton|date:"j b" }}{% endif %}</button>
+</div>

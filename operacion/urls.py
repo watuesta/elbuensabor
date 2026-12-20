@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_calendario
+from . import views, views_calendario, views_entregas
 
 urlpatterns = [
     path("despachos/", views.despachos, name="despachos"),
@@ -17,4 +17,12 @@ urlpatterns = [
     path("calendario/<int:pk>/editar/", views_calendario.editar_pedido, name="pedido_editar"),
     path("calendario/<int:pk>/entregar/", views_calendario.entregar_pedido, name="pedido_entregar"),
     path("calendario/<int:pk>/cancelar/", views_calendario.cancelar_pedido, name="pedido_cancelar"),
+    path("entregas/", views_entregas.entregas, name="entregas"),
+    path("entregas/cuentas/<int:pk>/devoluciones/", views_entregas.guardar_devoluciones, name="entrega_devoluciones"),
+    path("entregas/cuentas/<int:pk>/creditos/", views_entregas.agregar_credito, name="credito_agregar"),
+    path("entregas/creditos/<int:pk>/editar/", views_entregas.editar_credito, name="credito_editar"),
+    path("entregas/creditos/<int:pk>/quitar/", views_entregas.quitar_credito, name="credito_quitar"),
+    path("entregas/creditos/<int:pk>/cobrar/", views_entregas.cobrar_credito, name="credito_cobrar"),
+    path("entregas/recibir/", views_entregas.recibir, name="entrega_recibir"),
+    path("entregas/comision/<int:empleado>/pagar/", views_entregas.pagar_comision, name="comision_pagar"),
 ]

@@ -36,6 +36,10 @@ TRAZOS = {
     "menu": '<path d="M4 7h16M4 12h16M4 17h16"/>',
     "cerrar": '<path d="M6 6l12 12M18 6L6 18"/>',
     "salir": '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+    "alerta": '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+    "check": '<path d="M5 12.5l4.5 4.5L19 7"/>',
+    "izquierda": '<path d="M15 6l-6 6 6 6"/>',
+    "derecha": '<path d="M9 6l6 6-6 6"/>',
     "candado": '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 }
 

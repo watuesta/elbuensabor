@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% load formato entregas %}
+
+{% block subtitulo %}<p class="subtitulo-vista">Recibir cuentas, devoluciones y créditos</p>{% endblock %}
+
+{% block acciones %}
+  <nav class="navegador-dia" aria-label="Elegir día">
+    <a class="navegador-dia__flecha" href="{% entregas_url nav fecha=anterior cuenta=0 juntos=0 %}" aria-label="Día anterior">{% icono "izquierda" %}</a>
+    <form method="get" class="navegador-dia__fecha">
+      {% if nav.pestana == "dia" %}<input type="hidden" name="pestana" value="dia">{% endif %}
+      {% if nav.vendedor %}<input type="hidden" name="vendedor" value="{{ nav.vendedor }}">{% endif %}
+      <label>
+        {% icono "calendario" %}
+        <span class="visualmente-oculto">Día</span>
+        <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" max="{{ hoy|date:'Y-m-d' }}" onchange="this.form.requestSubmit()">
+      </label>
+    </form>
+    <a class="navegador-dia__flecha" href="{% entregas_url nav fecha=siguiente cuenta=0 juntos=0 %}" aria-label="Día siguiente">{% icono "derecha" %}</a>
+    <a class="navegador-dia__hoy{% if es_hoy %} navegador-dia__hoy--activo{% endif %}" href="{% entregas_url nav fecha=hoy cuenta=0 juntos=0 %}">Hoy</a>
+  </nav>
+{% endblock %}
+
+{% block contenido %}
+{# Cada acción recarga solo esta zona (HTMX) y conserva el día y la cuenta elegidos. #}
+<div id="trabajo" class="entregas" hx-boost="true" hx-target="#trabajo" hx-select="#trabajo" hx-swap="outerHTML" hx-select-oob="#mensajes">
+
+  <nav class="tira-dias" aria-label="Días cercanos">
+    {% for dia in tira %}
+      <a class="dia-tira{% if dia.elegido %} dia-tira--elegido{% endif %}" href="{% entregas_url nav fecha=dia.fecha cuenta=0 juntos=0 %}"{% if dia.elegido %} aria-current="date"{% endif %}>
+        <span class="dia-tira__semana">{{ dia.fecha|date:"D" }}</span>
+        <span class="dia-tira__numero">{{ dia.fecha|date:"j" }}</span>
+        {% if dia.pendientes %}
+          <span class="dia-tira__estado dia-tira__estado--pendiente">{{ dia.pendientes }} pend.</span>
+        {% elif dia.con_despacho %}
+          <span class="dia-tira__estado">{% icono "check" %}al día</span>
+        {% else %}
+          <span class="dia-tira__estado dia-tira__estado--vacio">sin despachos</span>
+        {% endif %}
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% for alerta in alertas %}
+    <div class="alerta alerta--error alerta-dias" role="alert">
+      <p class="alerta-dias__texto">{% icono "alerta" %}<span><b>{{ alerta.empleado.nombre_completo }} lleva {{ alerta.n_pendientes }} días sin entregar cuentas</b> ({{ alerta.fechas_texto }} {{ alerta.mes|date:"b" }}) · {{ alerta.total|cop }} despachados</span></p>
+      {% if puede_recibir %}
+        <a class="boton boton--borde boton--chico alerta-dias__boton" href="{% entregas_url nav juntos=alerta.empleado.pk cuenta=0 %}">Recibir los {{ alerta.n_pendientes }} días juntos</a>
+      {% endif %}
+    </div>
+  {% endfor %}
+
+  <div class="entregas__grilla">
+    <section class="entregas__lista" aria-labelledby="titulo-por-recibir">
+      <h2 id="titulo-por-recibir" class="seccion__titulo">Por recibir</h2>
+      <nav class="pestanas pestanas--llenas" aria-label="Qué cuentas ver">
+        <a class="pestanas__opcion" href="{% entregas_url nav pestana='dia' cuenta=0 juntos=0 %}"{% if pestana == "dia" %} aria-current="page"{% endif %}>Este día ({{ n_dia }})</a>
+        <a class="pestanas__opcion" href="{% entregas_url nav pestana='todo' cuenta=0 juntos=0 %}"{% if pestana == "todo" %} aria-current="page"{% endif %}>Todo pendiente ({{ n_todo }})</a>
+      </nav>
+      <form method="get" class="entregas__buscar">
+        {% if fecha != hoy %}<input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">{% endif %}
+        {% if pestana == "dia" %}<input type="hidden" name="pestana" value="dia">{% endif %}
+        {% url 'buscar_empleados' as url_empleados %}
+        {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="vendedor" modo="valor" enviar=True texto=vendedor_filtro.nombre_completo valor=vendedor_filtro.pk etiqueta="Buscar vendedor" placeholder="Buscar vendedor…" %}
+        {% if vendedor_filtro %}<a class="entregas__limpiar" href="{% entregas_url nav vendedor=0 cuenta=0 juntos=0 %}">Ver todos</a>{% endif %}
+      </form>
+
+      {% for grupo in grupos %}
+        <article class="grupo-vendedor">
+          <header class="grupo-vendedor__cabeza">
+            <span class="avatar avatar--vino" aria-hidden="true">{{ grupo.empleado.iniciales }}</span>
+            <div class="grupo-vendedor__quien">
+              <b>{{ grupo.empleado.nombre_completo }}</b>
+              <span class="grupo-vendedor__meta">
+                {% if grupo.n_pendientes > 1 %}{{ grupo.n_pendientes }} días sin entregar{% elif grupo.n_pendientes == 1 %}1 día{% else %}al día{% endif %}{% if grupo.n_creditos %} · {{ grupo.n_creditos }} crédito{{ grupo.n_creditos|pluralize }}{% endif %}
+              </span>
+            </div>
+            <b class="grupo-vendedor__total">{{ grupo.total|cop }}</b>
+          </header>
+          <ul class="dias-cuenta">
+            {% for c in grupo.cuentas %}
+              <li>
+                <a class="dia-cuenta{% if c.pk == cuenta.pk %} dia-cuenta--elegido{% endif %}{% if c.recibida %} dia-cuenta--recibida{% endif %}" href="{% entregas_url nav cuenta=c.pk juntos=0 %}"{% if c.pk == cuenta.pk %} aria-current="true"{% endif %}>
+                  <span class="dia-cuenta__fecha"><b>{{ c.fecha|date:"D j b"|capfirst }}</b><span>{{ c.n_productos }} producto{{ c.n_productos|pluralize }}</span></span>
+                  {% if c.recibida %}
+                    <span class="pastilla pastilla--recibida">{% icono "check" %}Recibida</span>
+                  {% elif c.dias > 0 %}
+                    <span class="pastilla pastilla--activo">{{ c.dias|antiguedad }}</span>
+                  {% else %}
+                    <span class="dia-cuenta__hoy">Hoy</span>
+                  {% endif %}
+                  <b class="dia-cuenta__valor">{{ c.despachado|cop }}</b>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </article>
+      {% empty %}
+        <div class="tarjeta entregas__vacio">
+          {% if pestana == "dia" %}
+            <p class="vacio__titulo">No hay cuentas {% if es_hoy %}de hoy{% else %}del {{ fecha|date:"j b" }}{% endif %}{% if vendedor_filtro %} de {{ vendedor_filtro.nombre_completo }}{% endif %}.</p>
+            <p class="vacio__texto">Aparecen cuando un despacho sale a reparto.</p>
+          {% else %}
+            <p class="vacio__titulo">{% icono "check" %} Todo recibido{% if vendedor_filtro %} de {{ vendedor_filtro.nombre_completo }}{% endif %}.</p>
+            <p class="vacio__texto">No hay cuentas pendientes por recibir.</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <div class="total-pendiente">
+        <span>Total despachado pendiente</span>
+        <b>{{ total_pendiente|cop }}</b>
+      </div>
+
+      {% if creditos_por_cobrar %}
+        <section class="tarjeta creditos-cobrar" aria-labelledby="titulo-creditos-cobrar">
+          <h2 id="titulo-creditos-cobrar" class="seccion__titulo seccion__titulo--chico">Créditos de clientes por cobrar</h2>
+          <ul class="lista-simple">
+            {% for credito in creditos_por_cobrar|slice:":8" %}
+              <li>
+                <a href="{% entregas_url nav fecha=credito.cuenta.despacho.fecha pestana='dia' vendedor=0 cuenta=credito.cuenta_id juntos=0 %}" title="Ir al día de la deuda">
+                  <span><b>{{ credito.cliente.nombre_completo }}</b> <span class="tenue">· {{ credito.fecha|date:"j b" }} · {{ credito.vendedor.nombre_pila }}</span></span>
+                  <b class="vino">{{ credito.valor|cop }}</b>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+          {% if creditos_por_cobrar|length > 8 %}<p class="campo__ayuda">Y {{ creditos_por_cobrar|length|add:"-8" }} más. Búscalos por vendedor.</p>{% endif %}
+        </section>
+      {% endif %}
+    </section>
+
+    <section class="tarjeta entregas__detalle" aria-label="Cuenta elegida">
+      {% if juntas %}
+        {% include "operacion/_entregas_juntos.html" %}
+      {% elif cuenta %}
+        {% include "operacion/_entregas_cuenta.html" %}
+      {% else %}
+        <div class="vacio">
+          <p class="vacio__titulo">No hay una cuenta elegida.</p>
+          <p class="vacio__texto">Elige un vendedor y un día de la lista «Por recibir». Los días que ya se recibieron se ven en «Este día».</p>
+        </div>
+      {% endif %}
+    </section>
+
+    {% if vendedor_sel %}
+      {% include "operacion/_entregas_estado.html" %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
