@@ -14,7 +14,7 @@ El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/
 | 3 · Despachos | Despachos y En reparto | Lista |
 | 4 · Calendario | Calendario de pedidos con festivos | Lista |
 | 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Lista |
-| 6 · Resumen | KPIs del negocio | Pendiente |
+| 6 · Resumen | KPIs del negocio | Lista |
 | 7 · Finanzas | Compras, Nómina y Gastos | Pendiente |
 | 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | Pendiente |
 
@@ -108,8 +108,8 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 - **Calendario mensual** con los pedidos por estado (Activo, Entregado, Cancelado) y los
   **festivos de Colombia automáticos** (librería `holidays`, con Ley Emiliani).
 - **Programar pedido:** producto, cantidad, fecha y hora de entrega, cliente y empleado. Si el
-  cliente no existe se crea desde el mismo buscador («+ Crear cliente «…»»), con nombre, apellido y
-  teléfono opcional.
+  cliente no existe se crea desde el mismo buscador («+ Crear cliente «…»»), con nombre, apellido,
+  teléfono y negocio (estos dos opcionales).
 - **Entregar al empleado:** pasa el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de **hoy**
   de ese empleado (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).
   Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.
@@ -141,6 +141,20 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
 - **Cobro posterior de créditos:** cada crédito por cobrar enlaza al día de la deuda, donde Gestión
   o Admin registran el pago.
 
+## Resumen del negocio
+
+Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola cada minuto.
+
+- **Hoy / Semana / Mes** cambian la fila de KPIs: despachado, recibido, por recibir (con la cuenta
+  más vieja), créditos por cobrar y ganancia de vendedores de las cuentas cerradas (pagada y por pagar).
+- **Ventas por día** del mes (o de la semana) con hoy resaltado, festivos y promedio diario.
+- **En números:** utilidad estimada = ventas − ganancia vendedores − compras − nómina − gastos.
+  Compras, nómina y gastos cuentan $0 hasta que exista Finanzas (Fase 7).
+- **Ventas por vendedor**, **qué se vende** (Arepas vs Masa, devoluciones y producto más vendido),
+  **para atender** (cada alerta lleva a donde se resuelve) y **próximos pedidos** con festivos.
+- Ventas = vendido (entregado − devuelto) por fecha de despacho. Las cuentas cerradas usan el
+  porcentaje que se les aplicó.
+
 ## Estructura
 
 ```
@@ -149,6 +163,7 @@ core/        permisos por rol, Auditable, vista base de catálogos, búsqueda si
 usuarios/    modelo Usuario (correo + rol), ingreso, enlace para crear contraseña y vista Usuarios
 catalogo/    Producto
 personas/    Empleado y Cliente (y el comando seed_demo)
+tablero/     consultas de los KPIs del Resumen del negocio
 operacion/   Despacho, Pedido, CuentaDia, Crédito, Recepción y comisiones; reglas (servicios.py,
              entregas.py) y cálculos de dinero
 templates/   base.html (sidebar / rail / barra móvil), páginas de cuenta y 403
