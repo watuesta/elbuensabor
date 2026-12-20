@@ -1,0 +1,234 @@
+"""Calendario de pedidos (mockups 04 y 05): calendario mensual, lista de pedidos y popups."""
+
+import calendar
+from datetime import date
+
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.db.models import Count, Q
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from core.festivos import festivos_entre
+from core.permisos import puede, requiere_permiso
+from personas.models import Cliente, Empleado
+
+from . import servicios
+from .forms import PedidoForm
+from .models import Pedido
+from .views import es_htmx, mensajes_de, pk_o_none, render_popup, volver_seguro
+
+ESTADOS_FILTRO = {"activos": Pedido.Estado.ACTIVO, "entregados": Pedido.Estado.ENTREGADO, "cancelados": Pedido.Estado.CANCELADO}
+
+
+def leer_mes(texto):
+    hoy = timezone.localdate()
+    try:
+        anio, mes = (int(p) for p in (texto or "").split("-"))
+        if not 2000 <= anio <= 2100:
+            raise ValueError
+        return date(anio, mes, 1)
+    except (TypeError, ValueError):
+        return hoy.replace(day=1)
+
+
+def mover_mes(primero, pasos):
+    indice = primero.year * 12 + primero.month - 1 + pasos
+    return date(indice // 12, indice % 12 + 1, 1)
+
+
+def semanas_del_mes(primero, pedidos):
+    """Semanas de lunes a domingo con sus días, festivos y pedidos."""
+    semanas = calendar.Calendar(firstweekday=0).monthdatescalendar(primero.year, primero.month)
+    festivos = festivos_entre(semanas[0][0], semanas[-1][-1])
+    por_dia = {}
+    for pedido in pedidos:
+        por_dia.setdefault(pedido.fecha_entrega, []).append(pedido)
+    hoy = timezone.localdate()
+    return [
+        [
+            {
+                "fecha": dia,
+                "otro_mes": dia.month != primero.month,
+                "es_hoy": dia == hoy,
+                "festivo": festivos.get(dia),
+                "pedidos": por_dia.get(dia, []),
+            }
+            for dia in semana
+        ]
+        for semana in semanas
+    ]
+
+
+def url_calendario(request):
+    return volver_seguro(request, request.GET.get("volver") or request.POST.get("volver"), reverse("calendario"))
+
+
+@requiere_permiso("calendario")
+def calendario_vista(request):
+    primero = leer_mes(request.GET.get("mes"))
+    semanas_qs = calendar.Calendar(firstweekday=0).monthdatescalendar(primero.year, primero.month)
+    desde, hasta = semanas_qs[0][0], semanas_qs[-1][-1]
+    base = Pedido.objects.select_related("producto", "cliente", "empleado", "item_despacho", "creado_por")
+    del_calendario = list(base.filter(fecha_entrega__range=(desde, hasta)))
+
+    pestana = "despachados" if request.GET.get("vista") == "despachados" else "calendario"
+    estado = request.GET.get("estado", "todos")
+    empleado = Empleado.objects.filter(pk=pk_o_none(request.GET.get("empleado"))).first()
+    cliente = Cliente.objects.filter(pk=pk_o_none(request.GET.get("cliente"))).first()
+
+    del_mes = base.filter(fecha_entrega__year=primero.year, fecha_entrega__month=primero.month)
+    if empleado:
+        del_mes = del_mes.filter(empleado=empleado)
+    if cliente:
+        del_mes = del_mes.filter(cliente=cliente)
+    conteos = del_mes.aggregate(
+        todos=Count("pk"),
+        activos=Count("pk", filter=Q(estado=Pedido.Estado.ACTIVO)),
+        entregados=Count("pk", filter=Q(estado=Pedido.Estado.ENTREGADO)),
+        cancelados=Count("pk", filter=Q(estado=Pedido.Estado.CANCELADO)),
+    )
+    lista = del_mes.filter(estado=ESTADOS_FILTRO[estado]) if estado in ESTADOS_FILTRO else del_mes
+    # «Despachados»: solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
+    despachados = base.filter(estado=Pedido.Estado.ENTREGADO).order_by("-entregado_en")[:50]
+
+    # Los festivos de los días que se ven en la cuadrícula (incluye el 1 ene si aparece en diciembre).
+    festivos_mes = festivos_entre(desde, hasta)
+    return render_pagina(
+        request,
+        {
+            "primero": primero,
+            "anterior": mover_mes(primero, -1),
+            "siguiente": mover_mes(primero, 1),
+            "semanas": semanas_del_mes(primero, del_calendario),
+            "festivos_mes": festivos_mes,
+            "pestana": pestana,
+            "estado": estado if estado in ESTADOS_FILTRO else "todos",
+            "empleado": empleado,
+            "cliente": cliente,
+            "pedidos": lista,
+            "conteos": conteos,
+            "despachados": despachados,
+            "total_despachados": Pedido.objects.filter(estado=Pedido.Estado.ENTREGADO).count(),
+            **permisos_calendario(request.user),
+        },
+    )
+
+
+def render_pagina(request, contexto):
+    contexto["volver"] = request.get_full_path()
+    return render(request, "operacion/calendario.html", contexto)
+
+
+def permisos_calendario(usuario):
+    return {
+        "ver_montos": puede(usuario, "calendario", "ver_montos"),
+        "puede_crear": puede(usuario, "calendario", "crear"),
+        "puede_editar": puede(usuario, "calendario", "editar"),
+        "puede_entregar": puede(usuario, "calendario", "entregar"),
+        "puede_cancelar": puede(usuario, "calendario", "cancelar"),
+        "puede_crear_cliente": puede(usuario, "clientes", "crear"),
+    }
+
+
+def _respuesta_guardado(request, volver):
+    if es_htmx(request):
+        respuesta = HttpResponse()
+        respuesta["HX-Redirect"] = volver
+        return respuesta
+    return redirect(volver)
+
+
+def formulario_pedido(request, pedido=None):
+    volver = url_calendario(request)
+    form = PedidoForm(request.POST or None, instance=pedido)
+    if request.method == "POST" and form.is_valid():
+        guardado = guardar_pedido(form, pedido, request.user)
+        messages.success(request, f"Pedido #{guardado.pk} {'guardado' if pedido else 'programado'} para el {guardado.fecha_entrega:%d/%m/%Y}.")
+        return _respuesta_guardado(request, volver)
+    elegido = {
+        campo: form.cleaned_data.get(campo) if form.is_bound and hasattr(form, "cleaned_data") else getattr(pedido, campo, None)
+        for campo in ("producto", "cliente", "empleado")
+    }
+    contexto = {
+        "form": form,
+        "pedido": pedido,
+        "producto_sel": elegido["producto"],
+        "cliente_sel": elegido["cliente"],
+        "empleado_sel": elegido["empleado"],
+        "volver": volver,
+        **permisos_calendario(request.user),
+    }
+    return render_popup(request, "operacion/programar_pedido.html", contexto)
+
+
+@transaction.atomic
+def guardar_pedido(form, pedido, usuario):
+    """Crea o edita. Al editar se bloquea y se revisa que siga ACTIVO, y solo se guardan los campos
+    del formulario: así no se deshace una entrega o cancelación que pasó al mismo tiempo."""
+    if pedido is None:
+        form.instance.registrar_autor(usuario)
+        return form.save()
+    actual = Pedido.objects.select_for_update().get(pk=pedido.pk)
+    if not actual.activo:
+        raise PermissionDenied
+    nuevo = form.save(commit=False)
+    nuevo.registrar_autor(usuario)
+    nuevo.save(update_fields=PedidoForm.CAMPOS_EDITABLES + ["actualizado_por", "actualizado_en"])
+    return nuevo
+
+
+@requiere_permiso("calendario", "crear")
+def programar_pedido(request):
+    return formulario_pedido(request)
+
+
+@requiere_permiso("calendario", "editar")
+def editar_pedido(request, pk):
+    pedido = get_object_or_404(Pedido.objects.select_related("producto", "cliente", "empleado"), pk=pk)
+    if not pedido.activo:
+        raise PermissionDenied
+    return formulario_pedido(request, pedido)
+
+
+@requiere_permiso("calendario")
+def ver_pedido(request, pk):
+    pedido = get_object_or_404(
+        Pedido.objects.select_related("producto", "cliente", "empleado", "entregado_por", "creado_por", "item_despacho__despacho"),
+        pk=pk,
+    )
+    contexto = {"pedido": pedido, "volver": url_calendario(request), **permisos_calendario(request.user)}
+    contexto["puede_ver_despacho"] = puede(request.user, "despachos", "ver")
+    return render_popup(request, "operacion/ver_pedido.html", contexto)
+
+
+@require_POST
+@requiere_permiso("calendario", "entregar")
+def entregar_pedido(request, pk):
+    pedido = get_object_or_404(Pedido, pk=pk)
+    try:
+        item = servicios.entregar_al_empleado(pedido, request.user)
+        messages.success(
+            request, f"Pedido #{pedido.pk} entregado: se sumó a las cuentas de hoy de {item.despacho.empleado}."
+        )
+    except ValidationError as error:
+        for mensaje in mensajes_de(error):
+            messages.error(request, mensaje)
+    return redirect(url_calendario(request))
+
+
+@require_POST
+@requiere_permiso("calendario", "cancelar")
+def cancelar_pedido(request, pk):
+    pedido = get_object_or_404(Pedido, pk=pk)
+    try:
+        servicios.cancelar_pedido(pedido, request.user)
+        messages.success(request, f"Pedido #{pedido.pk} cancelado.")
+    except ValidationError as error:
+        for mensaje in mensajes_de(error):
+            messages.error(request, mensaje)
+    return redirect(url_calendario(request))

@@ -133,6 +133,7 @@
                   <td>{% if item.origen == "CALENDARIO" %}<span class="pastilla">calendario</span>{% else %}<span class="pastilla pastilla--borde">{{ item.creado_por }}</span>{% endif %}</td>
                   {% if despacho.abierto %}
                     <td class="num">
+                      {% if item.pedido_id %}<span class="tenue texto-chico" title="Viene del pedido #{{ item.pedido_id }} del calendario">Pedido #{{ item.pedido_id }}</span>{% else %}
                       <div class="acciones">
                         <button type="button" class="boton-icono boton-icono--editar" aria-label="Cambiar cantidad de {{ item.producto }}" title="Cambiar cantidad" @click="editando = !editando">{% icono "editar" %}</button>
                         <form method="post" action="{% url 'despacho_item_quitar' item.pk %}">
@@ -140,6 +141,7 @@
                           <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Quitar {{ item.producto }}" title="Quitar">{% icono "eliminar" %}</button>
                         </form>
                       </div>
+                      {% endif %}
                     </td>
                   {% endif %}
                 </tr>
@@ -169,7 +171,7 @@
                   </form>
                 {% endif %}
               </div>
-              {% if despacho.abierto %}
+              {% if despacho.abierto and not item.pedido_id %}
                 <div class="acciones">
                   <button type="button" class="boton-icono boton-icono--editar" aria-label="Cambiar cantidad de {{ item.producto }}" @click="editando = !editando">{% icono "editar" %}</button>
                   <form method="post" action="{% url 'despacho_item_quitar' item.pk %}">

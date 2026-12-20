@@ -252,6 +252,9 @@ def fila_js(item_id, producto, cantidad, item=None):
         "precio": item.precio_unitario if item else None,
         "productoOriginal": item.producto_id if item else None,
         "cantidad": f"{cantidad.normalize():f}" if hasattr(cantidad, "normalize") else str(cantidad),
+        # Línea de un pedido del calendario ya entregado: se muestra pero no se cambia.
+        "bloqueada": bool(item and item.pedido_id),
+        "pedido": item.pedido_id if item else None,
     }
 
 

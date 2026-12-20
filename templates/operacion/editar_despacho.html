@@ -27,13 +27,25 @@
       <template x-for="(fila, i) in filas" :key="fila.clave">
         <li class="fila-edicion" @combobox-elegido="fila.producto = $event.detail.id; fila.costo = $event.detail.costo; fila.unidad = $event.detail.unidad === 'KG' ? 'kg' : 'und'">
           <input type="hidden" name="item" :value="fila.item || ''">
-          <div class="fila-edicion__producto">
-            {% url 'buscar_productos' as url_productos %}
-            {% include "componentes/combobox.html" with url=url_productos nombre="producto" modo="valor" init_js="texto: fila.texto, valor: fila.producto" etiqueta="Producto" placeholder="Busca el producto…" %}
-          </div>
-          {% include "componentes/stepper.html" with modelo="fila.cantidad" nombre="cantidad" unidad_js="fila.unidad" %}
+          <template x-if="fila.bloqueada">
+            <div class="fila-edicion__bloqueada">
+              <input type="hidden" name="producto" :value="fila.producto">
+              <input type="hidden" name="cantidad" :value="fila.cantidad">
+              <b x-text="fila.texto"></b>
+              <span class="tenue texto-chico" x-text="fila.cantidad + ' ' + fila.unidad + ' · pedido #' + fila.pedido + ' del calendario (no se cambia)'"></span>
+            </div>
+          </template>
+          <template x-if="!fila.bloqueada">
+            <div class="fila-edicion__producto">
+              {% url 'buscar_productos' as url_productos %}
+              {% include "componentes/combobox.html" with url=url_productos nombre="producto" modo="valor" init_js="texto: fila.texto, valor: fila.producto" etiqueta="Producto" placeholder="Busca el producto…" %}
+            </div>
+          </template>
+          <template x-if="!fila.bloqueada">
+            {% include "componentes/stepper.html" with modelo="fila.cantidad" nombre="cantidad" unidad_js="fila.unidad" %}
+          </template>
           <b class="fila-edicion__valor" x-text="pesos(valorFila(fila))"></b>
-          <button type="button" class="boton-icono boton-icono--eliminar" aria-label="Quitar producto" @click="filas.splice(i, 1)">{% icono "eliminar" %}</button>
+          <button type="button" class="boton-icono boton-icono--eliminar" aria-label="Quitar producto" @click="filas.splice(i, 1)" x-show="!fila.bloqueada">{% icono "eliminar" %}</button>
         </li>
       </template>
     </ul>

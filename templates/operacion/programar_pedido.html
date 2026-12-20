@@ -1,0 +1,77 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}{% if pedido %}Editar pedido #{{ pedido.pk }}{% else %}Programar pedido{% endif %}{% endblock %}
+{% block modal_subtitulo %}Se verá en el Calendario de pedidos{% endblock %}
+{% block contenido_modal %}
+<form method="post" class="modal__form" novalidate
+      action="{% if pedido %}{% url 'pedido_editar' pedido.pk %}{% else %}{% url 'pedido_programar' %}{% endif %}"
+      hx-post="{% if pedido %}{% url 'pedido_editar' pedido.pk %}{% else %}{% url 'pedido_programar' %}{% endif %}" hx-target="#modal" hx-swap="innerHTML"
+      x-data="{ producto: {% if producto_sel %}{ costo: {% if ver_montos %}{{ producto_sel.costo_unitario|default:'null' }}{% else %}null{% endif %}, unidad: '{{ producto_sel.unidad }}', detalle: '{{ producto_sel.get_tipo_display }} · {{ producto_sel.unidad }}{% if ver_montos and producto_sel.costo_unitario is not None %} · {{ producto_sel.costo_unitario|cop }} por {{ producto_sel.unidad }}{% endif %}' }{% else %}null{% endif %}, cantidad: '{{ form.cantidad.value|default:"1"|escapejs }}' }">
+  {% csrf_token %}
+  <input type="hidden" name="volver" value="{{ volver }}">
+  <div class="modal__cuerpo">
+    {% if form.non_field_errors %}<p class="alerta alerta--error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+    <div class="campos-par">
+      <div class="campo">
+        <span class="campo__etiqueta">ID</span>
+        <input class="campo__fijo" value="{% if pedido %}#{{ pedido.pk }}{% else %}Automático{% endif %}" disabled aria-label="ID">
+      </div>
+      <div class="campo">
+        <span class="campo__etiqueta">Estado</span>
+        <span class="estado-nuevo"><span class="pastilla pastilla--arepas">ACTIVO</span>{% if not pedido %} al crearlo{% endif %}</span>
+      </div>
+    </div>
+
+    <div class="campo{% if form.producto.errors %} campo--error{% endif %}" @combobox-elegido="producto = $event.detail">
+      <span class="campo__etiqueta">Producto<span class="obligatorio" aria-hidden="true">*</span></span>
+      {% url 'buscar_productos' as url_productos %}
+      {% include "componentes/combobox.html" with url=url_productos nombre="producto" modo="valor" texto=producto_sel.nombre valor=producto_sel.pk etiqueta="Producto" placeholder="Busca el producto…" %}
+      <p class="campo__ayuda" x-show="producto" x-text="producto && producto.detalle"></p>
+      {% for error in form.producto.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </div>
+
+    <div class="campos-par">
+      <div class="campo{% if form.cantidad.errors %} campo--error{% endif %}">
+        <span class="campo__etiqueta">Cantidad<span class="obligatorio" aria-hidden="true">*</span></span>
+        {% include "componentes/stepper.html" with modelo="cantidad" nombre="cantidad" unidad_js="producto ? producto.unidad : ''" clase="stepper--ancho" %}
+        {% for error in form.cantidad.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+      </div>
+      {% if ver_montos %}
+        <div class="campo">
+          <span class="campo__etiqueta">Valor estimado</span>
+          <span class="valor-estimado" x-text="producto && producto.costo ? pesos(numero(cantidad) * producto.costo) : '—'">—</span>
+          <p class="campo__ayuda" x-show="producto && producto.costo" x-text="producto && (cantidad + ' ' + producto.unidad + ' × ' + pesos(producto.costo))"></p>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="campos-par">
+      {% include "componentes/campo.html" with campo=form.fecha_entrega %}
+      {% include "componentes/campo.html" with campo=form.hora_entrega %}
+    </div>
+
+    <div class="campo{% if form.cliente.errors %} campo--error{% endif %}">
+      <span class="campo__etiqueta">Cliente al que se entrega<span class="obligatorio" aria-hidden="true">*</span></span>
+      {% url 'buscar_clientes' as url_clientes %}
+      {% if puede_crear_cliente %}{% url 'cliente_rapido' as url_crear_cliente %}{% endif %}
+      {% include "componentes/combobox.html" with url=url_clientes nombre="cliente" modo="valor" texto=cliente_sel.nombre_completo valor=cliente_sel.pk etiqueta="Cliente" placeholder="Busca por nombre o negocio…" crear_url=url_crear_cliente %}
+      {% if puede_crear_cliente %}<p class="campo__ayuda">Si no existe, escríbelo y elige «Crear cliente…».</p>{% endif %}
+      {% for error in form.cliente.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </div>
+
+    <div class="campo{% if form.empleado.errors %} campo--error{% endif %}">
+      <span class="campo__etiqueta">Empleado que lo entrega<span class="obligatorio" aria-hidden="true">*</span></span>
+      {% url 'buscar_empleados' as url_empleados %}
+      {% include "componentes/combobox.html" with url=url_empleados nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo valor=empleado_sel.pk etiqueta="Empleado" placeholder="Busca al empleado…" %}
+      <p class="campo__ayuda">Al marcarlo «Entregar al empleado» se suma a sus cuentas del día.</p>
+      {% for error in form.empleado.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </div>
+
+    <p class="autoria">{% icono "persona" %}<span>{% if pedido %}Registrado por <b>{{ pedido.creado_por }}</b> · {{ pedido.creado_por.get_rol_display }}{% else %}Quedará registrado por <b>{{ user }}</b> · {{ user.get_rol_display }}{% endif %}</span></p>
+  </div>
+  <footer class="modal__pie">
+    <button type="button" class="boton boton--borde" @click="cerrar()">Cancelar</button>
+    <button type="submit" class="boton boton--accion">✓ {% if pedido %}Guardar cambios{% else %}Programar pedido{% endif %}</button>
+  </footer>
+</form>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}Pedido #{{ pedido.pk }}{% endblock %}
+{% block modal_subtitulo %}Entrega {{ pedido.fecha_entrega|date:"l j \d\e F"|capfirst }} · {{ pedido.hora_entrega|time:"g:i a" }}{% endblock %}
+{% block modal_cuerpo %}
+  <dl class="datos">
+    <div><dt>PRODUCTO</dt><dd>{{ pedido.producto.nombre }}</dd></div>
+    <div><dt>CANTIDAD</dt><dd>{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }}{% if ver_montos %} · {{ pedido.valor|cop }}{% endif %}</dd></div>
+    <div><dt>CLIENTE</dt><dd>{{ pedido.cliente.nombre_completo }}{% if pedido.cliente.nombre_negocio %} · {{ pedido.cliente.nombre_negocio }}{% endif %}</dd></div>
+    <div><dt>EMPLEADO</dt><dd>{{ pedido.empleado.nombre_completo }}</dd></div>
+    <div><dt>ESTADO</dt><dd>
+      {% if pedido.estado == "ACTIVO" %}<span class="pastilla pastilla--arepas">ACTIVO</span>
+      {% elif pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ENTREGADO</span>
+      {% else %}<span class="pastilla pastilla--inactivo">CANCELADO</span>{% endif %}
+    </dd></div>
+    <div><dt>REGISTRADO POR</dt><dd>{{ pedido.creado_por.firma }}</dd></div>
+    {% if pedido.entregado_en %}
+      <div><dt>ENTREGADO AL EMPLEADO</dt><dd>{{ pedido.entregado_en|date:"j b Y" }} · {{ pedido.entregado_en|time:"g:i a" }} por {{ pedido.entregado_por }}</dd></div>
+    {% endif %}
+  </dl>
+  {% if pedido.estado == "ENTREGADO" %}
+    <p class="alerta">Se sumó a las cuentas de {{ pedido.empleado.primer_nombre }} del {{ pedido.entregado_en|date:"j b" }}.</p>
+  {% endif %}
+{% endblock %}
+{% block modal_pie %}
+  <button type="button" class="boton boton--borde" @click="cerrar()">Cerrar</button>
+  {% if pedido.estado == "ENTREGADO" and puede_ver_despacho and pedido.item_despacho %}
+    <button type="button" class="boton boton--primario" hx-get="{% url 'despacho_ver' pedido.item_despacho.despacho_id %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Ver despacho</button>
+  {% elif pedido.activo and puede_editar %}
+    <button type="button" class="boton boton--primario" hx-get="{% url 'pedido_editar' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar pedido</button>
+  {% endif %}
+{% endblock %}
