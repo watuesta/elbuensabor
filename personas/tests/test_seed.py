@@ -3,6 +3,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
 from catalogo.models import Producto
+from operacion.models import Despacho
 from personas.models import Cliente, Empleado
 
 
@@ -21,3 +22,5 @@ class SeedDemoTests(TestCase):
         self.assertEqual(Cliente.objects.count(), 2)
         self.assertIsNone(Producto.objects.get(nombre="MASA BLANCA POR KG").costo_unitario)
         self.assertEqual(Producto.objects.get(nombre="PAQUETE AREPA 300 X12 UND").unidad, "PAQUETE")
+        totales = sorted(d.total for d in Despacho.objects.all())
+        self.assertEqual(totales, [74400, 118000])

@@ -13,7 +13,11 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from django.utils import timezone
+
 from catalogo.models import Producto
+from operacion import servicios
+from operacion.models import Despacho
 from personas.models import Cliente, Empleado
 from usuarios.models import Usuario
 
@@ -37,16 +41,18 @@ class Command(BaseCommand):
             ("MASA AMARILLA SIN SAL KG", Producto.Tipo.MASA, 1800),
             ("MASA BLANCA POR KG", Producto.Tipo.MASA, None),  # sin costo: genera alerta
         ]
-        for nombre, tipo, costo in productos:
+        paquete, masa, _ = [
             self.crear(Producto, {"nombre": nombre}, {"tipo": tipo, "costo_unitario": costo}, will)
+            for nombre, tipo, costo in productos
+        ]
 
-        self.crear(
+        carlos = self.crear(
             Empleado,
             {"primer_nombre": "Carlos", "primer_apellido": "Rodríguez"},
             {"celular": "300 000 0001", "porcentaje_ganancia": Decimal("20")},
             will,
         )
-        self.crear(
+        juan_carlos = self.crear(
             Empleado,
             {"primer_nombre": "Juan", "segundo_nombre": "Carlos", "primer_apellido": "Gómez"},
             {"celular": "300 000 0002", "porcentaje_ganancia": Decimal("20")},
@@ -59,6 +65,15 @@ class Command(BaseCommand):
             will,
         )
         self.crear(Cliente, {"primer_nombre": "Pedro", "primer_apellido": "Ruiz"}, {}, gestion)
+
+        # Despachos de hoy (mockup 02 y 03): Carlos por despachar, Juan Carlos en reparto.
+        hoy = timezone.localdate()
+        if not Despacho.objects.filter(fecha=hoy, empleado__in=[carlos, juan_carlos]).exists():
+            servicios.agregar_item(carlos, hoy, paquete, Decimal("50"), gestion)
+            servicios.agregar_item(carlos, hoy, masa, Decimal("10"), gestion)
+            servicios.agregar_item(juan_carlos, hoy, paquete, Decimal("30"), gestion)
+            item = servicios.agregar_item(juan_carlos, hoy, masa, Decimal("8"), gestion)
+            servicios.despachar(item.despacho, will)
 
         self.stdout.write(self.style.SUCCESS("Datos de ejemplo cargados."))
 
