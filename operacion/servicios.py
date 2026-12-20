@@ -15,7 +15,7 @@ from django.utils import timezone
 from catalogo.models import Producto
 
 from .calculos import valor_linea
-from .models import Despacho, DespachoItem, Pedido
+from .models import CuentaDia, Despacho, DespachoItem, Pedido
 
 
 CANTIDAD_MAXIMA = Decimal("100000")
@@ -66,9 +66,28 @@ def _exigir_no_calendario(item):
         )
 
 
+def exigir_repartidor(empleado):
+    if not empleado.es_repartidor:
+        raise ValidationError(f"{empleado} es de producción: solo los repartidores salen con despachos y pedidos.")
+
+
 def _exigir_abierto(despacho):
     if not despacho.abierto:
         raise ValidationError("Este despacho ya salió. Para cambiarlo usa «Editar despacho».")
+
+
+def exigir_cuenta_sin_recibir(despacho, mensaje=None):
+    """Bloquea la cuenta del día (si existe) hasta el fin de la transacción y exige que no esté recibida.
+
+    Recibir la cuenta y guardar devoluciones también la bloquean: así un cambio al despacho no se
+    cruza con el cierre.
+    """
+    cuenta = CuentaDia.objects.select_for_update().filter(despacho=despacho).first()
+    if cuenta and cuenta.recibida:
+        raise ValidationError(
+            mensaje
+            or f"La cuenta de {despacho.empleado} del {despacho.fecha:%d/%m/%Y} ya se recibió en Entregas: ese despacho ya no se cambia."
+        )
 
 
 def _despacho_del_dia_bloqueado(empleado, fecha, usuario):
@@ -91,9 +110,17 @@ def _bloquear(despacho_id):
 @transaction.atomic
 def agregar_item(empleado, fecha, producto, cantidad, usuario, origen=DespachoItem.Origen.MANUAL, pedido=None):
     """Suma un producto al despacho del empleado en esa fecha (lo crea si no existe)."""
+    exigir_repartidor(empleado)
     despacho = _despacho_del_dia_bloqueado(empleado, fecha, usuario)
     if origen == DespachoItem.Origen.MANUAL:
         _exigir_abierto(despacho)
+    exigir_cuenta_sin_recibir(
+        despacho,
+        f"La cuenta de hoy de {empleado} ya se recibió en Entregas: el pedido no se puede sumar a sus cuentas de hoy. "
+        "Entrégaselo mañana o cámbialo a otro repartidor."
+        if pedido is not None
+        else None,
+    )
     precio = precio_actual(producto)
     item = DespachoItem(
         despacho=despacho,
@@ -134,7 +161,10 @@ def despachar(despacho, usuario):
     despacho.estado = Despacho.Estado.EN_REPARTO
     despacho.despachado_en = timezone.now()
     despacho.despachado_por = usuario
-    return _guardar(despacho, usuario)
+    _guardar(despacho, usuario)
+    # Su cuenta del día queda pendiente en Entregas.
+    CuentaDia.objects.get_or_create(despacho=despacho, defaults={"creado_por": usuario})
+    return despacho
 
 
 @transaction.atomic
@@ -152,6 +182,15 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
     if len(motivo) > LARGO_MOTIVO:
         raise ValidationError(f"El motivo puede tener máximo {LARGO_MOTIVO} caracteres.")
     motivo = motivo or "Editado"
+
+    exigir_cuenta_sin_recibir(despacho)
+    if (despacho.empleado_id, despacho.fecha) != (empleado.pk, fecha):
+        exigir_repartidor(empleado)
+        cuenta = CuentaDia.objects.filter(despacho=despacho).first()
+        if cuenta and (cuenta.creditos.exists() or despacho.items.filter(devuelto__gt=0).exists()):
+            raise ValidationError(
+                "La cuenta de este despacho ya tiene devoluciones o créditos en Entregas: no se puede pasar a otro empleado ni a otro día."
+            )
 
     actuales = {item.pk: item for item in despacho.items.select_related("producto")}
     # Las líneas de pedidos del calendario ya entregados no se tocan: deben coincidir con el pedido.
@@ -184,12 +223,18 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
             precio = precio_actual(producto)
             item = DespachoItem(despacho=despacho, producto=producto, precio_unitario=precio)
         elif item.producto_id != producto.pk:
+            if item.devuelto:
+                raise ValidationError(f"{item.producto} ya tiene devoluciones en Entregas: no se puede cambiar de producto.")
             item.producto = producto
             item.precio_unitario = precio_actual(producto)
         else:
             conservados.add(item.pk)
             if item.cantidad == cantidad:
                 continue
+        if cantidad < item.devuelto:
+            raise ValidationError(
+                f"{item.producto}: ya se registraron {item.devuelto.normalize():f} devueltos en Entregas; la cantidad no puede ser menor."
+            )
         item.cantidad = cantidad
         item.total = total_linea(cantidad, item.precio_unitario)
         _guardar(item, usuario, motivo)
@@ -197,6 +242,8 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
 
     for item_id, item in actuales.items():
         if item_id not in conservados:
+            if item.devuelto:
+                raise ValidationError(f"{item.producto} ya tiene devoluciones en Entregas: no se puede quitar del despacho.")
             item._change_reason = motivo
             item.delete()
 

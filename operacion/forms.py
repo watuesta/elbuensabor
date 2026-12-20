@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from catalogo.models import Producto
+from core.campos import CampoCOP
 from personas.models import Cliente, Empleado
 
 from . import servicios
@@ -25,7 +26,9 @@ class PedidoForm(forms.ModelForm):
         "Elige un producto de la lista (debe tener costo; si no lo tiene, pide a un Admin que lo registre).",
     )
     cliente = ElegidoEnCombobox(Cliente.objects.filter(activo=True), "Elige un cliente de la lista o créalo.")
-    empleado = ElegidoEnCombobox(Empleado.objects.filter(activo=True), "Elige el empleado que lo entrega.")
+    empleado = ElegidoEnCombobox(
+        Empleado.objects.filter(activo=True, tipo=Empleado.Tipo.REPARTIDOR), "Elige el repartidor que lo entrega."
+    )
     cantidad = forms.CharField(label="Cantidad")
 
     class Meta:
@@ -59,3 +62,27 @@ class PedidoForm(forms.ModelForm):
             raise ValidationError("La fecha de entrega no puede ser anterior a hoy.")
         # TODO(decidir): ¿avisar cuando la fecha elegida es festivo?
         return fecha
+
+
+class CreditoForm(forms.Form):
+    """Venta a crédito en Entregas, paso 2."""
+
+    cliente = ElegidoEnCombobox(Cliente.objects.filter(activo=True), "Elige un cliente de la lista o créalo.")
+    valor = CampoCOP(label="Valor de la deuda", min_value=1, error_messages={
+        "invalid": "Escribe el valor en pesos, sin decimales. Ej.: 20.000",
+        "min_value": "El valor de la deuda debe ser mayor que cero.",
+        "required": "Escribe el valor de la deuda.",
+    })
+    fecha = forms.DateField(label="Fecha", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    detalle = forms.CharField(
+        label="Detalle", required=False, max_length=200,
+        widget=forms.TextInput(attrs={"placeholder": "Ej.: 10 PAQUETE AREPA 300 X12"}),
+    )
+
+    def __init__(self, *args, credito=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["valor"].widget.attrs["placeholder"] = "0"
+        if credito is not None:
+            # Al editar se acepta el cliente ya elegido aunque después se haya desactivado.
+            actual = Cliente.objects.filter(pk=credito.cliente_id)
+            self.fields["cliente"].queryset = (self.fields["cliente"].queryset | actual).distinct()

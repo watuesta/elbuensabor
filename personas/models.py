@@ -28,6 +28,11 @@ class Persona(Auditable):
         return " ".join(getattr(self, campo) for campo in self.CAMPOS_NOMBRE if getattr(self, campo))
 
     @property
+    def nombre_pila(self):
+        """Solo los nombres, sin apellidos: «Juan Carlos»."""
+        return " ".join(filter(None, [self.primer_nombre, self.segundo_nombre]))
+
+    @property
     def iniciales(self):
         palabras = self.nombre_completo.split()
         return "".join(p[0] for p in palabras[:2]).upper()
@@ -39,9 +44,17 @@ class Persona(Auditable):
 
 
 class Empleado(Persona):
+    class Tipo(models.TextChoices):
+        # Los repartidores salen con despachos y ganan comisión (se les paga en Entregas).
+        # Los de producción trabajan en la fábrica y se les paga por Nómina.
+        REPARTIDOR = "REPARTIDOR", "Repartidor"
+        PRODUCCION = "PRODUCCION", "Producción"
+
+    tipo = models.CharField("tipo de empleado", max_length=10, choices=Tipo.choices, default=Tipo.REPARTIDOR)
     celular = models.CharField("celular", max_length=20)
     fecha_nacimiento = models.DateField("fecha de nacimiento", null=True, blank=True)
-    # Solo Admin y Super admin lo cambian. Cada cuenta guarda el porcentaje que se le aplicó,
+    # Comisión del repartidor (los de producción quedan en 0). Al crear el empleado lo escribe quien
+    # lo registra; después solo Admin y Super admin lo cambian. Cada cuenta guarda el porcentaje que se le aplicó,
     # así que cambiarlo no recalcula comisiones pasadas.
     porcentaje_ganancia = models.DecimalField(
         "porcentaje de ganancia",
@@ -54,6 +67,10 @@ class Empleado(Persona):
         verbose_name = "empleado"
         verbose_name_plural = "empleados"
         ordering = ["pk"]
+
+    @property
+    def es_repartidor(self):
+        return self.tipo == self.Tipo.REPARTIDOR
 
 
 class Cliente(Persona):

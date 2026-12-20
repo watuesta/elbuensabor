@@ -23,3 +23,21 @@ def comision(base, porcentaje):
     como en el mockup); en Despachos se muestra sobre el total entregado como referencia.
     """
     return a_pesos(Decimal(base) * Decimal(porcentaje) / Decimal(100))
+
+
+def vendido(entregado, devuelto):
+    """Lo que el vendedor vendió: valor entregado − valor devuelto."""
+    return entregado - devuelto
+
+
+def dinero_a_recibir(total_vendido, creditos, comision_pagada_hoy):
+    """Lo que el vendedor debe entregar: vendido − créditos a clientes − comisión pagada hoy.
+
+    Los créditos sí cuentan para la comisión (la venta se hizo), pero no llegan en el dinero del día.
+    """
+    return total_vendido - creditos - comision_pagada_hoy
+
+
+def diferencia(recibido, esperado):
+    """Positiva: sobra dinero. Negativa: falta."""
+    return recibido - esperado

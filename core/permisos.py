@@ -43,14 +43,15 @@ PERMISOS = {
     },
     "entregas": {
         "ver": OPERACION,
-        "recibir": OPERACION,
-        "eliminar": ADMINS,
+        "recibir": OPERACION,  # devoluciones y cerrar la cuenta
+        "pagar_comision": OPERACION,  # la ganancia acumulada del repartidor se paga en Entregas
     },
     "creditos": {
         "ver": OPERACION,
         "crear": OPERACION,
-        "editar": OPERACION,  # Gestión: solo antes de cerrar la cuenta (se valida en Entregas).
+        "editar": OPERACION,  # solo antes de recibir la cuenta (se valida en operacion/entregas.py)
         "eliminar": OPERACION,
+        "cobrar": OPERACION,  # el cliente paga después: Gestión o Admin, desde el día de la deuda
     },
     "productos": {
         "ver": OPERACION,

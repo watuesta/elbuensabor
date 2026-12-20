@@ -35,9 +35,11 @@ class EmpleadosView(CatalogoView):
 
     def contexto_extra(self):
         activos = Empleado.objects.filter(activo=True)
+        repartidores = activos.filter(tipo=Empleado.Tipo.REPARTIDOR)
         return {
             "total": activos.count(),
-            "promedio": activos.aggregate(p=Avg("porcentaje_ganancia"))["p"],
+            "repartidores": repartidores.count(),
+            "promedio": repartidores.aggregate(p=Avg("porcentaje_ganancia"))["p"],
         }
 
 
@@ -71,12 +73,18 @@ def _resultado_cliente(cliente):
 @requiere_permiso("empleados", "buscar")
 def buscar_empleados(request):
     ver_porcentaje = puede(request.user, "empleados", "ver")
-    empleados = filtrar_por_texto(Empleado.objects.filter(activo=True), request.GET.get("q", ""), CAMPOS_EMPLEADO)
+    empleados = Empleado.objects.filter(activo=True)
+    # Despachos, pedidos y entregas solo buscan repartidores (?tipo=REPARTIDOR).
+    if request.GET.get("tipo") in Empleado.Tipo.values:
+        empleados = empleados.filter(tipo=request.GET["tipo"])
+    empleados = filtrar_por_texto(empleados, request.GET.get("q", ""), CAMPOS_EMPLEADO)
     resultados = [
         {
             "id": e.pk,
             "texto": e.nombre_completo,
-            "detalle": formato_porcentaje(e.porcentaje_ganancia) if ver_porcentaje else "",
+            "detalle": (formato_porcentaje(e.porcentaje_ganancia) if e.es_repartidor else e.get_tipo_display())
+            if ver_porcentaje
+            else "",
             "iniciales": e.iniciales,
         }
         for e in empleados[:10]

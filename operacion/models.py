@@ -113,6 +113,8 @@ class DespachoItem(Auditable):
     # Precio copiado del producto al registrar la línea: cambiar el costo no altera lo ya despachado.
     precio_unitario = models.PositiveIntegerField("precio unitario")
     total = models.PositiveIntegerField("total")
+    # Lo que el repartidor trajo de vuelta (Entregas, paso 1). Nunca más de lo entregado.
+    devuelto = models.DecimalField("devuelto", max_digits=9, decimal_places=2, default=Decimal("0"))
     origen = models.CharField("origen", max_length=12, choices=Origen.choices, default=Origen.MANUAL)
     # Si vino del calendario («Entregar al empleado»), el pedido que lo originó.
     pedido = models.OneToOneField(
@@ -127,3 +129,127 @@ class DespachoItem(Auditable):
 
     def __str__(self):
         return f"{self.producto} × {self.cantidad}"
+
+
+class Recepcion(Auditable):
+    """Dinero que entrega un repartidor al cerrar una o varias cuentas del día («Recibir los 3 días juntos»)."""
+
+    class Medio(models.TextChoices):
+        EFECTIVO = "EFECTIVO", "Efectivo"
+        TRANSFERENCIA = "TRANSFERENCIA", "Transferencia"
+        MIXTO = "MIXTO", "Mixto"
+
+    vendedor = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="recepciones")
+    monto_recibido = models.PositiveIntegerField("monto recibido")
+    medio_pago = models.CharField("medio de pago", max_length=13, choices=Medio.choices)
+    monto_efectivo = models.PositiveIntegerField("en efectivo", default=0)
+    monto_transferencia = models.PositiveIntegerField("por transferencia", default=0)
+    dinero_esperado = models.IntegerField("dinero a recibir")
+    diferencia = models.IntegerField("diferencia")  # recibido − esperado: positiva sobra, negativa falta
+
+    class Meta:
+        verbose_name = "recepción de cuentas"
+        verbose_name_plural = "recepciones de cuentas"
+        ordering = ["-creado_en"]
+
+    def __str__(self):
+        return f"{self.vendedor} · {self.monto_recibido}"
+
+
+class CuentaDia(Auditable):
+    """La cuenta de un repartidor por un día despachado (vista Entregas). Se crea al despachar."""
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "PENDIENTE", "Pendiente"
+        EN_PROCESO = "EN_PROCESO", "En proceso"
+        RECIBIDA = "RECIBIDA", "Recibida"
+
+    class ModoComision(models.TextChoices):
+        PAGAR_HOY = "PAGAR_HOY", "Pagar hoy"
+        ACUMULAR = "ACUMULAR", "Acumular"
+
+    despacho = models.OneToOneField(Despacho, on_delete=models.PROTECT, related_name="cuenta")
+    estado = models.CharField("estado", max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
+    # Foto al recibir la cuenta: cambiar después el porcentaje o los precios no altera lo cerrado.
+    porcentaje_aplicado = models.DecimalField("porcentaje aplicado", max_digits=5, decimal_places=2, null=True, blank=True)
+    total_entregado = models.PositiveIntegerField("total entregado", null=True, blank=True)
+    total_devuelto = models.PositiveIntegerField("total devuelto", null=True, blank=True)
+    total_vendido = models.PositiveIntegerField("total vendido", null=True, blank=True)
+    total_creditos = models.PositiveIntegerField("ventas a crédito", null=True, blank=True)
+    comision = models.PositiveIntegerField("ganancia del vendedor", null=True, blank=True)
+    comision_modo = models.CharField("ganancia", max_length=9, choices=ModoComision.choices, blank=True)
+    dinero_esperado = models.IntegerField("dinero a recibir", null=True, blank=True)
+    recepcion = models.ForeignKey(Recepcion, on_delete=models.PROTECT, null=True, blank=True, related_name="cuentas")
+    history = HistoricalRecords(verbose_name="historial de la cuenta")
+
+    class Meta:
+        verbose_name = "cuenta del día"
+        verbose_name_plural = "cuentas del día"
+        ordering = ["despacho__fecha", "pk"]
+        indexes = [models.Index(fields=["estado"])]
+
+    def __str__(self):
+        return f"Cuenta {self.despacho}"
+
+    @property
+    def recibida(self):
+        return self.estado == self.Estado.RECIBIDA
+
+    @property
+    def empleado(self):
+        return self.despacho.empleado
+
+    @property
+    def fecha(self):
+        return self.despacho.fecha
+
+
+class Credito(Auditable):
+    """Venta a crédito: lo que un cliente quedó debiendo. Queda a nombre del cliente y del vendedor.
+
+    Cuenta como vendido (la comisión se calcula sobre todo lo vendido) pero no llega en el dinero
+    del día. Cuando el cliente paga, Gestión o Admin lo marcan pagado desde el día de la deuda.
+    """
+
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="creditos")
+    vendedor = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="creditos")
+    cuenta = models.ForeignKey(CuentaDia, on_delete=models.PROTECT, related_name="creditos")
+    valor = models.PositiveIntegerField("valor de la deuda")
+    fecha = models.DateField("fecha")
+    detalle = models.CharField("detalle", max_length=200, blank=True)
+    pagado = models.BooleanField("pagado", default=False)
+    pagado_en = models.DateTimeField("pagado en", null=True, blank=True)
+    pagado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    history = HistoricalRecords(verbose_name="historial del crédito")
+
+    class Meta:
+        verbose_name = "crédito"
+        verbose_name_plural = "créditos"
+        ordering = ["fecha", "pk"]
+        indexes = [models.Index(fields=["pagado", "cliente"])]
+
+    def __str__(self):
+        return f"{self.cliente} · {self.valor}"
+
+
+class ComisionMovimiento(Auditable):
+    """Libro de la ganancia del vendedor. Saldo por pagar = Σ causadas − Σ pagadas."""
+
+    class Tipo(models.TextChoices):
+        CAUSADA = "CAUSADA", "Causada"
+        PAGADA = "PAGADA", "Pagada"
+
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="comisiones")
+    cuenta = models.ForeignKey(CuentaDia, on_delete=models.PROTECT, null=True, blank=True, related_name="comisiones")
+    tipo = models.CharField("tipo", max_length=7, choices=Tipo.choices)
+    valor = models.PositiveIntegerField("valor")
+
+    class Meta:
+        verbose_name = "movimiento de comisión"
+        verbose_name_plural = "movimientos de comisión"
+        ordering = ["creado_en", "pk"]
+
+    def __str__(self):
+        return f"{self.empleado} · {self.get_tipo_display()} {self.valor}"

@@ -1,0 +1,441 @@
+from datetime import timedelta
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from catalogo.models import Producto
+from core.tests.utils import crear_usuario
+from operacion import calculos, entregas, servicios
+from operacion.models import ComisionMovimiento, CuentaDia, Credito, Recepcion
+from personas.models import Cliente, Empleado
+from usuarios.models import Usuario
+
+from .utils import crear_empleado, crear_producto
+
+R = Usuario.Rol
+PAGAR = CuentaDia.ModoComision.PAGAR_HOY
+ACUMULAR = CuentaDia.ModoComision.ACUMULAR
+EFECTIVO = Recepcion.Medio.EFECTIVO
+
+
+class FormulasTests(SimpleTestCase):
+    def test_formulas_de_las_reglas(self):
+        self.assertEqual(calculos.vendido(90800, 10000), 80800)
+        self.assertEqual(calculos.dinero_a_recibir(80800, 20000, 16160), 44640)
+        self.assertEqual(calculos.diferencia(44640, 44640), 0)
+        self.assertEqual(calculos.diferencia(40000, 44640), -4640)
+
+
+class BaseEntregas(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.gestion = crear_usuario(R.GESTION)
+        cls.paquete = crear_producto(cls.gestion)
+        cls.masa = crear_producto(cls.gestion, "MASA AMARILLA SIN SAL KG", Producto.Tipo.MASA, 1800)
+        cls.carlos = crear_empleado(cls.gestion)
+        cls.juan = crear_empleado(cls.gestion, "Juan Carlos", "Prueba")
+        cls.cliente = Cliente(primer_nombre="Cliente", primer_apellido="Uno")
+        cls.cliente.registrar_autor(cls.gestion)
+        cls.cliente.save()
+        cls.hoy = timezone.localdate()
+
+    def despachar(self, empleado, lineas, fecha=None):
+        """lineas: [(producto, cantidad)] -> (cuenta, [items])"""
+        items = [
+            servicios.agregar_item(empleado, fecha or self.hoy, producto, Decimal(cantidad), self.gestion)
+            for producto, cantidad in lineas
+        ]
+        servicios.despachar(items[0].despacho, self.gestion)
+        return CuentaDia.objects.get(despacho=items[0].despacho), items
+
+    def caso_b(self, fecha=None):
+        """Juan Carlos, jueves 17 dic: 40 paquetes (devolvió 5) + 6 kg, crédito de $20.000."""
+        cuenta, (paquetes, _) = self.despachar(self.juan, [(self.paquete, 40), (self.masa, 6)], fecha)
+        entregas.guardar_devoluciones(cuenta, {paquetes.pk: Decimal("5")}, self.gestion)
+        entregas.agregar_credito(cuenta, self.cliente, 20000, cuenta.fecha, "10 PAQUETE AREPA 300 X12 UND", self.gestion)
+        return cuenta
+
+
+class CasosDeLasReglasTests(BaseEntregas):
+    def carlos_caso_a(self):
+        # $127.000 vendido: 50 paquetes + 10 kg + 5 kg (del calendario en el mockup).
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 50), (self.masa, 10), (self.masa, 5)])
+        entregas.agregar_credito(cuenta, self.cliente, 9000, self.hoy, "", self.gestion)
+        return cuenta
+
+    def test_caso_a_pagar_hoy(self):
+        cuenta = self.carlos_caso_a()
+        t = entregas.totales(cuenta)
+        self.assertEqual((t.vendido, t.creditos, t.comision), (127000, 9000, 25400))
+        self.assertEqual(t.dinero_a_recibir(PAGAR), 92600)
+        recepcion = entregas.recibir_cuentas([cuenta], PAGAR, 92600, EFECTIVO, self.gestion)
+        self.assertEqual(recepcion.diferencia, 0)
+        self.assertEqual(entregas.saldo_comision(self.carlos), 0)
+
+    def test_caso_a_acumular(self):
+        cuenta = self.carlos_caso_a()
+        self.assertEqual(entregas.totales(cuenta).dinero_a_recibir(ACUMULAR), 118000)
+        entregas.recibir_cuentas([cuenta], ACUMULAR, 118000, EFECTIVO, self.gestion)
+        self.assertEqual(entregas.saldo_comision(self.carlos), 25400)
+
+    def test_caso_b_cuenta_del_17_dic(self):
+        cuenta = self.caso_b()
+        t = entregas.totales(cuenta)
+        self.assertEqual((t.entregado, t.devuelto, t.vendido), (90800, 10000, 80800))
+        self.assertEqual((t.creditos, t.comision), (20000, 16160))
+        recepcion = entregas.recibir_cuentas([cuenta], PAGAR, 44640, EFECTIVO, self.gestion)
+        self.assertEqual((recepcion.dinero_esperado, recepcion.diferencia), (44640, 0))
+        cuenta.refresh_from_db()
+        self.assertEqual(cuenta.estado, CuentaDia.Estado.RECIBIDA)
+        self.assertEqual(cuenta.total_vendido, 80800)
+        self.assertEqual(cuenta.dinero_esperado, 44640)
+        self.assertEqual(cuenta.porcentaje_aplicado, Decimal("20"))
+
+    def test_caso_c_total_pendiente(self):
+        jueves, viernes = self.hoy - timedelta(days=2), self.hoy - timedelta(days=1)
+        self.despachar(self.juan, [(self.paquete, 40), (self.masa, 6)], jueves)  # $90.800
+        self.despachar(self.juan, [(self.paquete, 35)], viernes)  # $70.000
+        self.despachar(self.juan, [(self.paquete, 30), (self.masa, 8)])  # $74.400
+        self.despachar(self.carlos, [(self.paquete, 50), (self.masa, 10), (self.masa, 5)])  # $127.000
+        self.client.force_login(self.gestion)
+        respuesta = self.client.get(reverse("entregas"))
+        grupos = {g["empleado"].pk: g["total"] for g in respuesta.context["grupos"]}
+        self.assertEqual(grupos[self.juan.pk], 235200)
+        self.assertEqual(respuesta.context["total_pendiente"], 362200)
+        self.assertEqual(respuesta.context["n_todo"], 4)
+        # Alerta de Juan Carlos con «Recibir los 3 días juntos».
+        self.assertEqual([a["empleado"] for a in respuesta.context["alertas"]], [self.juan])
+        self.assertContains(respuesta, "Recibir los 3 días juntos")
+
+
+class ReglasDeEntregasTests(BaseEntregas):
+    def test_despachar_crea_la_cuenta_pendiente(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 2)])
+        self.assertEqual(cuenta.estado, CuentaDia.Estado.PENDIENTE)
+        self.assertIn(cuenta, entregas.pendientes())
+
+    def test_devuelto_no_supera_lo_entregado(self):
+        cuenta, (item,) = self.despachar(self.carlos, [(self.paquete, 10)])
+        with self.assertRaisesMessage(ValidationError, "no se pueden devolver más de 10"):
+            entregas.guardar_devoluciones(cuenta, {item.pk: Decimal("11")}, self.gestion)
+        with self.assertRaises(ValidationError):
+            entregas.leer_devuelto("-1")
+        self.assertEqual(entregas.leer_devuelto(""), 0)
+        self.assertEqual(entregas.leer_devuelto("2,5"), Decimal("2.5"))
+
+    def test_devolucion_marca_en_proceso(self):
+        cuenta, (item,) = self.despachar(self.carlos, [(self.paquete, 10)])
+        entregas.guardar_devoluciones(cuenta, {item.pk: Decimal("2")}, self.gestion)
+        cuenta.refresh_from_db()
+        self.assertEqual(cuenta.estado, CuentaDia.Estado.EN_PROCESO)
+
+    def test_cambiar_porcentaje_no_altera_cuentas_cerradas(self):
+        cuenta = self.caso_b()
+        entregas.recibir_cuentas([cuenta], PAGAR, 44640, EFECTIVO, self.gestion)
+        Empleado.objects.filter(pk=self.juan.pk).update(porcentaje_ganancia=Decimal("30"))
+        cuenta = CuentaDia.objects.select_related("despacho__empleado").get(pk=cuenta.pk)
+        t = entregas.totales(cuenta)
+        self.assertEqual((t.porcentaje, t.comision), (Decimal("20"), 16160))
+
+    def test_cuenta_abierta_usa_el_porcentaje_actual(self):
+        cuenta = self.caso_b()
+        Empleado.objects.filter(pk=self.juan.pk).update(porcentaje_ganancia=Decimal("25"))
+        cuenta = CuentaDia.objects.select_related("despacho__empleado").get(pk=cuenta.pk)
+        self.assertEqual(entregas.totales(cuenta).comision, 20200)
+
+    def test_recibir_varios_dias_juntos(self):
+        jueves = self.caso_b(self.hoy - timedelta(days=2))
+        viernes, _ = self.despachar(self.juan, [(self.paquete, 35)], self.hoy - timedelta(days=1))
+        # 44.640 + (70.000 − 14.000) = 100.640
+        recepcion = entregas.recibir_cuentas([viernes, jueves], PAGAR, 100000, EFECTIVO, self.gestion)
+        self.assertEqual(recepcion.dinero_esperado, 100640)
+        self.assertEqual(recepcion.diferencia, -640)
+        self.assertEqual(recepcion.cuentas.count(), 2)
+        self.assertFalse(entregas.pendientes().exists())
+        self.assertEqual(ComisionMovimiento.objects.filter(tipo="CAUSADA").count(), 2)
+
+    def test_diferencia_distinta_de_cero_queda_registrada(self):
+        cuenta = self.caso_b()
+        recepcion = entregas.recibir_cuentas([cuenta], PAGAR, 50000, EFECTIVO, self.gestion)
+        self.assertEqual(recepcion.diferencia, 5360)
+
+    def test_no_se_reciben_juntas_cuentas_de_vendedores_distintos(self):
+        a, _ = self.despachar(self.carlos, [(self.paquete, 1)])
+        b, _ = self.despachar(self.juan, [(self.paquete, 1)])
+        with self.assertRaisesMessage(ValidationError, "mismo vendedor"):
+            entregas.recibir_cuentas([a, b], PAGAR, 0, EFECTIVO, self.gestion)
+
+    def test_no_se_recibe_dos_veces(self):
+        cuenta = self.caso_b()
+        entregas.recibir_cuentas([cuenta], PAGAR, 44640, EFECTIVO, self.gestion)
+        with self.assertRaisesMessage(ValidationError, "ya se recibió"):
+            entregas.recibir_cuentas([cuenta], PAGAR, 44640, EFECTIVO, self.gestion)
+
+    def test_pago_mixto_debe_sumar_el_monto(self):
+        cuenta = self.caso_b()
+        with self.assertRaisesMessage(ValidationError, "debe sumar"):
+            entregas.recibir_cuentas([cuenta], PAGAR, 44640, Recepcion.Medio.MIXTO, self.gestion, efectivo=40000, transferencia=1000)
+        recepcion = entregas.recibir_cuentas(
+            [cuenta], PAGAR, 44640, Recepcion.Medio.MIXTO, self.gestion, efectivo=40000, transferencia=4640
+        )
+        self.assertEqual((recepcion.monto_efectivo, recepcion.monto_transferencia), (40000, 4640))
+
+    def test_creditos_no_superan_lo_vendido(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 1)])
+        entregas.agregar_credito(cuenta, self.cliente, 5000, self.hoy, "", self.gestion)
+        with self.assertRaisesMessage(ValidationError, "superan lo vendido"):
+            entregas.recibir_cuentas([cuenta], PAGAR, 0, EFECTIVO, self.gestion)
+
+    def test_credito_queda_a_nombre_del_vendedor_y_se_edita_antes_de_cerrar(self):
+        cuenta = self.caso_b()
+        credito = Credito.objects.get()
+        self.assertEqual((credito.vendedor, credito.cliente), (self.juan, self.cliente))
+        entregas.editar_credito(credito, self.cliente, 15000, credito.fecha, "", self.gestion)
+        entregas.recibir_cuentas([cuenta], PAGAR, 49640, EFECTIVO, self.gestion)
+        with self.assertRaisesMessage(ValidationError, "ya se recibió"):
+            entregas.quitar_credito(credito, self.gestion)
+        with self.assertRaisesMessage(ValidationError, "ya se recibió"):
+            entregas.agregar_credito(cuenta, self.cliente, 1000, self.hoy, "", self.gestion)
+
+    def test_credito_futuro_o_en_cero_no(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 5)])
+        with self.assertRaises(ValidationError):
+            entregas.agregar_credito(cuenta, self.cliente, 0, self.hoy, "", self.gestion)
+        with self.assertRaisesMessage(ValidationError, "futura"):
+            entregas.agregar_credito(cuenta, self.cliente, 1000, self.hoy + timedelta(days=1), "", self.gestion)
+
+    def test_cobrar_credito_despues(self):
+        cuenta = self.caso_b()
+        credito = Credito.objects.get()
+        with self.assertRaisesMessage(ValidationError, "Primero recibe"):
+            entregas.cobrar_credito(credito, self.gestion)
+        entregas.recibir_cuentas([cuenta], PAGAR, 44640, EFECTIVO, self.gestion)
+        entregas.cobrar_credito(credito, self.gestion)
+        credito.refresh_from_db()
+        self.assertTrue(credito.pagado)
+        self.assertEqual(credito.pagado_por, self.gestion)
+        with self.assertRaisesMessage(ValidationError, "ya estaba pagado"):
+            entregas.cobrar_credito(credito, self.gestion)
+
+    def test_pagar_ganancia_acumulada(self):
+        cuenta = self.caso_b()
+        entregas.recibir_cuentas([cuenta], ACUMULAR, 60800, EFECTIVO, self.gestion)
+        self.assertEqual(entregas.saldo_comision(self.juan), 16160)
+        with self.assertRaisesMessage(ValidationError, "no se puede pagar más"):
+            entregas.pagar_comision(self.juan, 20000, self.gestion)
+        entregas.pagar_comision(self.juan, 10000, self.gestion)
+        self.assertEqual(entregas.saldo_comision(self.juan), 6160)
+
+    def test_despacho_con_cuenta_recibida_no_se_cambia(self):
+        cuenta = self.caso_b()
+        entregas.recibir_cuentas([cuenta], PAGAR, 44640, EFECTIVO, self.gestion)
+        filas = [(i.pk, i.producto, i.cantidad) for i in cuenta.despacho.items.all()]
+        with self.assertRaisesMessage(ValidationError, "ya se recibió"):
+            servicios.editar_despacho(cuenta.despacho, self.juan, cuenta.fecha, filas, "", self.gestion)
+
+    def test_pedido_no_se_suma_a_una_cuenta_recibida(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 1)])
+        entregas.recibir_cuentas([cuenta], PAGAR, 1600, EFECTIVO, self.gestion)
+        with self.assertRaisesMessage(ValidationError, "ya se recibió"):
+            servicios.agregar_item(self.carlos, self.hoy, self.masa, Decimal("1"), self.gestion, origen="CALENDARIO")
+
+    def test_editar_despacho_respeta_las_devoluciones(self):
+        cuenta, (item,) = self.despachar(self.carlos, [(self.paquete, 10)])
+        entregas.guardar_devoluciones(cuenta, {item.pk: Decimal("4")}, self.gestion)
+        with self.assertRaisesMessage(ValidationError, "no puede ser menor"):
+            servicios.editar_despacho(cuenta.despacho, self.carlos, self.hoy, [(item.pk, self.paquete, Decimal("3"))], "", self.gestion)
+        with self.assertRaisesMessage(ValidationError, "otro empleado"):
+            servicios.editar_despacho(cuenta.despacho, self.juan, self.hoy, [(item.pk, self.paquete, Decimal("10"))], "", self.gestion)
+
+
+class TipoDeEmpleadoTests(BaseEntregas):
+    def test_produccion_no_sale_con_despachos(self):
+        rosa = crear_empleado(self.gestion, "Rosa", "Prueba", porcentaje="0")
+        Empleado.objects.filter(pk=rosa.pk).update(tipo=Empleado.Tipo.PRODUCCION)
+        rosa.refresh_from_db()
+        with self.assertRaisesMessage(ValidationError, "producción"):
+            servicios.agregar_item(rosa, self.hoy, self.paquete, Decimal("1"), self.gestion)
+
+    def test_formulario_produccion_queda_sin_porcentaje(self):
+        from personas.forms import EmpleadoForm
+
+        datos = {"tipo": "PRODUCCION", "primer_nombre": "Rosa", "primer_apellido": "Prueba", "celular": "300"}
+        form = EmpleadoForm(datos)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["porcentaje_ganancia"], 0)
+        form = EmpleadoForm({**datos, "tipo": "REPARTIDOR"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("porcentaje_ganancia", form.errors)
+
+    def test_buscar_empleados_por_tipo(self):
+        rosa = crear_empleado(self.gestion, "Rosa", "Prueba", porcentaje="0")
+        Empleado.objects.filter(pk=rosa.pk).update(tipo=Empleado.Tipo.PRODUCCION)
+        self.client.force_login(self.gestion)
+        ids = {r["id"] for r in self.client.get(reverse("buscar_empleados"), {"tipo": "REPARTIDOR"}).json()["resultados"]}
+        self.assertEqual(ids, {self.carlos.pk, self.juan.pk})
+
+
+class VistasEntregasTests(BaseEntregas):
+    HTMX = {"HTTP_HX_REQUEST": "true"}
+
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def test_info_no_entra(self):
+        cuenta = self.caso_b()
+        self.client.force_login(crear_usuario(R.INFO))
+        self.assertEqual(self.client.get(reverse("entregas")).status_code, 403)
+        self.assertEqual(self.client.post(reverse("entrega_recibir"), {"cuentas": cuenta.pk}).status_code, 403)
+        self.assertEqual(self.client.post(reverse("credito_agregar", args=[cuenta.pk])).status_code, 403)
+
+    def test_pagina_muestra_el_caso_b(self):
+        cuenta = self.caso_b()
+        respuesta = self.client.get(reverse("entregas"), {"cuenta": cuenta.pk})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.context["cuenta"], cuenta)
+        self.assertEqual(respuesta.context["a_recibir_pagando"], 44640)
+        self.assertContains(respuesta, "$80.800")
+        self.assertContains(respuesta, "Recibir cuenta del")
+
+    def test_agregar_credito_guarda_tambien_las_devoluciones(self):
+        cuenta, (item,) = self.despachar(self.carlos, [(self.paquete, 10)])
+        respuesta = self.client.post(
+            reverse("credito_agregar", args=[cuenta.pk]) + f"?cuenta={cuenta.pk}",
+            {"cliente": self.cliente.pk, "valor": "6.000", "fecha": self.hoy.isoformat(), f"devuelto_{item.pk}": "2"},
+        )
+        self.assertRedirects(respuesta, reverse("entregas") + f"?cuenta={cuenta.pk}")
+        item.refresh_from_db()
+        self.assertEqual(item.devuelto, 2)
+        self.assertEqual(Credito.objects.get().valor, 6000)
+
+    def test_credito_con_errores_conserva_lo_escrito(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        respuesta = self.client.post(
+            reverse("credito_agregar", args=[cuenta.pk]) + f"?cuenta={cuenta.pk}",
+            {"cliente": "", "valor": "6.000", "fecha": self.hoy.isoformat(), "detalle": "fiado"},
+            **self.HTMX,
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Elige un cliente")
+        self.assertContains(respuesta, 'value="fiado"')
+        self.assertFalse(Credito.objects.exists())
+
+    def test_recibir_desde_la_vista(self):
+        cuenta = self.caso_b()
+        respuesta = self.client.post(
+            reverse("entrega_recibir"),
+            {"cuentas": cuenta.pk, "modo": PAGAR, "monto": "$44.640", "medio": EFECTIVO},
+        )
+        self.assertEqual(respuesta.status_code, 302)
+        cuenta.refresh_from_db()
+        self.assertTrue(cuenta.recibida)
+        mensajes = [str(m) for m in respuesta.wsgi_request._messages]
+        self.assertTrue(any("Cuadra" in m for m in mensajes))
+
+    def test_recibir_con_error_vuelve_a_mostrar_la_cuenta(self):
+        cuenta = self.caso_b()
+        respuesta = self.client.post(
+            reverse("entrega_recibir") + f"?cuenta={cuenta.pk}",
+            {"cuentas": cuenta.pk, "modo": PAGAR, "monto": "", "medio": EFECTIVO},
+            **self.HTMX,
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Escribe el monto recibido")
+        cuenta.refresh_from_db()
+        self.assertFalse(cuenta.recibida)
+
+    def test_cobrar_credito_lleva_al_dia_de_la_deuda(self):
+        jueves = self.hoy - timedelta(days=2)
+        cuenta = self.caso_b(jueves)
+        entregas.recibir_cuentas([cuenta], PAGAR, 44640, EFECTIVO, self.gestion)
+        # El enlace del crédito por cobrar abre el día de la deuda con su cuenta.
+        respuesta = self.client.get(reverse("entregas"))
+        enlace = f"fecha={jueves.isoformat()}&amp;pestana=dia&amp;cuenta={cuenta.pk}"
+        self.assertContains(respuesta, enlace)
+        respuesta = self.client.get(reverse("entregas"), {"fecha": jueves.isoformat(), "pestana": "dia", "cuenta": cuenta.pk})
+        self.assertContains(respuesta, "Registrar pago")
+        credito = Credito.objects.get()
+        self.client.post(reverse("credito_cobrar", args=[credito.pk]))
+        credito.refresh_from_db()
+        self.assertTrue(credito.pagado)
+
+    def test_recibir_juntos(self):
+        jueves = self.caso_b(self.hoy - timedelta(days=2))
+        viernes, _ = self.despachar(self.juan, [(self.paquete, 35)], self.hoy - timedelta(days=1))
+        respuesta = self.client.get(reverse("entregas"), {"juntos": self.juan.pk})
+        self.assertEqual(len(respuesta.context["juntas"]), 2)
+        self.assertContains(respuesta, "Recibir los 2 días")
+        self.client.post(
+            reverse("entrega_recibir"),
+            {"cuentas": [jueves.pk, viernes.pk], "modo": PAGAR, "monto": "100.640", "medio": EFECTIVO},
+        )
+        self.assertEqual(Recepcion.objects.get().diferencia, 0)
+
+    def test_pagar_comision_popup(self):
+        cuenta = self.caso_b()
+        entregas.recibir_cuentas([cuenta], ACUMULAR, 60800, EFECTIVO, self.gestion)
+        url = reverse("comision_pagar", args=[self.juan.pk])
+        self.assertContains(self.client.get(url, **self.HTMX), "16.160")
+        respuesta = self.client.post(url, {"valor": "16.160", "volver": reverse("entregas")}, **self.HTMX)
+        self.assertEqual(respuesta["HX-Redirect"], reverse("entregas"))
+        self.assertEqual(entregas.saldo_comision(self.juan), 0)
+
+
+class HallazgosDeRevisionTests(BaseEntregas):
+    def test_no_se_quita_una_linea_con_devoluciones(self):
+        cuenta, (paquetes, masa) = self.despachar(self.carlos, [(self.paquete, 10), (self.masa, 2)])
+        entregas.guardar_devoluciones(cuenta, {paquetes.pk: Decimal("3")}, self.gestion)
+        with self.assertRaisesMessage(ValidationError, "no se puede quitar"):
+            servicios.editar_despacho(cuenta.despacho, self.carlos, self.hoy, [(masa.pk, self.masa, Decimal("2"))], "", self.gestion)
+
+    def test_pagar_hoy_no_deja_dinero_negativo(self):
+        # vendido $10.000, crédito $9.000, 20% = $2.000 → con «Pagar hoy» quedaría en −$1.000.
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 5)])
+        entregas.agregar_credito(cuenta, self.cliente, 9000, self.hoy, "", self.gestion)
+        with self.assertRaisesMessage(ValidationError, "Acumular"):
+            entregas.recibir_cuentas([cuenta], PAGAR, 0, EFECTIVO, self.gestion)
+        recepcion = entregas.recibir_cuentas([cuenta], ACUMULAR, 1000, EFECTIVO, self.gestion)
+        self.assertEqual(recepcion.diferencia, 0)
+
+    def test_devuelto_enorme_no_rompe(self):
+        with self.assertRaises(ValidationError):
+            entregas.leer_devuelto("1e30")
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 5)])
+        self.client.force_login(self.gestion)
+        respuesta = self.client.post(reverse("entrega_recibir"), {"cuentas": cuenta.pk, f"devuelto_{_[0].pk}": "1e999999", "modo": PAGAR, "monto": "0", "medio": EFECTIVO})
+        self.assertEqual(respuesta.status_code, 200)
+
+    def test_no_pasa_a_produccion_con_cuentas_pendientes(self):
+        from personas.forms import EmpleadoForm
+
+        self.despachar(self.juan, [(self.paquete, 5)])
+        datos = {"tipo": "PRODUCCION", "primer_nombre": "Juan Carlos", "primer_apellido": "Prueba", "celular": "300", "porcentaje_ganancia": "20"}
+        form = EmpleadoForm(datos, instance=self.juan, puede_cambiar_porcentaje=True)
+        self.assertFalse(form.is_valid())
+        self.assertIn("cuentas sin recibir", str(form.errors["tipo"]))
+
+    def test_pedido_a_cuenta_recibida_explica_que_hacer(self):
+        from operacion.models import Pedido
+
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 1)])
+        entregas.recibir_cuentas([cuenta], PAGAR, 1600, EFECTIVO, self.gestion)
+        pedido = Pedido(producto=self.masa, cantidad=Decimal("2"), fecha_entrega=self.hoy, hora_entrega="08:00", cliente=self.cliente, empleado=self.carlos)
+        pedido.registrar_autor(self.gestion)
+        pedido.save()
+        with self.assertRaisesMessage(ValidationError, "otro repartidor"):
+            servicios.entregar_al_empleado(pedido, self.gestion)
+        pedido.refresh_from_db()
+        self.assertTrue(pedido.activo)
+
+    def test_volver_de_pagar_comision_no_es_una_url_post(self):
+        cuenta = self.caso_b()
+        entregas.recibir_cuentas([cuenta], ACUMULAR, 60800, EFECTIVO, self.gestion)
+        otra, _ = self.despachar(self.juan, [(self.paquete, 5)], self.hoy - timedelta(days=1))
+        self.client.force_login(self.gestion)
+        respuesta = self.client.post(reverse("entrega_recibir") + f"?cuenta={otra.pk}", {"cuentas": otra.pk, "modo": PAGAR, "monto": "", "medio": EFECTIVO})
+        self.assertContains(respuesta, "Pagar")
+        self.assertNotContains(respuesta, "volver=/entregas/recibir")
+        self.assertNotContains(respuesta, "volver=%2Fentregas%2Frecibir")
