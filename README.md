@@ -11,7 +11,7 @@ El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/
 |---|---|---|
 | 1 · Base | Usuario con rol, permisos por rol, menú responsive, ingreso y contraseñas | Lista |
 | 2 · Catálogos | Productos, Empleados, Clientes, Usuarios y buscadores con autocompletar | Lista |
-| 3 · Despachos | Despachos y En reparto | Pendiente |
+| 3 · Despachos | Despachos y En reparto | Lista |
 | 4 · Calendario | Calendario de pedidos con festivos | Pendiente |
 | 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Pendiente |
 | 6 · Resumen | KPIs del negocio | Pendiente |
@@ -23,7 +23,7 @@ Las secciones que aún no existen muestran una página de "todavía no está lis
 ## Stack
 
 Django 5.2 (LTS) · PostgreSQL 17 · plantillas Django con HTMX y Alpine.js (archivos en
-`static/vendor/`, sin npm) · Docker.
+`static/vendor/`, sin npm) · django-simple-history (historial de despachos) · Docker.
 
 ## Desarrollo
 
@@ -84,6 +84,21 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
   registre, incluida Gestión). Después solo lo cambian Admin y Super admin.
 - **Auditoría:** cada registro guarda quién lo creó y quién lo editó por última vez.
 
+## Despachos y En reparto
+
+- **Despachos:** se elige el empleado y se agregan productos (Enter para agregar; el foco vuelve
+  al buscador; chips de frecuentes; stepper de cantidad). Hay un despacho por empleado y día, y la
+  fecha es la de hoy salvo que se elija otra arriba. **Despachar** lo pasa a En reparto.
+- **Precio guardado en la línea:** cada ítem guarda el costo del producto al registrarlo, así que
+  cambiar un costo no altera lo ya despachado.
+- **Después de despachar** se cambia con el popup «Editar despacho» (productos, cantidades,
+  empleado y fecha). El motivo del cambio queda en el historial (`django-simple-history`), junto con
+  quién lo hizo.
+- **A pagar** se calcula en el servidor con `operacion/calculos.py::comision`, la única función que
+  decide la comisión.
+- **En reparto** muestra lo que cada empleado tiene en la calle, sin el porcentaje de comisión.
+- **Exportar** está visible pero deshabilitado hasta decidir el formato (`TODO(decidir)`).
+
 ## Estructura
 
 ```
@@ -92,6 +107,7 @@ core/        permisos por rol, Auditable, vista base de catálogos, búsqueda si
 usuarios/    modelo Usuario (correo + rol), ingreso, enlace para crear contraseña y vista Usuarios
 catalogo/    Producto
 personas/    Empleado y Cliente (y el comando seed_demo)
+operacion/   Despacho y DespachoItem, servicios (reglas) y cálculos de dinero
 templates/   base.html (sidebar / rail / barra móvil), páginas de cuenta y 403
 static/      tokens.css (del paquete de diseño), app.css, logos y librerías JS
 docs/diseno/ paquete de diseño aprobado
