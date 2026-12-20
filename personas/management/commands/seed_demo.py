@@ -1,0 +1,81 @@
+"""Datos de ejemplo del mockup (docs/diseno/docs/06-datos-de-ejemplo.md), para desarrollo.
+
+Los marcadores del mockup ([Apellido], [Celular]…) se reemplazan por datos inventados.
+Se puede correr varias veces: no duplica nada.
+
+    python manage.py seed_demo                  # usuarios sin contraseña (usar el enlace)
+    python manage.py seed_demo --clave 'xxxx'   # misma contraseña para los usuarios de ejemplo
+"""
+
+from decimal import Decimal
+
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+
+from catalogo.models import Producto
+from personas.models import Cliente, Empleado
+from usuarios.models import Usuario
+
+
+class Command(BaseCommand):
+    help = "Carga los datos de ejemplo del mockup (solo para desarrollo)."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--clave", help="Contraseña para los usuarios de ejemplo.")
+        parser.add_argument("--forzar", action="store_true", help="Correrlo aunque DEBUG esté apagado.")
+
+    @transaction.atomic
+    def handle(self, *args, clave=None, forzar=False, **opciones):
+        if not settings.DEBUG and not forzar:
+            raise CommandError("seed_demo es solo para desarrollo (DEBUG apagado). Usa --forzar si de verdad lo quieres.")
+        will = self.usuario("will@ejemplo.test", "Will", Usuario.Rol.SUPER_ADMIN, clave)
+        gestion = self.usuario("usuariox@ejemplo.test", "usuario x", Usuario.Rol.GESTION, clave)
+
+        productos = [
+            ("PAQUETE AREPA 300 X12 UND", Producto.Tipo.AREPAS, 2000),
+            ("MASA AMARILLA SIN SAL KG", Producto.Tipo.MASA, 1800),
+            ("MASA BLANCA POR KG", Producto.Tipo.MASA, None),  # sin costo: genera alerta
+        ]
+        for nombre, tipo, costo in productos:
+            self.crear(Producto, {"nombre": nombre}, {"tipo": tipo, "costo_unitario": costo}, will)
+
+        self.crear(
+            Empleado,
+            {"primer_nombre": "Carlos", "primer_apellido": "Rodríguez"},
+            {"celular": "300 000 0001", "porcentaje_ganancia": Decimal("20")},
+            will,
+        )
+        self.crear(
+            Empleado,
+            {"primer_nombre": "Juan", "segundo_nombre": "Carlos", "primer_apellido": "Gómez"},
+            {"celular": "300 000 0002", "porcentaje_ganancia": Decimal("20")},
+            gestion,
+        )
+        self.crear(
+            Cliente,
+            {"primer_nombre": "Marta", "primer_apellido": "Díaz"},
+            {"telefono": "310 000 0001", "nombre_negocio": "Tienda La Esquina", "direccion_negocio": "Calle 10 # 5-20, Centro"},
+            will,
+        )
+        self.crear(Cliente, {"primer_nombre": "Pedro", "primer_apellido": "Ruiz"}, {}, gestion)
+
+        self.stdout.write(self.style.SUCCESS("Datos de ejemplo cargados."))
+
+    def usuario(self, correo, nombre, rol, clave):
+        usuario, creado = Usuario.objects.get_or_create(email=correo, defaults={"nombre": nombre, "rol": rol})
+        if creado or clave:
+            if clave:
+                usuario.set_password(clave)
+            else:
+                usuario.set_unusable_password()
+            usuario.save()
+        return usuario
+
+    def crear(self, modelo, buscar, datos, autor):
+        objeto = modelo.objects.filter(activo=True, **buscar).first()
+        if objeto is None:
+            objeto = modelo(**buscar, **datos)
+            objeto.registrar_autor(autor)
+            objeto.save()
+        return objeto
