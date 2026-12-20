@@ -39,6 +39,11 @@ class Producto(Auditable):
     def __str__(self):
         return self.nombre
 
+    @property
+    def unidad_corta(self):
+        """Como se escribe junto a una cantidad: "50 und", "10 kg"."""
+        return {self.Unidad.KG: "kg", self.Unidad.PAQUETE: "und"}[self.unidad]
+
     def clean(self):
         super().clean()
         self.nombre = " ".join((self.nombre or "").split()).upper()
