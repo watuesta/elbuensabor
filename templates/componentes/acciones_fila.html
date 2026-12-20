@@ -1,0 +1,12 @@
+{% load formato %}
+<div class="acciones">
+  {% if puede_editar %}
+    <a class="boton-icono boton-icono--editar" href="{% url url_editar item.pk %}" aria-label="Editar {{ item }}" title="Editar">{% icono "editar" %}</a>
+  {% endif %}
+  {% if puede_eliminar and url_eliminar %}
+    <form method="post" action="{% url url_eliminar item.pk %}" @submit="if (!confirm('¿Eliminar {{ item|escapejs }}? Deja de aparecer en listas y buscadores; lo ya registrado no cambia.')) $event.preventDefault()">
+      {% csrf_token %}
+      <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Eliminar {{ item }}" title="Eliminar">{% icono "eliminar" %}</button>
+    </form>
+  {% endif %}
+</div>

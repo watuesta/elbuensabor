@@ -1,0 +1,39 @@
+{% comment %}
+Combobox con autocompletar. Parámetros:
+  url        endpoint de búsqueda (devuelve {"resultados": [{id, texto, detalle, iniciales}]})
+  nombre     name del campo (en modo filtro es el texto; en modo valor, el id en un campo oculto)
+  modo       "valor" (por defecto) o "filtro"
+  etiqueta   texto para lectores de pantalla
+  placeholder, texto (valor visible inicial), valor (id inicial)
+{% endcomment %}
+{% load formato %}
+<div class="combobox" x-data="combobox({ url: '{{ url }}', modo: '{{ modo|default:"valor" }}', texto: '{{ texto|default:""|escapejs }}', valor: '{{ valor|default:""|escapejs }}' })"
+     @click.outside="cerrar()" @keydown.escape="cerrar()">
+  <div class="combobox__campo">
+    {% icono "buscar" %}
+    <input type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
+           {% if modo == "filtro" %}name="{{ nombre }}"{% endif %}
+           aria-label="{{ etiqueta }}" placeholder="{{ placeholder }}"
+           :aria-expanded="abierto" :aria-controls="$id('combobox') + '-lista'" :aria-activedescendant="idActivo"
+           x-model="texto" @input="escribir()" @focus="abrir()" @click="abrir()"
+           @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)" @keydown.enter="enter($event)">
+    {% if modo != "filtro" %}<input type="hidden" name="{{ nombre }}" :value="valor">{% endif %}
+    <button type="button" class="combobox__abrir" tabindex="-1" aria-label="Mostrar opciones" @click="abierto ? cerrar() : buscar()">{% icono "chevron" %}</button>
+  </div>
+  <div class="combobox__panel" x-show="abierto" x-cloak>
+    <ul class="combobox__lista" role="listbox" :id="$id('combobox') + '-lista'" aria-label="{{ etiqueta }}">
+      <template x-for="(opcion, i) in opciones" :key="opcion.id">
+        <li role="option" class="combobox__opcion" :id="$id('combobox') + '-op-' + i"
+            :aria-selected="i === activo" @mousedown.prevent="elegir(opcion)" @mousemove="activo = i">
+          <span class="combobox__iniciales" x-show="opcion.iniciales" x-text="opcion.iniciales" aria-hidden="true"></span>
+          <span class="combobox__textos">
+            <span class="combobox__texto"><template x-for="parte in partes(opcion.texto)"><span :class="parte.m && 'combobox__coincide'" x-text="parte.t"></span></template></span>
+            <span class="combobox__detalle" x-show="opcion.detalle" x-text="opcion.detalle"></span>
+          </span>
+        </li>
+      </template>
+      <li class="combobox__vacio" x-show="!cargando && !opciones.length">No hay resultados para «<span x-text="texto"></span>».</li>
+    </ul>
+    <p class="combobox__ayuda" aria-hidden="true">↑↓ para elegir · Enter para seleccionar</p>
+  </div>
+</div>

@@ -3,6 +3,15 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 
+def formato_porcentaje(valor):
+    """Porcentaje sin ceros de sobra: Decimal("20.00") -> "20%", Decimal("12.50") -> "12,5%"."""
+    if valor is None or valor == "":
+        return "—"
+    numero = Decimal(str(valor)).normalize()
+    texto = f"{numero:f}".replace(".", ",")
+    return f"{texto}%"
+
+
 def formato_cop(valor):
     """Pesos colombianos sin decimales y con punto de miles: 127000 -> "$127.000"."""
     if valor is None or valor == "":

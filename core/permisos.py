@@ -54,16 +54,18 @@ PERMISOS = {
     },
     "productos": {
         "ver": OPERACION,
+        "buscar": TODOS,  # Info elige producto al programar un pedido (sin ver el costo).
         "crear": ADMINS,
         "editar": ADMINS,
         "eliminar": ADMINS,
     },
     "empleados": {
         "ver": OPERACION,
+        "buscar": TODOS,  # Info elige empleado al programar un pedido.
         "crear": OPERACION,
         "editar": OPERACION,
         "eliminar": ADMINS,  # TODO(decidir): ¿Gestión puede desactivar empleados?
-        "cambiar_porcentaje": ADMINS,
+        "cambiar_porcentaje": ADMINS,  # de un empleado ya creado; al crearlo, quien lo registra lo escribe
     },
     "clientes": {
         "ver": OPERACION,

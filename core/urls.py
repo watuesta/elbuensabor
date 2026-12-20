@@ -9,13 +9,9 @@ SECCIONES = {
     "en_reparto": "en-reparto/",
     "calendario": "calendario/",
     "entregas": "entregas/",
-    "productos": "productos/",
-    "empleados": "empleados/",
-    "clientes": "clientes/",
     "compras": "compras/",
     "nomina": "nomina/",
     "gastos": "gastos/",
-    "usuarios": "usuarios/",
 }
 
 urlpatterns = [path("", views.inicio, name="inicio")] + [
