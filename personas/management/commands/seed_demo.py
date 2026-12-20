@@ -36,8 +36,8 @@ class Command(BaseCommand):
     def handle(self, *args, clave=None, forzar=False, **opciones):
         if not settings.DEBUG and not forzar:
             raise CommandError("seed_demo es solo para desarrollo (DEBUG apagado). Usa --forzar si de verdad lo quieres.")
-        will = self.usuario("will@ejemplo.test", "Will", Usuario.Rol.SUPER_ADMIN, clave)
-        gestion = self.usuario("usuariox@ejemplo.test", "usuario x", Usuario.Rol.GESTION, clave)
+        will = self.usuario("10000001", "will@ejemplo.test", "Will", Usuario.Rol.SUPER_ADMIN, clave)
+        gestion = self.usuario("10000002", "usuariox@ejemplo.test", "usuario x", Usuario.Rol.GESTION, clave)
 
         productos = [
             ("PAQUETE AREPA 300 X12 UND", Producto.Tipo.AREPAS, 2000),
@@ -172,8 +172,16 @@ class Command(BaseCommand):
         ]:
             guardar(Gasto(fecha=dia(numero), categoria=categoria, detalle=detalle, valor=valor))
 
-    def usuario(self, correo, nombre, rol, clave):
-        usuario, creado = Usuario.objects.get_or_create(email=correo, defaults={"nombre": nombre, "rol": rol})
+    def usuario(self, documento, correo, nombre, rol, clave):
+        # Documentos inventados. Si ya existía (con su correo), se conserva el documento que tenga.
+        usuario = Usuario.objects.filter(email=correo).first()
+        creado = usuario is None
+        if creado:
+            usuario = Usuario(documento=documento, email=correo, nombre=nombre, rol=rol)
+        elif usuario.documento_provisional and not Usuario.objects.filter(documento=documento).exists():
+            # Usuario de ejemplo de antes del ingreso con documento: le pone el del README.
+            usuario.documento = documento
+            usuario.save(update_fields=["documento"])
         if creado or clave:
             if clave:
                 usuario.set_password(clave)

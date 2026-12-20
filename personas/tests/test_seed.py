@@ -44,3 +44,15 @@ class SeedDemoTests(TestCase):
         manana = timezone.localdate() + timedelta(days=2)
         with mock.patch("django.utils.timezone.localdate", return_value=manana):
             call_command("seed_demo", stdout=open("/dev/null", "w"))
+
+    @override_settings(DEBUG=True)
+    def test_usuario_viejo_con_documento_provisional_recibe_el_del_readme(self):
+        from usuarios.models import Usuario
+
+        will = Usuario.objects.create_user("99999", email="will@ejemplo.test", nombre="Will", rol=Usuario.Rol.SUPER_ADMIN)
+        will.documento = f"{will.pk:05d}"
+        will.save()
+        call_command("seed_demo", "--clave", "clave-local-1", stdout=open("/dev/null", "w"))
+        will.refresh_from_db()
+        self.assertEqual(will.documento, "10000001")
+        self.assertTrue(will.check_password("clave-local-1"))
