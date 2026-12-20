@@ -1,0 +1,47 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}Venta #{{ venta.pk }}{% endblock %}
+{% block modal_subtitulo %}{{ venta.fecha|date:"l j \d\e F \d\e Y"|capfirst }}{% endblock %}
+{% block modal_cuerpo %}
+  {% if not venta.activo %}
+    <div class="alerta alerta--error" role="status"><p>Anulada el {{ venta.anulada_en|date:"j b Y, g:i a" }} por {{ venta.anulada_por }}: {{ venta.motivo_anulacion }}</p></div>
+  {% endif %}
+  <dl class="datos">
+    <div><dt>VENDEDOR</dt><dd>{{ venta.vendedor.nombre_completo|default:"Venta directa" }}</dd></div>
+    <div><dt>CLIENTE</dt><dd>{{ venta.cliente.nombre_completo|default:"—" }}{% if venta.cliente.nombre_negocio %} · {{ venta.cliente.nombre_negocio }}{% endif %}</dd></div>
+    <div><dt>MEDIO DE PAGO</dt><dd>{{ venta.get_medio_pago_display }}</dd></div>
+    <div><dt>REGISTRÓ</dt><dd>{{ venta.creado_por }} · {{ venta.creado_en|date:"j b Y, g:i a" }}</dd></div>
+  </dl>
+  {% if venta.nota %}<p class="tenue">{{ venta.nota }}</p>{% endif %}
+  <h3 class="seccion__titulo seccion__titulo--chico">Productos ({{ venta.items.all|length }})</h3>
+  <ul class="lineas">
+    {% for item in venta.items.all %}
+      <li class="linea">
+        <div><b>{{ item.producto.nombre }}</b><span class="linea__meta">{{ item.precio_unitario|cop }} por {{ item.producto.unidad_corta }}</span></div>
+        <div class="linea__valores"><span class="tenue">{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }}</span><b>{{ item.total|cop }}</b></div>
+      </li>
+    {% endfor %}
+  </ul>
+  <div class="totales">
+    <div class="totales__fila totales__fila--fuerte"><span>Total de la venta</span><b>{{ venta.total|cop }}</b></div>
+    {% if venta.vendedor %}<div class="totales__fila"><span>Ganancia del vendedor ({{ venta.porcentaje_aplicado|porcentaje }}) · acumulada</span><b>{{ venta.comision|cop }}</b></div>{% endif %}
+  </div>
+  {% if puede_anular %}
+    <form method="post" action="{% url 'venta_anular' venta.pk %}" hx-post="{% url 'venta_anular' venta.pk %}" class="anular-venta" x-data="{ abierto: false }">
+      {% csrf_token %}
+      <input type="hidden" name="volver" value="{{ volver }}">
+      <button type="button" class="enlace-boton enlace-boton--peligro" x-show="!abierto" @click="abierto = true; $nextTick(() => $refs.motivo.focus())">Anular esta venta</button>
+      <div x-show="abierto" x-cloak class="anular-venta__campos">
+        <label class="campo">
+          <span class="campo__etiqueta">¿Por qué se anula?<span class="obligatorio" aria-hidden="true">*</span></span>
+          <input type="text" name="motivo" maxlength="{{ largo_motivo }}" required x-ref="motivo" placeholder="Ej.: se registró dos veces">
+        </label>
+        <p class="campo__ayuda">Deja de contar en las ventas{% if venta.comision %} y su ganancia sale del saldo de {{ venta.vendedor.nombre_pila }}{% endif %}. El registro queda.</p>
+        <button type="submit" class="boton boton--peligro boton--chico">Anular venta</button>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}
+{% block modal_pie %}
+  <button type="button" class="boton boton--borde" @click="cerrar()">Cerrar</button>
+{% endblock %}

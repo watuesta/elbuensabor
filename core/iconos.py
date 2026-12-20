@@ -11,6 +11,7 @@ TRAZOS = {
     "calendario": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     "entregas": '<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/>'
     '<path d="M12 3v8M9 8l3 3 3-3"/>',
+    "ventas": '<path d="M4 4h16v4H4zM5 8v12h14V8"/><path d="M9 13h6M12 13v5"/>',
     "productos": '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
     "empleados": '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/>'
     '<path d="M8 17c.8-1.6 2.2-2.5 4-2.5s3.2.9 4 2.5"/>',

@@ -86,6 +86,8 @@ def buscar_empleados(request):
             if ver_porcentaje
             else "",
             "iniciales": e.iniciales,
+            # Para la vista previa de la ganancia (Ventas); solo a quien ya ve el porcentaje.
+            "porcentaje": float(e.porcentaje_ganancia) if ver_porcentaje and e.es_repartidor else None,
         }
         for e in empleados[:10]
     ]

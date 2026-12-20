@@ -8,6 +8,8 @@ Combobox con autocompletar. Parámetros:
   autofocus  enfoca el campo al cargar (Despachos: el foco vuelve al buscador después de agregar)
   crear_url  si se pasa, ofrece «+ Crear cliente «…»» al final de la lista (cliente al vuelo)
   crear_tipo "cliente" (por defecto) o "proveedor": qué se crea al vuelo y qué campos pide
+  nombre_texto  en modo valor, name para enviar también lo escrito (así el servidor nota un nombre
+             escrito pero no elegido de la lista)
   etiqueta   texto para lectores de pantalla
   placeholder, texto (valor visible inicial), valor (id inicial)
 {% endcomment %}
@@ -17,7 +19,7 @@ Combobox con autocompletar. Parámetros:
   <div class="combobox__campo">
     {% icono "buscar" %}
     <input type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
-           {% if modo == "filtro" %}name="{{ nombre }}"{% endif %}
+           {% if modo == "filtro" %}name="{{ nombre }}"{% elif nombre_texto %}name="{{ nombre_texto }}"{% endif %}
            aria-label="{{ etiqueta }}" placeholder="{{ placeholder }}"{% if autofocus %} autofocus{% endif %}
            :aria-expanded="abierto" :aria-controls="$id('combobox') + '-lista'" :aria-activedescendant="idActivo"
            x-model="texto" @input="escribir()" @focus="abrir()" @click="abrir()"

@@ -1335,3 +1335,15 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ───────── Ventas ───────── */
+.fila-anulada td, .fila-anulada .tarjeta-item__datos { color: var(--texto-tenue); }
+.fila-anulada b, .fila-anulada .tarjeta-item__monto { text-decoration: line-through; color: var(--texto-tenue); }
+.tabla--ventas td { vertical-align: top; }
+.anular-venta { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--borde); }
+.anular-venta__campos { display: grid; gap: 10px; }
+.enlace-boton--peligro { color: var(--error); }
+.boton--peligro { background: var(--error); color: #fff; justify-self: start; }
+.boton--peligro:hover { background: var(--vinotinto-700); }
+fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.campo > legend { padding: 0; margin-bottom: 6px; }

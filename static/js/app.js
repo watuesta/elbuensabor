@@ -67,6 +67,23 @@ document.addEventListener("alpine:init", () => {
 
 // Popup «Editar despacho»: filas de productos con vista previa de totales.
 document.addEventListener("alpine:init", () => {
+  // Popup «Nueva venta»: filas de productos con el costo actual y la ganancia del vendedor (vista previa).
+  window.Alpine.data("nuevaVenta", (filas, porcentaje) => ({
+    filas: filas.map((f, i) => ({ ...f, clave: `f${i}` })),
+    porcentaje: Number(porcentaje),
+    _siguiente: filas.length,
+    valorFila(fila) {
+      return numero(fila.cantidad) * (fila.costo || 0);
+    },
+    get total() {
+      return this.filas.reduce((suma, fila) => suma + Math.round(this.valorFila(fila)), 0);
+    },
+    agregarFila() {
+      this.filas.push({ clave: `f${this._siguiente++}`, producto: "", texto: "", unidad: "", cantidad: "1", costo: null });
+      this.$nextTick(() => this.$root.querySelector(".fila-edicion:last-child input[role=combobox]")?.focus());
+    },
+  }));
+
   window.Alpine.data("editarDespacho", (filas, porcentaje) => ({
     filas: filas.map((f, i) => ({ ...f, clave: `f${i}` })),
     porcentaje: Number(porcentaje),

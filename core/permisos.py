@@ -48,6 +48,8 @@ PERMISOS = {
         "recibir": OPERACION,  # devoluciones y cerrar la cuenta
         "pagar_comision": OPERACION,  # la ganancia acumulada del repartidor se paga en Entregas
     },
+    # Venta genérica de contado, por fuera de un despacho. Info no: mueve dinero y comisión.
+    "ventas": {"ver": OPERACION, "crear": OPERACION, "anular": OPERACION},
     "creditos": {
         "ver": OPERACION,
         "crear": OPERACION,
@@ -135,6 +137,7 @@ MENU = [
     EntradaMenu("en_reparto", "En reparto", "en_reparto", "OPERACIÓN", "Operación"),
     EntradaMenu("calendario", "Calendario de pedidos", "calendario", "OPERACIÓN", "Operación"),
     EntradaMenu("entregas", "Entregas", "entregas", "OPERACIÓN", "Operación"),
+    EntradaMenu("ventas", "Ventas", "ventas", "OPERACIÓN", "Operación"),
     EntradaMenu("productos", "Productos", "productos", "GESTIÓN", "Gestión"),
     EntradaMenu("empleados", "Empleados", "empleados", "GESTIÓN", "Gestión"),
     EntradaMenu("clientes", "Clientes", "clientes", "GESTIÓN", "Gestión"),
