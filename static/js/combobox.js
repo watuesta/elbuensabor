@@ -15,6 +15,10 @@ document.addEventListener("alpine:init", () => {
     url: config.url,
     modo: config.modo || "valor",
     enviar: Boolean(config.enviar),
+    crearUrl: config.crearUrl || "",
+    creando: false,
+    nuevo: { primer_nombre: "", primer_apellido: "", telefono: "" },
+    errorCrear: "",
     texto: config.texto || "",
     valor: config.valor || "",
     opciones: [],
@@ -23,6 +27,14 @@ document.addEventListener("alpine:init", () => {
     cargando: false,
     _temporizador: null,
     _pedido: 0,
+
+    // La opción «+ Crear cliente «…»» va al final de la lista cuando se puede crear.
+    get puedeCrear() {
+      return Boolean(this.crearUrl) && this.texto.trim().length >= 2 && !this.creando;
+    },
+    get totalOpciones() {
+      return this.opciones.length + (this.puedeCrear ? 1 : 0);
+    },
 
     get idActivo() {
       return this.activo >= 0 ? `${this.$id("combobox")}-op-${this.activo}` : null;
@@ -45,7 +57,7 @@ document.addEventListener("alpine:init", () => {
         if (pedido !== this._pedido) return; // llegó tarde: hay una búsqueda más nueva
         this.opciones = datos.resultados || [];
         // En modo filtro no se preselecciona nada: Enter filtra por lo escrito.
-        this.activo = this.modo === "valor" && this.opciones.length ? 0 : -1;
+        this.activo = this.modo === "valor" && this.totalOpciones ? 0 : -1;
         this.abierto = true;
       } finally {
         if (pedido === this._pedido) this.cargando = false;
@@ -59,12 +71,13 @@ document.addEventListener("alpine:init", () => {
     cerrar() {
       this.abierto = false;
       this.activo = -1;
+      this.creando = false;
     },
 
     mover(paso) {
       if (!this.abierto) return this.buscar();
-      if (!this.opciones.length) return;
-      const n = this.opciones.length;
+      if (!this.totalOpciones) return;
+      const n = this.totalOpciones;
       this.activo = this.activo < 0 ? (paso > 0 ? 0 : n - 1) : (this.activo + paso + n) % n;
       this.$nextTick(() => document.getElementById(this.idActivo)?.scrollIntoView({ block: "nearest" }));
     },
@@ -72,7 +85,8 @@ document.addEventListener("alpine:init", () => {
     enter(evento) {
       if (this.abierto && this.activo >= 0) {
         evento.preventDefault();
-        this.elegir(this.opciones[this.activo]);
+        if (this.activo === this.opciones.length) this.abrirCrear();
+        else this.elegir(this.opciones[this.activo]);
       } else {
         // Sin opción elegida, Enter envía el formulario: en modo filtro filtra la lista con lo
         // escrito; en Despachos agrega el producto ya elegido.
@@ -86,6 +100,33 @@ document.addEventListener("alpine:init", () => {
       this.cerrar();
       this.$dispatch("combobox-elegido", opcion);
       if (this.modo === "filtro" || this.enviar) this.$nextTick(() => this.$root.closest("form")?.requestSubmit());
+    },
+
+    // Crear cliente al vuelo: nombre y apellido salen de lo escrito; el teléfono es opcional.
+    abrirCrear() {
+      const [primero, ...resto] = this.texto.trim().split(/\s+/);
+      this.nuevo = { primer_nombre: primero || "", primer_apellido: resto.join(" "), telefono: "" };
+      this.errorCrear = "";
+      this.creando = true;
+      this.$nextTick(() => this.$root.querySelector(".combobox__crear input")?.focus());
+    },
+
+    async crear() {
+      this.errorCrear = "";
+      const token = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+      const respuesta = await fetch(this.crearUrl, {
+        method: "POST",
+        headers: { "X-CSRFToken": token, Accept: "application/json" },
+        body: new URLSearchParams(this.nuevo),
+      });
+      const datos = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) {
+        const errores = Object.values(datos.errores || {}).flat();
+        this.errorCrear = errores.length ? "Revisa nombre y apellido: son obligatorios." : "No se pudo crear el cliente. Intenta de nuevo.";
+        return;
+      }
+      this.creando = false;
+      this.elegir(datos);
     },
 
     // Partes del texto para resaltar la coincidencia en negrita: [{t: "Juan ", m: false}, {t: "Car", m: true}, ...]
