@@ -17,6 +17,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from catalogo.models import Producto
+from finanzas import servicios as finanzas
+from finanzas.models import Compra, Gasto, PagoNomina, Proveedor
 from operacion import entregas, servicios
 from operacion.models import CuentaDia, Despacho, Pedido, Recepcion
 from personas.models import Cliente, Empleado
@@ -59,12 +61,10 @@ class Command(BaseCommand):
             {"celular": "300 000 0002", "porcentaje_ganancia": Decimal("20")},
             gestion,
         )
-        self.crear(
-            Empleado,
-            {"primer_nombre": "Rosa", "primer_apellido": "Méndez"},
-            {"tipo": Empleado.Tipo.PRODUCCION, "celular": "300 000 0003", "porcentaje_ganancia": Decimal("0")},
-            will,
-        )
+        produccion = {"tipo": Empleado.Tipo.PRODUCCION, "porcentaje_ganancia": Decimal("0")}
+        rosa = self.crear(Empleado, {"primer_nombre": "Rosa", "primer_apellido": "Méndez"}, {**produccion, "celular": "300 000 0003"}, will)
+        luis = self.crear(Empleado, {"primer_nombre": "Luis", "primer_apellido": "Vargas"}, {**produccion, "celular": "300 000 0004"}, will)
+        ana = self.crear(Empleado, {"primer_nombre": "Ana", "primer_apellido": "Torres"}, {**produccion, "celular": "300 000 0005"}, will)
         cliente_1 = self.crear(
             Cliente,
             {"primer_nombre": "Marta", "primer_apellido": "Díaz"},
@@ -127,7 +127,50 @@ class Command(BaseCommand):
             item = servicios.agregar_item(juan_carlos, ayer, paquete, Decimal("35"), gestion)
             servicios.despachar(item.despacho, gestion)
 
+        # Finanzas (propuesta aprobada): proveedores, compras, nómina con un anticipo y gastos del mes.
+        if not Proveedor.objects.exists():
+            self.finanzas(hoy, will, rosa, luis, ana)
+
         self.stdout.write(self.style.SUCCESS("Datos de ejemplo cargados."))
+
+    def finanzas(self, hoy, autor, rosa, luis, ana):
+        def dia(numero):
+            return min(hoy, hoy.replace(day=numero))
+
+        def guardar(objeto):
+            objeto.registrar_autor(autor)
+            objeto.save()
+            return objeto
+
+        molinos = guardar(Proveedor(nombre="Molinos del Tolima", telefono="310 000 0101", nota="Maíz amarillo y blanco"))
+        empaques = guardar(Proveedor(nombre="Empaques El Llano", nota="Bolsas"))
+        gas = guardar(Proveedor(nombre="GasCentro", nota="Pipetas de gas"))
+        sal = guardar(Proveedor(nombre="Salsamentaria Don Jorge", nota="Sal"))
+        for numero, proveedor, detalle, valor, medio in [
+            (3, molinos, "Maíz amarillo · 8 bultos", 320000, "TRANSFERENCIA"),
+            (6, sal, "Sal · 50 kg", 45000, "EFECTIVO"),
+            (10, gas, "Pipeta de gas 100 lb", 180000, "EFECTIVO"),
+            (12, molinos, "Maíz blanco · 8 bultos", 400000, "TRANSFERENCIA"),
+            (15, empaques, "Bolsas para paquete × 1.000", 85000, "EFECTIVO"),
+            (18, molinos, "Maíz amarillo · 10 bultos", 420000, "TRANSFERENCIA"),
+        ]:
+            guardar(Compra(fecha=dia(numero), proveedor=proveedor, detalle=detalle, valor=valor, medio_pago=medio))
+        # El anticipo de Luis (día 10) se descuenta de su salario del día 19.
+        for numero, empleado, concepto, valor in [
+            (5, ana, "BONIFICACION", 50000),
+            (10, luis, "ANTICIPO", 50000),
+            (12, rosa, "SALARIO", 180000),
+            (19, rosa, "SALARIO", 180000),
+            (19, luis, "SALARIO", 160000),
+        ]:
+            finanzas.guardar_pago(PagoNomina(fecha=dia(numero), empleado=empleado, concepto=concepto, valor=valor), autor)
+        for numero, categoria, detalle, valor in [
+            (4, "OTRO", "Papelería y aseo", 50000),
+            (9, "MANTENIMIENTO", "Arreglo del molino", 95000),
+            (14, "TRANSPORTE", "Domicilio de insumos", 25000),
+            (17, "SERVICIOS", "Energía de noviembre", 140000),
+        ]:
+            guardar(Gasto(fecha=dia(numero), categoria=categoria, detalle=detalle, valor=valor))
 
     def usuario(self, correo, nombre, rol, clave):
         usuario, creado = Usuario.objects.get_or_create(email=correo, defaults={"nombre": nombre, "rol": rol})
