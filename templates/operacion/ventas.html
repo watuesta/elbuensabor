@@ -2,12 +2,7 @@
 {% load formato %}
 
 {% block acciones %}
-  <form method="get" class="filtros-reparto">
-    <label class="filtro-fecha__campo">
-      <span class="filtro-fecha__etiqueta">Fecha</span>
-      <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" onchange="this.form.requestSubmit()">
-    </label>
-  </form>
+  {% include "componentes/navegador_dia.html" with sin_futuro=True %}
   {% if puede_crear %}
     <button type="button" class="boton boton--accion" hx-get="{% url 'venta_nueva' %}?fecha={{ fecha|date:'Y-m-d' }}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}Nueva venta</button>
   {% endif %}

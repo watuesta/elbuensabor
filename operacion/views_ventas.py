@@ -18,7 +18,7 @@ from personas.models import Cliente, Empleado
 
 from . import servicios, ventas as reglas
 from .models import Venta, VentaItem
-from .views import es_htmx, leer_fecha, mensajes_de, pk_o_none, render_popup, volver_seguro
+from .views import es_htmx, leer_fecha, mensajes_de, navegacion_dia, pk_o_none, render_popup, volver_seguro
 
 
 def url_ventas(fecha=None):
@@ -46,7 +46,7 @@ def ventas(request):
         request,
         "operacion/ventas.html",
         {
-            "fecha": fecha,
+            **navegacion_dia(fecha),
             "es_hoy": fecha == timezone.localdate(),
             "ventas": del_dia,
             "total_dia": sum(v.total for v in activas),

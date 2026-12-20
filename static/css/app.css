@@ -403,9 +403,9 @@ img { display: block; }
 }
 .encabezado__acciones { align-items: flex-end; }
 .encabezado__acciones > .boton { align-self: flex-end; }
-.filtros-reparto { display: flex; gap: 12px; align-items: flex-end; margin: 0; flex-wrap: wrap; }
+.filtros-reparto { display: flex; gap: 12px; align-items: center; margin: 0; flex-wrap: wrap; }
 .filtros-reparto__empleado { width: 220px; }
-.filtros-reparto .combobox__campo { height: 48px; }
+.filtros-reparto .combobox__campo { height: 44px; }
 .filtros-reparto__limpiar { font-size: 13px; font-weight: 600; align-self: center; }
 
 .despachos { display: flex; flex-direction: column; gap: 20px; padding-bottom: 8px; }
@@ -985,6 +985,7 @@ img { display: block; }
 }
 .navegador-dia__flecha { width: 44px; }
 .navegador-dia__flecha .icono { width: 18px; height: 18px; }
+.navegador-dia__flecha--inactiva { opacity: .4; }
 .navegador-dia__hoy { padding: 0 16px; background: var(--crema); border-color: var(--crema); font-weight: 700; color: var(--vinotinto-900); }
 .navegador-dia__hoy--activo { background: var(--dorado); border-color: var(--dorado); }
 .navegador-dia__fecha { margin: 0; }
@@ -1147,7 +1148,7 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .estado__ganancia span { flex: 1 1 auto; }
 
 @media (max-width: 1199px) {
-  .encabezado__acciones:has(.navegador-dia) { width: 100%; }
+  .encabezado__acciones:has(.navegador-dia) { width: 100%; flex-wrap: wrap; }
   .entregas__grilla { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lista" "detalle" "estado"; grid-template-rows: none; }
   .navegador-dia { width: 100%; }
   .navegador-dia__fecha { flex: 1 1 auto; }

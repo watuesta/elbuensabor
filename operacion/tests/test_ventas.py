@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -204,3 +204,36 @@ class VistaVentasTests(TestCase):
         self.client.force_login(crear_usuario(R.INFO))
         self.assertEqual(self.client.get(reverse("ventas")).status_code, 403)
         self.assertEqual(self.client.post(reverse("venta_nueva"), {}).status_code, 403)
+
+
+class NavegadorDeDiasTests(TestCase):
+    """En reparto y Ventas se navegan por días como Entregas (‹ fecha › Hoy)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.gestion = crear_usuario(R.GESTION)
+        cls.carlos = crear_empleado(cls.gestion)
+
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def test_ventas_no_pasa_de_hoy(self):
+        hoy = timezone.localdate()
+        pagina = self.client.get(reverse("ventas"))
+        self.assertContains(pagina, f'href="?fecha={hoy - timedelta(days=1):%Y-%m-%d}"')
+        self.assertNotContains(pagina, f'href="?fecha={hoy + timedelta(days=1):%Y-%m-%d}"')
+        ayer = self.client.get(reverse("ventas"), {"fecha": (hoy - timedelta(days=1)).isoformat()})
+        self.assertContains(ayer, f'href="?fecha={hoy:%Y-%m-%d}"')  # › y Hoy llevan a hoy
+
+    def test_en_reparto_conserva_el_empleado(self):
+        dia = date(2026, 12, 17)
+        pagina = self.client.get(reverse("en_reparto"), {"fecha": dia.isoformat(), "empleado": self.carlos.pk})
+        self.assertContains(pagina, f'href="?fecha=2026-12-16&empleado={self.carlos.pk}"')
+        self.assertContains(pagina, f'href="?fecha=2026-12-18&empleado={self.carlos.pk}"')
+        self.assertContains(pagina, f'<input type="hidden" name="empleado" value="{self.carlos.pk}">')
+
+    def test_fechas_extremas_no_rompen(self):
+        for url in ("ventas", "en_reparto", "entregas"):
+            for fecha in ("0001-01-01", "9999-12-31"):
+                with self.subTest(url=url, fecha=fecha):
+                    self.assertEqual(self.client.get(reverse(url), {"fecha": fecha}).status_code, 200)
