@@ -3,7 +3,10 @@ from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
 from catalogo.models import Producto
-from operacion.models import Despacho, Pedido
+from django.utils import timezone
+
+from operacion import entregas
+from operacion.models import CuentaDia, Despacho, Pedido
 from personas.models import Cliente, Empleado
 
 
@@ -18,10 +21,26 @@ class SeedDemoTests(TestCase):
         call_command("seed_demo", stdout=open("/dev/null", "w"))
         call_command("seed_demo", stdout=open("/dev/null", "w"))
         self.assertEqual(Producto.objects.count(), 3)
-        self.assertEqual(Empleado.objects.count(), 2)
+        self.assertEqual(Empleado.objects.count(), 3)
+        self.assertEqual(Empleado.objects.filter(tipo=Empleado.Tipo.PRODUCCION).count(), 1)
         self.assertEqual(Cliente.objects.count(), 2)
         self.assertIsNone(Producto.objects.get(nombre="MASA BLANCA POR KG").costo_unitario)
         self.assertEqual(Producto.objects.get(nombre="PAQUETE AREPA 300 X12 UND").unidad, "PAQUETE")
-        totales = sorted(d.total for d in Despacho.objects.all())
+        totales = sorted(d.total for d in Despacho.objects.filter(fecha=timezone.localdate()))
         self.assertEqual(totales, [74400, 127000])  # Carlos con el pedido #1 del calendario (mockup)
+        # Entregas (mockup 06): Juan Carlos con 3 días sin entregar ($235.200) y la cuenta del 17 en proceso (caso B).
+        pendientes = entregas.pendientes().filter(despacho__empleado__primer_nombre="Juan")
+        self.assertEqual(sum(c.despacho.total for c in pendientes), 235200)
+        caso_b = pendientes.get(estado=CuentaDia.Estado.EN_PROCESO)
+        self.assertEqual(entregas.totales(caso_b).dinero_a_recibir(CuentaDia.ModoComision.PAGAR_HOY), 44640)
         self.assertEqual(sorted(Pedido.objects.values_list("estado", flat=True)), ["ACTIVO", "CANCELADO", "ENTREGADO"])
+
+    @override_settings(DEBUG=True)
+    def test_se_puede_correr_otro_dia(self):
+        from datetime import timedelta
+        from unittest import mock
+
+        call_command("seed_demo", stdout=open("/dev/null", "w"))
+        manana = timezone.localdate() + timedelta(days=2)
+        with mock.patch("django.utils.timezone.localdate", return_value=manana):
+            call_command("seed_demo", stdout=open("/dev/null", "w"))

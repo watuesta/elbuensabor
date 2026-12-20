@@ -17,8 +17,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from catalogo.models import Producto
-from operacion import servicios
-from operacion.models import Despacho, Pedido
+from operacion import entregas, servicios
+from operacion.models import CuentaDia, Despacho, Pedido, Recepcion
 from personas.models import Cliente, Empleado
 from usuarios.models import Usuario
 
@@ -59,6 +59,12 @@ class Command(BaseCommand):
             {"celular": "300 000 0002", "porcentaje_ganancia": Decimal("20")},
             gestion,
         )
+        self.crear(
+            Empleado,
+            {"primer_nombre": "Rosa", "primer_apellido": "Méndez"},
+            {"tipo": Empleado.Tipo.PRODUCCION, "celular": "300 000 0003", "porcentaje_ganancia": Decimal("0")},
+            will,
+        )
         cliente_1 = self.crear(
             Cliente,
             {"primer_nombre": "Marta", "primer_apellido": "Díaz"},
@@ -92,6 +98,34 @@ class Command(BaseCommand):
             tres = pedido(masa, "3", 3, time(10, 0), cliente_1, carlos)
             servicios.entregar_al_empleado(uno, gestion)
             servicios.cancelar_pedido(tres, will)
+
+        # Entregas (mockup 06): días anteriores al día, y Juan Carlos con 2 días más sin entregar.
+        # Cada día se crea solo si ese empleado no tiene despacho esa fecha (se puede correr otro día).
+        def libre(empleado, fecha):
+            return not Despacho.objects.filter(empleado=empleado, fecha=fecha).exists()
+
+        for dias in (4, 3):
+            fecha = hoy - timedelta(days=dias)
+            for empleado, cantidad in ((carlos, "45"), (juan_carlos, "35")):
+                if libre(empleado, fecha):
+                    item = servicios.agregar_item(empleado, fecha, paquete, Decimal(cantidad), gestion)
+                    servicios.despachar(item.despacho, gestion)
+                    cuenta = CuentaDia.objects.get(despacho=item.despacho)
+                    esperado = entregas.totales(cuenta).dinero_a_recibir(CuentaDia.ModoComision.PAGAR_HOY)
+                    entregas.recibir_cuentas([cuenta], CuentaDia.ModoComision.PAGAR_HOY, esperado, Recepcion.Medio.EFECTIVO, gestion)
+        # Jueves 17 (caso B): 40 paquetes + 6 kg, devolvió 5 paquetes y un crédito de $20.000. En proceso.
+        antier, ayer = hoy - timedelta(days=2), hoy - timedelta(days=1)
+        if libre(juan_carlos, antier):
+            paquetes = servicios.agregar_item(juan_carlos, antier, paquete, Decimal("40"), gestion)
+            servicios.agregar_item(juan_carlos, antier, masa, Decimal("6"), gestion)
+            servicios.despachar(paquetes.despacho, will)
+            cuenta = CuentaDia.objects.get(despacho=paquetes.despacho)
+            entregas.guardar_devoluciones(cuenta, {paquetes.pk: Decimal("5")}, gestion)
+            entregas.agregar_credito(cuenta, cliente_1, 20000, antier, "10 PAQUETE AREPA 300 X12 UND", gestion)
+        # Viernes 18: 35 paquetes, $70.000. Pendiente.
+        if libre(juan_carlos, ayer):
+            item = servicios.agregar_item(juan_carlos, ayer, paquete, Decimal("35"), gestion)
+            servicios.despachar(item.despacho, gestion)
 
         self.stdout.write(self.style.SUCCESS("Datos de ejemplo cargados."))
 
