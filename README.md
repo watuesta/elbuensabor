@@ -105,6 +105,9 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 - **A pagar** se calcula en el servidor con `operacion/calculos.py::comision`, la única función que
   decide la comisión.
 - **En reparto** muestra lo que cada empleado tiene en la calle, sin el porcentaje de comisión.
+- **Cuentas entregadas:** cuando la cuenta del día se recibe en Entregas, el despacho muestra
+  «Cuentas entregadas» (en En reparto, en Despachos y en el detalle) y ya no ofrece «Editar
+  despacho»; el servidor también lo rechaza.
 - **Exportar** está visible pero deshabilitado hasta decidir el formato (`TODO(decidir)`).
 
 ## Calendario de pedidos
