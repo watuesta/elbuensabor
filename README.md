@@ -13,7 +13,7 @@ El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/
 | 2 · Catálogos | Productos, Empleados, Clientes, Usuarios y buscadores con autocompletar | Lista |
 | 3 · Despachos | Despachos y En reparto | Lista |
 | 4 · Calendario | Calendario de pedidos con festivos | Lista |
-| 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Pendiente |
+| 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Lista |
 | 6 · Resumen | KPIs del negocio | Pendiente |
 | 7 · Finanzas | Compras, Nómina y Gastos | Pendiente |
 | 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | Pendiente |
@@ -50,7 +50,8 @@ Los datos de PostgreSQL viven en el volumen de Docker `pgdata`, nunca dentro del
 docker compose exec web python manage.py seed_demo --clave 'una-clave-local'
 ```
 
-Carga los productos, empleados, clientes y usuarios del mockup (con nombres inventados). Entra con
+Carga los productos, empleados, clientes, usuarios, despachos, pedidos y cuentas por recibir del
+mockup (con nombres inventados), incluida la cuenta del caso B de Entregas. Entra con
 `will@ejemplo.test` (Super admin) o `usuariox@ejemplo.test` (Gestión) y la clave que pusiste. Sin
 `--clave`, los usuarios quedan sin contraseña. Es solo para desarrollo.
 
@@ -80,8 +81,11 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
   autocompletar (`templates/componentes/combobox.html` + `static/js/combobox.js`). Busca sin
   importar tildes ni mayúsculas (extensión `unaccent` de PostgreSQL) en
   `/buscar/productos/`, `/buscar/empleados/` y `/buscar/clientes/`.
-- **Porcentaje de ganancia:** cada empleado tiene el suyo y se escribe al crearlo (quien lo
-  registre, incluida Gestión). Después solo lo cambian Admin y Super admin.
+- **Tipo de empleado:** *Repartidor* (sale con despachos, gana comisión y se le paga en Entregas)
+  o *Producción* (trabaja en la fábrica y se le paga por Nómina). Despachos, pedidos y Entregas
+  solo buscan repartidores.
+- **Porcentaje de ganancia:** cada repartidor tiene el suyo y se escribe al crearlo (quien lo
+  registre, incluida Gestión). Después solo lo cambian Admin y Super admin. Producción queda en 0.
 - **Auditoría:** cada registro guarda quién lo creó y quién lo editó por última vez.
 
 ## Despachos y En reparto
@@ -114,6 +118,29 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
   cancelar.
 - Pendiente: avisar al programar en un festivo (`TODO(decidir)`).
 
+## Entregas
+
+Cierre de la cuenta de cada repartidor por día despachado (`operacion/entregas.py`). Al despachar
+se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) → *Recibida*.
+
+- **Navegación:** día por día, tira de 5 días con sus pendientes, pestañas *Este día* / *Todo
+  pendiente*, buscador de vendedor y alerta cuando alguien lleva varios días sin entregar.
+- **1 · Devoluciones** por producto (nunca más de lo entregado).
+- **2 · Ventas a crédito:** cliente (con creación al vuelo), valor, fecha y detalle. Queda a nombre
+  del cliente y del vendedor; se edita o quita mientras la cuenta no esté recibida.
+- **3 · Cerrar la cuenta:** la ganancia se **paga hoy** o se **acumula**; se registran el monto
+  recibido y el medio de pago (efectivo, transferencia o mixto) y queda la diferencia.
+- **Fórmulas** (`operacion/calculos.py`): vendido = entregado − devuelto; comisión = vendido × %;
+  dinero a recibir = vendido − créditos − comisión pagada hoy. La comisión incluye lo vendido a
+  crédito: la venta se hizo aunque esté por cobrar.
+- **Recibir varios días juntos** con una sola entrega de dinero.
+- **Foto al recibir:** la cuenta guarda sus totales y el porcentaje aplicado; cambiar después el
+  porcentaje del empleado no altera lo cerrado. Una cuenta recibida bloquea su despacho.
+- **Ganancia acumulada:** libro por vendedor (causada − pagada). Se paga en Entregas, todo o una
+  parte, desde el estado de cuenta.
+- **Cobro posterior de créditos:** cada crédito por cobrar enlaza al día de la deuda, donde Gestión
+  o Admin registran el pago.
+
 ## Estructura
 
 ```
@@ -122,7 +149,8 @@ core/        permisos por rol, Auditable, vista base de catálogos, búsqueda si
 usuarios/    modelo Usuario (correo + rol), ingreso, enlace para crear contraseña y vista Usuarios
 catalogo/    Producto
 personas/    Empleado y Cliente (y el comando seed_demo)
-operacion/   Despacho, DespachoItem y Pedido; servicios (reglas) y cálculos de dinero
+operacion/   Despacho, Pedido, CuentaDia, Crédito, Recepción y comisiones; reglas (servicios.py,
+             entregas.py) y cálculos de dinero
 templates/   base.html (sidebar / rail / barra móvil), páginas de cuenta y 403
 static/      tokens.css (del paquete de diseño), app.css, logos y librerías JS
 docs/diseno/ paquete de diseño aprobado
