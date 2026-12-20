@@ -12,7 +12,7 @@ El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/
 | 1 · Base | Usuario con rol, permisos por rol, menú responsive, ingreso y contraseñas | Lista |
 | 2 · Catálogos | Productos, Empleados, Clientes, Usuarios y buscadores con autocompletar | Lista |
 | 3 · Despachos | Despachos y En reparto | Lista |
-| 4 · Calendario | Calendario de pedidos con festivos | Pendiente |
+| 4 · Calendario | Calendario de pedidos con festivos | Lista |
 | 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Pendiente |
 | 6 · Resumen | KPIs del negocio | Pendiente |
 | 7 · Finanzas | Compras, Nómina y Gastos | Pendiente |
@@ -99,6 +99,21 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 - **En reparto** muestra lo que cada empleado tiene en la calle, sin el porcentaje de comisión.
 - **Exportar** está visible pero deshabilitado hasta decidir el formato (`TODO(decidir)`).
 
+## Calendario de pedidos
+
+- **Calendario mensual** con los pedidos por estado (Activo, Entregado, Cancelado) y los
+  **festivos de Colombia automáticos** (librería `holidays`, con Ley Emiliani).
+- **Programar pedido:** producto, cantidad, fecha y hora de entrega, cliente y empleado. Si el
+  cliente no existe se crea desde el mismo buscador («+ Crear cliente «…»»), con nombre, apellido y
+  teléfono opcional.
+- **Entregar al empleado:** pasa el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de **hoy**
+  de ese empleado (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).
+  Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.
+- **Despachados:** solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
+- **Rol Info:** ve el calendario y agrega pedidos, sin valores en dinero y sin entregar, editar ni
+  cancelar.
+- Pendiente: avisar al programar en un festivo (`TODO(decidir)`).
+
 ## Estructura
 
 ```
@@ -107,7 +122,7 @@ core/        permisos por rol, Auditable, vista base de catálogos, búsqueda si
 usuarios/    modelo Usuario (correo + rol), ingreso, enlace para crear contraseña y vista Usuarios
 catalogo/    Producto
 personas/    Empleado y Cliente (y el comando seed_demo)
-operacion/   Despacho y DespachoItem, servicios (reglas) y cálculos de dinero
+operacion/   Despacho, DespachoItem y Pedido; servicios (reglas) y cálculos de dinero
 templates/   base.html (sidebar / rail / barra móvil), páginas de cuenta y 403
 static/      tokens.css (del paquete de diseño), app.css, logos y librerías JS
 docs/diseno/ paquete de diseño aprobado
