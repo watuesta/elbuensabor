@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -39,10 +39,30 @@ def volver_seguro(request, valor, defecto):
 
 
 def leer_fecha(texto, defecto=None):
+    """Fecha de la URL o del formulario; fuera de 2000–2100 (o inválida), el defecto.
+
+    El rango evita errores al moverse al día anterior o siguiente desde fechas extremas.
+    """
     try:
-        return date.fromisoformat(texto)
+        fecha = date.fromisoformat(texto)
+        if 2000 <= fecha.year <= 2100:
+            return fecha
     except (TypeError, ValueError):
-        return defecto or timezone.localdate()
+        pass
+    return defecto or timezone.localdate()
+
+
+def navegacion_dia(fecha, **conservar):
+    """Contexto de componentes/navegador_dia.html: días vecinos y filtros que se conservan al moverse."""
+    campos = [(nombre, valor) for nombre, valor in conservar.items() if valor not in (None, "")]
+    return {
+        "fecha": fecha,
+        "hoy": timezone.localdate(),
+        "anterior": fecha - timedelta(days=1),
+        "siguiente": fecha + timedelta(days=1),
+        "extra": urlencode(campos),
+        "extra_campos": campos,
+    }
 
 
 def url_despachos(empleado_id=None, fecha=None):
@@ -304,7 +324,7 @@ def en_reparto(request):
         request,
         "operacion/en_reparto.html",
         {
-            "fecha": fecha,
+            **navegacion_dia(fecha, empleado=empleado.pk if empleado else None),
             "es_hoy": fecha == timezone.localdate(),
             "empleado": empleado,
             "despachos": lista,
