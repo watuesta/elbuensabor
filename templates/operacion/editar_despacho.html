@@ -1,0 +1,55 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}Editar despacho{% endblock %}
+{% block modal_subtitulo %}Despacho del {{ despacho.fecha|date:"j b Y" }} · {{ despacho.empleado.nombre_completo }}{% endblock %}
+{% block contenido_modal %}
+<form method="post" action="{% url 'despacho_editar' despacho.pk %}" class="modal__form"
+      hx-post="{% url 'despacho_editar' despacho.pk %}" hx-target="#modal" hx-swap="innerHTML"
+      x-data="editarDespacho(JSON.parse(document.getElementById('filas-despacho').textContent), {{ porcentaje|stringformat:'s' }})">
+  {{ filas_js|json_script:"filas-despacho" }}
+  {% csrf_token %}
+  <input type="hidden" name="volver" value="{{ volver }}">
+  <div class="modal__cuerpo">
+    {% if errores %}<div class="alerta alerta--error" role="alert">{% for e in errores %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    <div class="campos-par">
+      <div class="campo">
+        <span class="campo__etiqueta">Empleado</span>
+        {% url 'buscar_empleados' as url_empleados %}
+        {% include "componentes/combobox.html" with url=url_empleados nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo valor=empleado_sel.pk etiqueta="Empleado" %}
+      </div>
+      <label class="campo">
+        <span class="campo__etiqueta">Fecha de despacho</span>
+        <input type="date" name="fecha" value="{{ fecha_sel }}" required>
+      </label>
+    </div>
+    <h3 class="seccion__titulo seccion__titulo--chico">Productos (<span x-text="filas.length"></span>)</h3>
+    <ul class="filas-edicion">
+      <template x-for="(fila, i) in filas" :key="fila.clave">
+        <li class="fila-edicion" @combobox-elegido="fila.producto = $event.detail.id; fila.costo = $event.detail.costo; fila.unidad = $event.detail.unidad === 'KG' ? 'kg' : 'und'">
+          <input type="hidden" name="item" :value="fila.item || ''">
+          <div class="fila-edicion__producto">
+            {% url 'buscar_productos' as url_productos %}
+            {% include "componentes/combobox.html" with url=url_productos nombre="producto" modo="valor" init_js="texto: fila.texto, valor: fila.producto" etiqueta="Producto" placeholder="Busca el producto…" %}
+          </div>
+          {% include "componentes/stepper.html" with modelo="fila.cantidad" nombre="cantidad" unidad_js="fila.unidad" %}
+          <b class="fila-edicion__valor" x-text="pesos(valorFila(fila))"></b>
+          <button type="button" class="boton-icono boton-icono--eliminar" aria-label="Quitar producto" @click="filas.splice(i, 1)">{% icono "eliminar" %}</button>
+        </li>
+      </template>
+    </ul>
+    <button type="button" class="agregar-fila" @click="agregarFila()">+ Agregar producto</button>
+    <div class="totales">
+      <div class="totales__fila"><span>Total entregado</span><b x-text="pesos(total)">{{ total|cop }}</b></div>
+      <div class="totales__fila totales__fila--fuerte"><span>A pagar al empleado ({{ porcentaje|porcentaje }})</span><b x-text="pesos(total * porcentaje / 100)">{{ a_pagar|cop }}</b></div>
+    </div>
+    <label class="campo">
+      <span class="campo__etiqueta">Motivo del cambio <span class="opcional">(opcional)</span></span>
+      <textarea name="motivo" rows="2" maxlength="{{ largo_motivo }}" placeholder="Ej.: se devolvieron 5 kg de masa">{{ motivo }}</textarea>
+    </label>
+  </div>
+  <footer class="modal__pie">
+    <button type="button" class="boton boton--borde" @click="cerrar()">Cancelar</button>
+    <button type="submit" class="boton boton--accion">Guardar cambios</button>
+  </footer>
+</form>
+{% endblock %}

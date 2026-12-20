@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
   {# combobox.js va antes de Alpine: registra sus componentes en el evento alpine:init #}
+  <script src="{% static 'js/app.js' %}" defer></script>
   <script src="{% static 'js/combobox.js' %}" defer></script>
   <script src="{% static 'vendor/alpine-3.17.6.min.js' %}" defer></script>
 </head>
@@ -72,13 +73,12 @@
           <div class="encabezado__acciones">{% block acciones %}{% endblock %}</div>
         </header>
       {% endblock %}
-      {% if messages %}
-        <div class="mensajes" role="status">
-          {% for mensaje in messages %}<p class="alerta alerta--{{ mensaje.tags }}">{{ mensaje }}</p>{% endfor %}
-        </div>
-      {% endif %}
+      {# Sin espacios por dentro: así :empty lo oculta cuando no hay mensajes #}
+      <div id="mensajes" class="mensajes" role="status" aria-live="polite">{% for mensaje in messages %}<p class="alerta alerta--{{ mensaje.tags }}">{{ mensaje }}</p>{% endfor %}</div>
       {% block contenido %}{% endblock %}
     </main>
   </div>
+  {# Los popups (Ver despacho, Editar despacho…) se cargan aquí con HTMX #}
+  <div id="modal"></div>
 </body>
 </html>

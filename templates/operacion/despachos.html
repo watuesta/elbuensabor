@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% load formato %}
+
+{% block acciones %}
+  <form method="get" class="filtro-fecha">
+    {% if empleado %}<input type="hidden" name="empleado" value="{{ empleado.pk }}">{% endif %}
+    <label class="filtro-fecha__campo">
+      <span class="filtro-fecha__etiqueta">Fecha</span>
+      <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" onchange="this.form.requestSubmit()">
+    </label>
+  </form>
+  {# TODO(decidir): formato de Exportar (CSV, Excel o PDF). #}
+  <button type="button" class="boton boton--borde" disabled title="Formato por definir">Exportar</button>
+{% endblock %}
+
+{% block contenido %}
+{# Agregar, cambiar y despachar recargan solo esta zona (HTMX); el foco vuelve al buscador de producto. #}
+<div id="trabajo" class="despachos">
+  {% if not es_hoy %}
+    <p class="alerta">Estás viendo el {{ fecha|date:"l j \d\e F \d\e Y" }}. <a href="{% url 'despachos' %}{% if empleado %}?empleado={{ empleado.pk }}{% endif %}">Ir a hoy</a></p>
+  {% endif %}
+
+  <div class="despachos__fila">
+    <form method="get" class="tarjeta despachos__empleado">
+      <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+      <span class="avatar avatar--grande" aria-hidden="true">{{ empleado.iniciales|default:"?" }}</span>
+      <div class="despachos__elegir">
+        <span class="kpi__etiqueta">EMPLEADO</span>
+        {% url 'buscar_empleados' as url_empleados %}
+        {% if empleado %}
+          {% include "componentes/combobox.html" with url=url_empleados nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo valor=empleado.pk etiqueta="Empleado" placeholder="Busca al empleado…" %}
+        {% else %}
+          {% include "componentes/combobox.html" with url=url_empleados nombre="empleado" modo="valor" enviar=True etiqueta="Empleado" placeholder="Busca al empleado…" autofocus=True %}
+        {% endif %}
+      </div>
+      {% if empleado %}<span class="pastilla despachos__comision">Comisión {{ porcentaje|porcentaje }}</span>{% endif %}
+    </form>
+    {% if empleado %}
+      <div class="kpi despachos__kpi-items"><span class="kpi__etiqueta">ÍTEMS DESPACHADOS</span><span class="kpi__valor">{{ n_items }}</span></div>
+      <div class="kpi"><span class="kpi__etiqueta">TOTAL ENTREGADO</span><span class="kpi__valor">{{ total|cop }}</span></div>
+      <div class="kpi kpi--destacado"><span class="kpi__etiqueta">A PAGAR ({{ porcentaje|porcentaje }})</span><span class="kpi__valor">{{ a_pagar|cop }}</span></div>
+    {% endif %}
+  </div>
+
+  {% if not empleado %}
+    <section class="tarjeta vacio">
+      <p class="vacio__titulo">Elige un empleado para armar su despacho.</p>
+      <p class="vacio__texto">Escribe parte del nombre en el buscador de arriba y presiona Enter.</p>
+    </section>
+  {% else %}
+    {% if despacho and not despacho.abierto %}
+      <section class="tarjeta despacho-salido">
+        <div>
+          <span class="pastilla pastilla--reparto">{% icono "en_reparto" %}En reparto</span>
+          <p class="despacho-salido__texto">Despachado el {{ despacho.despachado_en|date:"j b Y" }} a las {{ despacho.despachado_en|time:"g:i a" }} por {{ despacho.despachado_por }}. Para agregar o cambiar productos usa «Editar despacho»; el cambio queda registrado.</p>
+        </div>
+        <div class="despacho-salido__botones">
+          <button type="button" class="boton boton--borde" hx-get="{% url 'despacho_ver' despacho.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Ver despacho</button>
+          <button type="button" class="boton boton--primario" hx-get="{% url 'despacho_editar' despacho.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar despacho</button>
+        </div>
+      </section>
+    {% else %}
+      <section class="tarjeta agregar" aria-labelledby="titulo-agregar" hx-boost="true" hx-target="#trabajo" hx-select="#trabajo" hx-swap="outerHTML" hx-select-oob="#mensajes"
+               x-data="{ producto: null, cantidad: '1', get subtotal() { return this.producto && this.producto.costo ? numero(this.cantidad) * this.producto.costo : null } }">
+        <div class="agregar__cabeza">
+          <h2 id="titulo-agregar" class="seccion__titulo">Agregar producto</h2>
+          <span class="agregar__ayuda">Enter para agregar · la fecha se asigna automáticamente</span>
+        </div>
+        <form method="post" action="{% url 'despacho_agregar' %}" class="agregar__form">
+          {% csrf_token %}
+          <input type="hidden" name="empleado" value="{{ empleado.pk }}">
+          <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+          <div class="agregar__producto" @combobox-elegido="producto = $event.detail">
+            <span class="campo__etiqueta">Producto</span>
+            {% url 'buscar_productos' as url_productos %}
+            {% include "componentes/combobox.html" with url=url_productos nombre="producto" modo="valor" etiqueta="Producto" placeholder="Busca el producto…" autofocus=True %}
+          </div>
+          <div class="agregar__cantidad">
+            <span class="campo__etiqueta">Cantidad</span>
+            {% include "componentes/stepper.html" with modelo="cantidad" nombre="cantidad" unidad_js="producto ? (producto.unidad === 'KG' ? 'kg' : 'und') : ''" %}
+            <div class="atajos solo-movil" role="group" aria-label="Sumar rápido">
+              <button type="button" class="atajo" @click="cantidad = pasoCantidad(cantidad, 5)">+5</button>
+              <button type="button" class="atajo" @click="cantidad = pasoCantidad(cantidad, 10)">+10</button>
+              <button type="button" class="atajo" @click="cantidad = pasoCantidad(cantidad, 50)">+50</button>
+            </div>
+          </div>
+          <div class="agregar__subtotal">
+            <span class="campo__etiqueta">Subtotal</span>
+            <span class="agregar__valor" x-text="subtotal === null ? '—' : pesos(subtotal)">—</span>
+          </div>
+          <button type="submit" class="boton boton--accion agregar__boton">{% icono "mas" %}Agregar<span class="solo-movil" x-show="subtotal !== null" x-text="' · ' + pesos(subtotal)"></span></button>
+          {% if frecuentes %}
+            <div class="frecuentes">
+              <span class="frecuentes__titulo">Frecuentes:</span>
+              {% for producto in frecuentes %}
+                <button type="submit" class="chip" name="producto_frecuente" value="{{ producto.pk }}" title="Agregar {{ producto }} con la cantidad elegida">{{ producto.nombre }}</button>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </form>
+      </section>
+    {% endif %}
+
+    <section class="tarjeta entregado" aria-labelledby="titulo-entregado" hx-boost="true" hx-target="#trabajo" hx-select="#trabajo" hx-swap="outerHTML" hx-select-oob="#mensajes">
+      <div class="entregado__cabeza">
+        <h2 id="titulo-entregado" class="seccion__titulo">Entregado</h2>
+        {% if despacho.abierto and n_items %}<span class="pastilla">{{ n_items }} pendiente{{ n_items|pluralize }} por despachar</span>{% endif %}
+      </div>
+      {% if items %}
+        <div class="tabla-contenedor solo-amplio">
+          <table class="tabla">
+            <thead><tr>
+              <th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col" class="num">Cantidad</th>
+              <th scope="col" class="num">Total</th><th scope="col">Asignado por</th>
+              {% if despacho.abierto %}<th scope="col" class="num">Acciones</th>{% endif %}
+            </tr></thead>
+            <tbody>
+              {% for item in items %}
+                <tr x-data="{ editando: false, cantidad: '{{ item.cantidad|cantidad }}' }">
+                  <td class="tenue nowrap">{{ despacho.fecha|date:"Y-m-d" }}</td>
+                  <td><b>{{ item.producto.nombre }}</b></td>
+                  <td class="num">
+                    <span x-show="!editando">{{ item.cantidad|cantidad }} <span class="tenue">{{ item.producto.unidad_corta }}</span></span>
+                    {% if despacho.abierto %}
+                      <form x-show="editando" x-cloak method="post" action="{% url 'despacho_item_cantidad' item.pk %}" class="editar-cantidad">
+                        {% csrf_token %}
+                        {% include "componentes/stepper.html" with modelo="cantidad" nombre="cantidad" clase="stepper--chico" %}
+                        <button type="submit" class="boton-icono boton-icono--editar" aria-label="Guardar cantidad">✓</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                  <td class="num"><b>{{ item.total|cop }}</b></td>
+                  <td>{% if item.origen == "CALENDARIO" %}<span class="pastilla">calendario</span>{% else %}<span class="pastilla pastilla--borde">{{ item.creado_por }}</span>{% endif %}</td>
+                  {% if despacho.abierto %}
+                    <td class="num">
+                      <div class="acciones">
+                        <button type="button" class="boton-icono boton-icono--editar" aria-label="Cambiar cantidad de {{ item.producto }}" title="Cambiar cantidad" @click="editando = !editando">{% icono "editar" %}</button>
+                        <form method="post" action="{% url 'despacho_item_quitar' item.pk %}">
+                          {% csrf_token %}
+                          <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Quitar {{ item.producto }}" title="Quitar">{% icono "eliminar" %}</button>
+                        </form>
+                      </div>
+                    </td>
+                  {% endif %}
+                </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot><tr>
+              <th scope="row" colspan="2">Total</th>
+              <td class="num"><b>{{ unidades|cantidad }}</b></td>
+              <td class="num"><b>{{ total|cop }}</b></td>
+              <td class="vino"><b>{{ porcentaje|porcentaje }} a pagar</b></td>
+              {% if despacho.abierto %}<td class="num vino"><b>{{ a_pagar|cop }}</b></td>{% endif %}
+            </tr></tfoot>
+          </table>
+        </div>
+        <ul class="tarjetas solo-movil">
+          {% for item in items %}
+            <li class="tarjeta-item" x-data="{ editando: false, cantidad: '{{ item.cantidad|cantidad }}' }">
+              <div class="tarjeta-item__datos">
+                <b class="tarjeta-item__titulo">{{ item.producto.nombre }}</b>
+                <span class="tarjeta-item__meta">{{ despacho.fecha|date:"Y-m-d" }} · {% if item.origen == "CALENDARIO" %}<span class="pastilla">calendario</span>{% else %}por {{ item.creado_por }}{% endif %}</span>
+                <span x-show="!editando"><b>{{ item.cantidad|cantidad }}</b> {{ item.producto.unidad_corta }} · <b>{{ item.total|cop }}</b></span>
+                {% if despacho.abierto %}
+                  <form x-show="editando" x-cloak method="post" action="{% url 'despacho_item_cantidad' item.pk %}" class="editar-cantidad">
+                    {% csrf_token %}
+                    {% include "componentes/stepper.html" with modelo="cantidad" nombre="cantidad" clase="stepper--chico" %}
+                    <button type="submit" class="boton boton--primario boton--chico">Guardar</button>
+                  </form>
+                {% endif %}
+              </div>
+              {% if despacho.abierto %}
+                <div class="acciones">
+                  <button type="button" class="boton-icono boton-icono--editar" aria-label="Cambiar cantidad de {{ item.producto }}" @click="editando = !editando">{% icono "editar" %}</button>
+                  <form method="post" action="{% url 'despacho_item_quitar' item.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Quitar {{ item.producto }}">{% icono "eliminar" %}</button>
+                  </form>
+                </div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="lista-vacia__texto">Todavía no hay productos para {{ empleado.nombre_completo }} {% if es_hoy %}hoy{% else %}este día{% endif %}.</p>
+      {% endif %}
+    </section>
+
+    {% if despacho.abierto and n_items %}
+      <div class="barra-accion" hx-boost="true" hx-target="#trabajo" hx-select="#trabajo" hx-swap="outerHTML" hx-select-oob="#mensajes">
+        <div class="barra-accion__texto">
+          <b class="solo-amplio">{{ n_items }} producto{{ n_items|pluralize }} listo{{ n_items|pluralize }} para entregar a {{ empleado.nombre_completo }}</b>
+          <span class="solo-amplio">Al despachar quedan como entregados y pasan a En reparto. Los que vienen del calendario quedan marcados como despachados. Puedes editarlos después.</span>
+        </div>
+        <div class="barra-accion__totales">
+          <span class="barra-accion__etiqueta">Total · {{ n_items }} ítem{{ n_items|pluralize }}</span>
+          <b class="barra-accion__total">{{ total|cop }}</b>
+          <span class="barra-accion__etiqueta">{{ porcentaje|porcentaje }} a pagar</span>
+          <b class="barra-accion__pagar">{{ a_pagar|cop }}</b>
+        </div>
+        <form method="post" action="{% url 'despacho_despachar' despacho.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="boton barra-accion__boton">{% icono "en_reparto" %}Despachar</button>
+        </form>
+      </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

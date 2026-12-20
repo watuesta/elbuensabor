@@ -3,17 +3,20 @@ Combobox con autocompletar. Parámetros:
   url        endpoint de búsqueda (devuelve {"resultados": [{id, texto, detalle, iniciales}]})
   nombre     name del campo (en modo filtro es el texto; en modo valor, el id en un campo oculto)
   modo       "valor" (por defecto) o "filtro"
+  enviar     en modo valor, envía el formulario al elegir (p. ej. elegir empleado)
+  init_js    valores iniciales como expresión JS (dentro de x-for): "texto: fila.texto, valor: fila.producto"
+  autofocus  enfoca el campo al cargar (Despachos: el foco vuelve al buscador después de agregar)
   etiqueta   texto para lectores de pantalla
   placeholder, texto (valor visible inicial), valor (id inicial)
 {% endcomment %}
 {% load formato %}
-<div class="combobox" x-data="combobox({ url: '{{ url }}', modo: '{{ modo|default:"valor" }}', texto: '{{ texto|default:""|escapejs }}', valor: '{{ valor|default:""|escapejs }}' })"
-     @click.outside="cerrar()" @keydown.escape="cerrar()">
+<div class="combobox" x-data="combobox({ url: '{{ url }}', modo: '{{ modo|default:"valor" }}', enviar: {{ enviar|yesno:"true,false" }}, {% if init_js %}{{ init_js }}{% else %}texto: '{{ texto|default:""|escapejs }}', valor: '{{ valor|default:""|escapejs }}'{% endif %} })"
+     @click.outside="cerrar()" @keydown.escape="if (abierto) { $event.stopPropagation(); cerrar() }">
   <div class="combobox__campo">
     {% icono "buscar" %}
     <input type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
            {% if modo == "filtro" %}name="{{ nombre }}"{% endif %}
-           aria-label="{{ etiqueta }}" placeholder="{{ placeholder }}"
+           aria-label="{{ etiqueta }}" placeholder="{{ placeholder }}"{% if autofocus %} autofocus{% endif %}
            :aria-expanded="abierto" :aria-controls="$id('combobox') + '-lista'" :aria-activedescendant="idActivo"
            x-model="texto" @input="escribir()" @focus="abrir()" @click="abrir()"
            @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)" @keydown.enter="enter($event)">

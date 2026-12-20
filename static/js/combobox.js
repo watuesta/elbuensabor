@@ -14,6 +14,7 @@ document.addEventListener("alpine:init", () => {
   window.Alpine.data("combobox", (config) => ({
     url: config.url,
     modo: config.modo || "valor",
+    enviar: Boolean(config.enviar),
     texto: config.texto || "",
     valor: config.valor || "",
     opciones: [],
@@ -72,11 +73,10 @@ document.addEventListener("alpine:init", () => {
       if (this.abierto && this.activo >= 0) {
         evento.preventDefault();
         this.elegir(this.opciones[this.activo]);
-      } else if (this.modo === "filtro") {
-        // Enter sin opción elegida: filtra la lista con lo escrito (el formulario se envía solo).
-        this.cerrar();
       } else {
-        evento.preventDefault();
+        // Sin opción elegida, Enter envía el formulario: en modo filtro filtra la lista con lo
+        // escrito; en Despachos agrega el producto ya elegido.
+        this.cerrar();
       }
     },
 
@@ -85,7 +85,7 @@ document.addEventListener("alpine:init", () => {
       this.valor = opcion.id;
       this.cerrar();
       this.$dispatch("combobox-elegido", opcion);
-      if (this.modo === "filtro") this.$nextTick(() => this.$root.closest("form")?.requestSubmit());
+      if (this.modo === "filtro" || this.enviar) this.$nextTick(() => this.$root.closest("form")?.requestSubmit());
     },
 
     // Partes del texto para resaltar la coincidencia en negrita: [{t: "Juan ", m: false}, {t: "Car", m: true}, ...]

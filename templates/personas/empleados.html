@@ -32,7 +32,7 @@
             </div>
           </td>
           <td class="nowrap">{{ item.celular }}</td>
-          <td>{{ item.fecha_nacimiento|date:"j M Y"|default:"—" }}</td>
+          <td>{{ item.fecha_nacimiento|date:"j b Y"|default:"—" }}</td>
           <td class="num"><b>{{ item.porcentaje_ganancia|porcentaje }}</b></td>
           {% if puede_editar or puede_eliminar %}<td class="num">{% include "componentes/acciones_fila.html" %}</td>{% endif %}
         </tr>
