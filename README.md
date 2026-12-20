@@ -16,7 +16,7 @@ El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/
 | 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Lista |
 | 6 · Resumen | KPIs del negocio | Lista |
 | 7 · Finanzas | Compras, Nómina, Gastos y Proveedores | Lista |
-| — · Ventas | Venta genérica de contado, con o sin repartidor | Lista |
+| — · Ventas y Reportes | Venta genérica de contado y reportes descargables | Lista |
 | 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | Pendiente |
 
 Las secciones que aún no existen muestran una página de "todavía no está lista".
@@ -109,7 +109,7 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 - **Cuentas entregadas:** cuando la cuenta del día se recibe en Entregas, el despacho muestra
   «Cuentas entregadas» (en En reparto, en Despachos y en el detalle) y ya no ofrece «Editar
   despacho»; el servidor también lo rechaza. Para venderle algo más a ese repartidor se usa **Ventas**.
-- **Exportar** está visible pero deshabilitado hasta decidir el formato (`TODO(decidir)`).
+- **Exportar** abre el reporte de Despachos del día (verlo, descargarlo en CSV o imprimirlo).
 
 ## Calendario de pedidos
 
@@ -169,6 +169,22 @@ Venta genérica de contado, por fuera de un despacho. La registran Super admin, 
 - Las ventas suman en el Resumen: ventas, recibido, ganancia de vendedores, utilidad, ventas por
   vendedor («Ventas directas»), qué se vende y barras por día.
 
+## Reportes
+
+Super admin, Admin y Gestión; los de Finanzas solo Admin y Super admin (`tablero/reportes.py`).
+Se elige el periodo (Hoy, Esta semana, Este mes, Mes pasado o desde/hasta, máximo 400 días) y el
+reporte, que se ve en pantalla con sus totales.
+
+- **Ventas:** por día, por vendedor, por producto y el listado de ventas genéricas.
+- **Operación:** despachos (producto por producto, con devoluciones), cuentas recibidas (con la
+  diferencia), créditos pendientes (a hoy) y ganancia de repartidores (causada, pagada y saldo).
+- **Finanzas:** estado de resultados (utilidad estimada) y compras, nómina y gastos.
+- **Descargar CSV:** abre en Excel con tildes (UTF-8 con BOM), columnas separadas por `;`, pesos
+  como números enteros y coma decimal en las cantidades. Un texto que empiece por `=`, `+`, `-` o
+  `@` se escribe con `'` delante para que Excel no lo ejecute como fórmula.
+- **Imprimir o PDF:** versión para imprimir (sin menú ni filtros) desde el navegador, que también
+  permite guardarla como PDF.
+
 ## Resumen del negocio
 
 Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola cada minuto.
@@ -210,7 +226,7 @@ usuarios/    modelo Usuario (documento + rol; correo opcional), ingreso, enlace 
 catalogo/    Producto
 personas/    Empleado y Cliente (y el comando seed_demo)
 finanzas/    Proveedor, Compra, PagoNomina y Gasto; regla de anticipos y totales para el Resumen
-tablero/     consultas de los KPIs del Resumen del negocio
+tablero/     consultas de los KPIs del Resumen del negocio y reportes (reportes.py)
 operacion/   Despacho, Pedido, CuentaDia, Crédito, Recepción, Venta y comisiones; reglas (servicios.py,
              entregas.py, ventas.py) y cálculos de dinero
 templates/   base.html (sidebar / rail / barra móvil), páginas de cuenta y 403
