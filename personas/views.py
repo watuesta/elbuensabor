@@ -1,0 +1,103 @@
+from django.db.models import Avg
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+
+from core.busqueda import filtrar_por_texto
+from core.catalogo import CatalogoView, vista_eliminar
+from core.formato import formato_porcentaje
+from core.permisos import puede, requiere_permiso
+
+from .forms import ClienteForm, ClienteRapidoForm, EmpleadoForm
+from .models import Cliente, Empleado
+
+CAMPOS_EMPLEADO = Empleado.CAMPOS_NOMBRE
+CAMPOS_CLIENTE = Cliente.CAMPOS_NOMBRE + ("nombre_negocio",)
+
+
+class EmpleadosView(CatalogoView):
+    vista = "empleados"
+    modelo = Empleado
+    form_class = EmpleadoForm
+    plantilla = "personas/empleados.html"
+    campos_busqueda = CAMPOS_EMPLEADO
+    url_lista = "empleados"
+    url_editar = "empleado_editar"
+    url_eliminar = "empleado_eliminar"
+    url_busqueda = "buscar_empleados"
+    singular = "empleado"
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("creado_por")
+
+    def get_form_kwargs(self, objeto):
+        puede_cambiar = puede(self.request.user, "empleados", "cambiar_porcentaje")
+        return {**super().get_form_kwargs(objeto), "puede_cambiar_porcentaje": puede_cambiar}
+
+    def contexto_extra(self):
+        activos = Empleado.objects.filter(activo=True)
+        return {
+            "total": activos.count(),
+            "promedio": activos.aggregate(p=Avg("porcentaje_ganancia"))["p"],
+        }
+
+
+class ClientesView(CatalogoView):
+    vista = "clientes"
+    modelo = Cliente
+    form_class = ClienteForm
+    plantilla = "personas/clientes.html"
+    campos_busqueda = CAMPOS_CLIENTE
+    url_lista = "clientes"
+    url_editar = "cliente_editar"
+    url_eliminar = "cliente_eliminar"
+    url_busqueda = "buscar_clientes"
+    singular = "cliente"
+    etiqueta_buscar = "Buscar cliente o negocio…"
+
+    def contexto_extra(self):
+        activos = Cliente.objects.filter(activo=True)
+        return {"total": activos.count(), "con_negocio": activos.exclude(nombre_negocio="").count()}
+
+
+eliminar_empleado = vista_eliminar(Empleado, "empleados", "empleados")
+eliminar_cliente = vista_eliminar(Cliente, "clientes", "clientes")
+
+
+def _resultado_cliente(cliente):
+    detalle = " · ".join(filter(None, [cliente.nombre_negocio, cliente.telefono]))
+    return {"id": cliente.pk, "texto": cliente.nombre_completo, "detalle": detalle, "iniciales": cliente.iniciales}
+
+
+@requiere_permiso("empleados", "buscar")
+def buscar_empleados(request):
+    ver_porcentaje = puede(request.user, "empleados", "ver")
+    empleados = filtrar_por_texto(Empleado.objects.filter(activo=True), request.GET.get("q", ""), CAMPOS_EMPLEADO)
+    resultados = [
+        {
+            "id": e.pk,
+            "texto": e.nombre_completo,
+            "detalle": formato_porcentaje(e.porcentaje_ganancia) if ver_porcentaje else "",
+            "iniciales": e.iniciales,
+        }
+        for e in empleados[:10]
+    ]
+    return JsonResponse({"resultados": resultados})
+
+
+@requiere_permiso("clientes", "buscar")
+def buscar_clientes(request):
+    clientes = filtrar_por_texto(Cliente.objects.filter(activo=True), request.GET.get("q", ""), CAMPOS_CLIENTE)
+    return JsonResponse({"resultados": [_resultado_cliente(c) for c in clientes[:10]]})
+
+
+@require_POST
+@requiere_permiso("clientes", "crear")
+def cliente_rapido(request):
+    form = ClienteRapidoForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({"errores": form.errors}, status=400)
+    form.instance.registrar_autor(request.user)
+    cliente = form.save()
+    return JsonResponse(_resultado_cliente(cliente), status=201)
+
+
