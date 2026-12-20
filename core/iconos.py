@@ -12,6 +12,9 @@ TRAZOS = {
     "entregas": '<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/>'
     '<path d="M12 3v8M9 8l3 3 3-3"/>',
     "ventas": '<path d="M4 4h16v4H4zM5 8v12h14V8"/><path d="M9 13h6M12 13v5"/>',
+    "reportes": '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-4"/>',
+    "descargar": '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>',
+    "imprimir": '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/>',
     "productos": '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
     "empleados": '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/>'
     '<path d="M8 17c.8-1.6 2.2-2.5 4-2.5s3.2.9 4 2.5"/>',

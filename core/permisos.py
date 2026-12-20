@@ -24,6 +24,8 @@ TODOS = frozenset({SA, AD, GE, IN})
 # vista -> acción -> roles que pueden hacerla. "ver" decide si la vista sale en el menú.
 PERMISOS = {
     "resumen": {"ver": ADMINS},
+    # Reportes por periodo (ver y descargar). Los de Finanzas, solo Admin y Super admin.
+    "reportes": {"ver": OPERACION, "finanzas": ADMINS},
     "despachos": {
         "ver": OPERACION,
         "crear": OPERACION,
@@ -133,6 +135,7 @@ class EntradaMenu:
 # la vista real reemplaza a la de "en construcción".
 MENU = [
     EntradaMenu("resumen", "Resumen del negocio", "resumen", "INICIO", "Inicio"),
+    EntradaMenu("reportes", "Reportes", "reportes", "INICIO", "Inicio"),
     EntradaMenu("despachos", "Despachos", "despachos", "OPERACIÓN", "Operación"),
     EntradaMenu("en_reparto", "En reparto", "en_reparto", "OPERACIÓN", "Operación"),
     EntradaMenu("calendario", "Calendario de pedidos", "calendario", "OPERACIÓN", "Operación"),

@@ -1,0 +1,99 @@
+from datetime import date, timedelta
+from decimal import Decimal
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from core.tests.utils import crear_usuario
+from operacion import entregas, servicios, ventas
+from operacion.tests.utils import crear_empleado, crear_producto
+from tablero import reportes
+from tablero.views import periodo_reporte
+from usuarios.models import Usuario
+
+R = Usuario.Rol
+
+
+class ReportesTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.gestion = crear_usuario(R.GESTION)
+        cls.admin = crear_usuario(R.ADMIN)
+        cls.carlos = crear_empleado(cls.gestion)  # 20 %
+        cls.paquete = crear_producto(cls.gestion)  # $2.000
+        cls.hoy = timezone.localdate()
+        item = servicios.agregar_item(cls.carlos, cls.hoy, cls.paquete, Decimal("50"), cls.gestion)
+        servicios.despachar(item.despacho, cls.gestion)
+        entregas.guardar_devoluciones(item.despacho.cuenta, {item.pk: Decimal("5")}, cls.gestion)
+        entregas.recibir_cuentas([item.despacho.cuenta], "ACUMULAR", 90000, "EFECTIVO", cls.gestion)
+        ventas.registrar_venta(cls.hoy, cls.carlos, None, "EFECTIVO", [(cls.paquete, Decimal("10"))], cls.gestion)
+        ventas.registrar_venta(cls.hoy, None, None, "TRANSFERENCIA", [(cls.paquete, Decimal("2.5"))], cls.gestion)
+
+    def generar(self, clave):
+        return reportes.POR_CLAVE[clave].funcion(self.hoy, self.hoy, self.hoy)
+
+    def test_ventas_por_vendedor(self):
+        reporte = self.generar("ventas-vendedor")
+        filas = {f[0]: f[1:] for f in reporte.filas}
+        # Entregado, devuelto, vendido en despachos, ventas genéricas, total, ganancia.
+        self.assertEqual(filas["Carlos Prueba"], [100000, 10000, 90000, 20000, 110000, 18000 + 4000])
+        self.assertEqual(filas["Ventas directas (sin vendedor)"][3:5], [5000, 5000])
+        self.assertEqual(reporte.totales[5], 115000)
+
+    def test_ventas_por_producto_y_por_dia(self):
+        producto = self.generar("ventas-producto")
+        self.assertEqual(producto.filas[0][2:], [Decimal("57.5"), "und", 115000])
+        dia = self.generar("ventas-dia")
+        self.assertEqual(dia.filas, [[self.hoy, 90000, 25000, 115000, 22000]])
+
+    def test_comisiones_y_resultados(self):
+        comisiones = self.generar("comisiones")
+        self.assertEqual(comisiones.filas, [["Carlos Prueba", 22000, 18000, 4000, 0, 0, 22000]])
+        resultados = self.generar("resultados")
+        self.assertEqual(resultados.totales, ["Utilidad estimada", 115000 - 22000])
+
+    def test_vista_y_csv(self):
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("reportes"), {"reporte": "ventas-vendedor", "atajo": "hoy"})
+        self.assertContains(pagina, "Ventas por vendedor")
+        self.assertContains(pagina, "$110.000")
+        csv = self.client.get(reverse("reportes"), {"reporte": "ventas-producto", "atajo": "hoy", "formato": "csv"})
+        self.assertEqual(csv["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn("attachment;", csv["Content-Disposition"])
+        texto = csv.content.decode("utf-8")
+        self.assertTrue(texto.startswith("\ufeffProducto;Tipo;"))
+        self.assertIn(";57,5;und;115000", texto)  # coma decimal para Excel en español
+
+    def test_csv_no_deja_formulas(self):
+        from tablero.views import celda_csv
+
+        self.assertEqual(celda_csv('=HYPERLINK("x")', reportes.TEXTO), "'=HYPERLINK(\"x\")")
+        self.assertEqual(celda_csv("-5 kg", reportes.TEXTO), "'-5 kg")
+        self.assertEqual(celda_csv(-5000, reportes.PESOS), -5000)  # los números negativos sí son números
+
+    def test_finanzas_solo_para_admins(self):
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("reportes"), {"reporte": "resultados"})
+        self.assertNotContains(pagina, "Estado de resultados")  # cae en el primer reporte que sí puede ver
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("reportes"), {"reporte": "resultados"}), "Utilidad estimada")
+
+    def test_info_no_entra(self):
+        self.client.force_login(crear_usuario(R.INFO))
+        self.assertEqual(self.client.get(reverse("reportes")).status_code, 403)
+
+
+class PeriodoTests(TestCase):
+    def test_atajos_y_fechas(self):
+        hoy = date(2026, 12, 20)
+        self.assertEqual(periodo_reporte({"atajo": "mes-anterior"}, hoy), (date(2026, 11, 1), date(2026, 11, 30), "mes-anterior"))
+        self.assertEqual(periodo_reporte({"atajo": "semana"}, hoy)[:2], (date(2026, 12, 14), hoy))
+        self.assertEqual(periodo_reporte({"desde": "2026-12-10", "hasta": "2026-12-01"}, hoy)[:2], (date(2026, 12, 1), date(2026, 12, 10)))
+        self.assertEqual(periodo_reporte({"desde": "x"}, hoy)[:2], (date(2026, 12, 1), hoy))
+        # Las fechas escritas ganan aunque el chip de un atajo siga marcado.
+        self.assertEqual(periodo_reporte({"atajo": "mes", "desde": "2026-11-05", "hasta": "2026-11-20"}, hoy),
+                         (date(2026, 11, 5), date(2026, 11, 20), ""))
+        self.assertEqual(periodo_reporte({"desde": "2026-11-01", "hasta": "2026-11-30"}, hoy)[2], "mes-anterior")
+        desde, hasta, _ = periodo_reporte({"desde": "2020-01-01", "hasta": "2026-12-20"}, hoy)
+        self.assertEqual(hasta - desde, timedelta(days=400))
