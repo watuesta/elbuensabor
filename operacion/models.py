@@ -7,7 +7,56 @@ from simple_history.models import HistoricalRecords
 
 from catalogo.models import Producto
 from core.models import Auditable
-from personas.models import Empleado
+from personas.models import Cliente, Empleado
+
+
+class Pedido(Auditable):
+    """Pedido programado en el Calendario: un producto para entregar a un cliente en fecha y hora."""
+
+    class Estado(models.TextChoices):
+        ACTIVO = "ACTIVO", "Activo"
+        ENTREGADO = "ENTREGADO", "Entregado"
+        CANCELADO = "CANCELADO", "Cancelado"
+
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="pedidos")
+    cantidad = models.DecimalField(
+        "cantidad", max_digits=9, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    fecha_entrega = models.DateField("fecha de entrega")
+    hora_entrega = models.TimeField("hora de entrega")
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="pedidos")
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="pedidos")
+    estado = models.CharField("estado", max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
+    entregado_en = models.DateTimeField("entregado al empleado en", null=True, blank=True)
+    entregado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    history = HistoricalRecords(verbose_name="historial del pedido")
+
+    class Meta:
+        verbose_name = "pedido"
+        verbose_name_plural = "pedidos"
+        ordering = ["fecha_entrega", "hora_entrega", "pk"]
+        indexes = [models.Index(fields=["fecha_entrega", "estado"])]
+
+    def __str__(self):
+        return f"#{self.pk} {self.producto} × {self.cantidad}"
+
+    @property
+    def activo(self):
+        return self.estado == self.Estado.ACTIVO
+
+    @property
+    def valor(self):
+        """Lo que vale el pedido: el valor despachado si ya se entregó; si no, cantidad × costo actual."""
+        item = getattr(self, "item_despacho", None)
+        if item is not None:
+            return item.total
+        if self.producto.costo_unitario is None:
+            return None
+        from .calculos import valor_linea
+
+        return valor_linea(self.cantidad, self.producto.costo_unitario)
 
 
 class Despacho(Auditable):
@@ -65,6 +114,10 @@ class DespachoItem(Auditable):
     precio_unitario = models.PositiveIntegerField("precio unitario")
     total = models.PositiveIntegerField("total")
     origen = models.CharField("origen", max_length=12, choices=Origen.choices, default=Origen.MANUAL)
+    # Si vino del calendario («Entregar al empleado»), el pedido que lo originó.
+    pedido = models.OneToOneField(
+        Pedido, on_delete=models.SET_NULL, null=True, blank=True, related_name="item_despacho"
+    )
     history = HistoricalRecords(verbose_name="historial del ítem")
 
     class Meta:

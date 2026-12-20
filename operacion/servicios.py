@@ -15,7 +15,7 @@ from django.utils import timezone
 from catalogo.models import Producto
 
 from .calculos import valor_linea
-from .models import Despacho, DespachoItem
+from .models import Despacho, DespachoItem, Pedido
 
 
 CANTIDAD_MAXIMA = Decimal("100000")
@@ -59,6 +59,13 @@ def _guardar(objeto, usuario, motivo=""):
     return objeto
 
 
+def _exigir_no_calendario(item):
+    if item.pedido_id:
+        raise ValidationError(
+            f"{item.producto} viene del pedido #{item.pedido_id} del calendario y ya está entregado: no se cambia ni se quita."
+        )
+
+
 def _exigir_abierto(despacho):
     if not despacho.abierto:
         raise ValidationError("Este despacho ya salió. Para cambiarlo usa «Editar despacho».")
@@ -82,7 +89,7 @@ def _bloquear(despacho_id):
 
 
 @transaction.atomic
-def agregar_item(empleado, fecha, producto, cantidad, usuario, origen=DespachoItem.Origen.MANUAL):
+def agregar_item(empleado, fecha, producto, cantidad, usuario, origen=DespachoItem.Origen.MANUAL, pedido=None):
     """Suma un producto al despacho del empleado en esa fecha (lo crea si no existe)."""
     despacho = _despacho_del_dia_bloqueado(empleado, fecha, usuario)
     if origen == DespachoItem.Origen.MANUAL:
@@ -95,6 +102,7 @@ def agregar_item(empleado, fecha, producto, cantidad, usuario, origen=DespachoIt
         precio_unitario=precio,
         total=total_linea(cantidad, precio),
         origen=origen,
+        pedido=pedido,
     )
     return _guardar(item, usuario)
 
@@ -102,6 +110,7 @@ def agregar_item(empleado, fecha, producto, cantidad, usuario, origen=DespachoIt
 @transaction.atomic
 def cambiar_cantidad(item, cantidad, usuario):
     _exigir_abierto(_bloquear(item.despacho_id))
+    _exigir_no_calendario(item)
     item.cantidad = cantidad
     item.total = total_linea(cantidad, item.precio_unitario)
     return _guardar(item, usuario)
@@ -110,6 +119,7 @@ def cambiar_cantidad(item, cantidad, usuario):
 @transaction.atomic
 def quitar_item(item, usuario):
     _exigir_abierto(_bloquear(item.despacho_id))
+    _exigir_no_calendario(item)
     item._change_reason = f"Quitado por {usuario}"
     item.delete()
 
@@ -143,6 +153,19 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
         raise ValidationError(f"El motivo puede tener máximo {LARGO_MOTIVO} caracteres.")
     motivo = motivo or "Editado"
 
+    actuales = {item.pk: item for item in despacho.items.select_related("producto")}
+    # Las líneas de pedidos del calendario ya entregados no se tocan: deben coincidir con el pedido.
+    del_calendario = {pk: item for pk, item in actuales.items() if item.pedido_id}
+    if del_calendario:
+        enviadas = {item_id: (producto, cantidad) for item_id, producto, cantidad in filas if item_id}
+        for pk, item in del_calendario.items():
+            if enviadas.get(pk) != (item.producto, item.cantidad):
+                _exigir_no_calendario(item)
+        if (despacho.empleado_id, despacho.fecha) != (empleado.pk, fecha):
+            raise ValidationError(
+                "Este despacho tiene pedidos del calendario ya entregados a este empleado: no se puede pasar a otro empleado ni a otro día."
+            )
+
     if (despacho.empleado_id, despacho.fecha) != (empleado.pk, fecha):
         despacho.empleado = empleado
         despacho.fecha = fecha
@@ -152,7 +175,6 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
         except IntegrityError:
             raise ValidationError("Ese empleado ya tiene un despacho ese día.") from None
 
-    actuales = {item.pk: item for item in despacho.items.select_related("producto")}
     conservados = set()
     for item_id, producto, cantidad in filas:
         item = actuales.get(item_id) if item_id else None
@@ -182,6 +204,50 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
     despacho._change_reason = motivo
     despacho.save()
     return despacho
+
+
+# ───────── Calendario de pedidos ─────────
+
+
+def _pedido_bloqueado(pedido):
+    return Pedido.objects.select_for_update().select_related("producto", "empleado").get(pk=pedido.pk)
+
+
+@transaction.atomic
+def entregar_al_empleado(pedido, usuario):
+    """ACTIVO → ENTREGADO: suma el pedido a las cuentas de hoy del empleado.
+
+    Agrega un ítem con origen CALENDARIO al despacho de hoy del empleado (lo crea si no existe),
+    aunque ese despacho ya haya salido. Ej.: Carlos tenía 50 paquetes + 10 kg; con el pedido #1
+    (5 kg) quedó con 50 paquetes + 15 kg.
+    """
+    pedido = _pedido_bloqueado(pedido)
+    if not pedido.activo:
+        raise ValidationError(f"El pedido #{pedido.pk} está {pedido.get_estado_display().lower()}: ya no se puede entregar.")
+    item = agregar_item(
+        pedido.empleado,
+        timezone.localdate(),
+        pedido.producto,
+        pedido.cantidad,
+        usuario,
+        origen=DespachoItem.Origen.CALENDARIO,
+        pedido=pedido,
+    )
+    pedido.estado = Pedido.Estado.ENTREGADO
+    pedido.entregado_en = timezone.now()
+    pedido.entregado_por = usuario
+    _guardar(pedido, usuario)
+    return item
+
+
+@transaction.atomic
+def cancelar_pedido(pedido, usuario):
+    """ACTIVO → CANCELADO. Un pedido cancelado no se asigna a nadie y no tiene vuelta atrás."""
+    pedido = _pedido_bloqueado(pedido)
+    if not pedido.activo:
+        raise ValidationError(f"El pedido #{pedido.pk} está {pedido.get_estado_display().lower()}: ya no se puede cancelar.")
+    pedido.estado = Pedido.Estado.CANCELADO
+    return _guardar(pedido, usuario)
 
 
 def productos_frecuentes(limite=4):
