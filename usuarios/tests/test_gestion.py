@@ -16,9 +16,10 @@ class GestionUsuariosTests(TestCase):
     def test_super_admin_crea_usuario_y_ve_el_enlace_una_vez(self):
         self.client.force_login(self.super_admin)
         respuesta = self.client.post(
-            reverse("usuarios"), {"nombre": "Pantalla", "email": "pantalla@ejemplo.test", "rol": R.INFO, "is_active": "on"}, follow=True
+            reverse("usuarios"), {"nombre": "Pantalla", "documento": "1.098.765.432", "email": "", "rol": R.INFO, "is_active": "on"}, follow=True
         )
-        nuevo = Usuario.objects.get(email="pantalla@ejemplo.test")
+        nuevo = Usuario.objects.get(documento="1098765432")
+        self.assertIsNone(nuevo.email)
         self.assertEqual(nuevo.rol, R.INFO)
         self.assertFalse(nuevo.has_usable_password())
         self.assertContains(respuesta, "Enlace para Pantalla")
@@ -36,7 +37,7 @@ class GestionUsuariosTests(TestCase):
         self.assertEqual(lista.status_code, 200)
         self.assertNotContains(lista, "Nuevo usuario")
         self.assertContains(lista, "Qué puede hacer cada rol")
-        datos = {"nombre": "X", "email": "x@ejemplo.test", "rol": R.GESTION, "is_active": "on"}
+        datos = {"nombre": "X", "documento": "44444444", "rol": R.GESTION, "is_active": "on"}
         self.assertEqual(self.client.post(reverse("usuarios"), datos).status_code, 403)
         self.assertEqual(self.client.post(reverse("usuario_desactivar", args=[self.super_admin.pk])).status_code, 403)
         self.assertEqual(self.client.post(reverse("usuario_enlace", args=[self.super_admin.pk])).status_code, 403)
@@ -47,8 +48,8 @@ class GestionUsuariosTests(TestCase):
         self.client.post(reverse("usuario_desactivar", args=[gestion.pk]))
         gestion.refresh_from_db()
         self.assertFalse(gestion.is_active)
-        self.assertNotContains(self.client.get(reverse("usuarios")), gestion.email)
-        self.assertContains(self.client.get(reverse("usuarios"), {"estado": "inactivos"}), gestion.email)
+        self.assertNotContains(self.client.get(reverse("usuarios")), gestion.documento)
+        self.assertContains(self.client.get(reverse("usuarios"), {"estado": "inactivos"}), gestion.documento)
 
     def test_super_admin_no_se_desactiva_ni_se_quita_el_rol(self):
         self.client.force_login(self.super_admin)
@@ -57,17 +58,17 @@ class GestionUsuariosTests(TestCase):
         self.assertTrue(self.super_admin.is_active)
         respuesta = self.client.post(
             reverse("usuario_editar", args=[self.super_admin.pk]),
-            {"nombre": "Yo", "email": self.super_admin.email, "rol": R.ADMIN, "is_active": "on"},
+            {"nombre": "Yo", "documento": self.super_admin.documento, "rol": R.ADMIN, "is_active": "on"},
         )
         self.assertContains(respuesta, "No puedes quitarte el rol de Super admin")
         self.super_admin.refresh_from_db()
         self.assertEqual(self.super_admin.rol, R.SUPER_ADMIN)
 
     def test_quitar_rol_de_super_admin_quita_el_admin_de_django(self):
-        otro = Usuario.objects.create_superuser("otro@ejemplo.test", "clave-de-prueba-123", nombre="Otro")
+        otro = Usuario.objects.create_superuser("33333333", "clave-de-prueba-123", nombre="Otro")
         self.client.force_login(self.super_admin)
         self.client.post(
-            reverse("usuario_editar", args=[otro.pk]), {"nombre": "Otro", "email": otro.email, "rol": R.INFO, "is_active": "on"}
+            reverse("usuario_editar", args=[otro.pk]), {"nombre": "Otro", "documento": otro.documento, "rol": R.INFO, "is_active": "on"}
         )
         otro.refresh_from_db()
         self.assertEqual(otro.rol, R.INFO)
@@ -77,6 +78,14 @@ class GestionUsuariosTests(TestCase):
     def test_correo_repetido(self):
         self.client.force_login(self.super_admin)
         respuesta = self.client.post(
-            reverse("usuarios"), {"nombre": "Otro", "email": self.admin.email.upper(), "rol": R.GESTION, "is_active": "on"}
+            reverse("usuarios"), {"nombre": "Otro", "documento": "66666666", "email": self.admin.email.upper(), "rol": R.GESTION, "is_active": "on"}
         )
         self.assertContains(respuesta, "Ya existe un usuario con este correo.")
+
+
+    def test_documento_repetido(self):
+        self.client.force_login(self.super_admin)
+        respuesta = self.client.post(
+            reverse("usuarios"), {"nombre": "Otro", "documento": self.admin.documento, "rol": R.GESTION, "is_active": "on"}
+        )
+        self.assertContains(respuesta, "Ya existe un usuario con este número de documento.")

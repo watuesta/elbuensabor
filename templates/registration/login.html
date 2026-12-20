@@ -1,7 +1,7 @@
 {% extends "registration/base_cuenta.html" %}
 {% block cuerpo %}
   <h1 class="cuenta__titulo">Ingresar</h1>
-  <p class="cuenta__texto">Entra con tu correo y tu contraseña.</p>
+  <p class="cuenta__texto">Entra con tu número de documento y tu contraseña.</p>
   <form method="post" class="cuenta__form" novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}

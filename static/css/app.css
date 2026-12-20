@@ -271,6 +271,7 @@ img { display: block; }
 .persona { display: flex; align-items: center; gap: 12px; }
 .persona__datos { display: flex; flex-direction: column; gap: 2px; }
 .persona__meta { font-size: 12px; color: var(--texto-suave); }
+.usuario__correo { display: block; }
 .avatar--vino { background: var(--vinotinto); color: var(--crema); font-size: 13px; }
 
 /* Lista en tarjetas (móvil) */

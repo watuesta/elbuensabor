@@ -25,7 +25,7 @@ class UsuariosView(CatalogoView):
     modelo = Usuario
     form_class = UsuarioForm
     plantilla = "usuarios/usuarios.html"
-    campos_busqueda = ("nombre", "email")
+    campos_busqueda = ("nombre", "documento", "email")
     url_lista = "usuarios"
     url_editar = "usuario_editar"
     url_busqueda = "buscar_usuarios"
@@ -66,14 +66,15 @@ class UsuariosView(CatalogoView):
             "enlace_nuevo": self.request.session.pop(CLAVE_ENLACE, None),
             "roles": Usuario.Rol,
             "lateral_siempre": True,  # la tarjeta "Qué puede hacer cada rol" también la ve Admin
+            "provisionales": [u for u in Usuario.objects.filter(documento__regex=r"^\d{5}$") if u.documento_provisional],
         }
 
 
 @requiere_permiso("usuarios", "ver")
 def buscar_usuarios(request):
-    usuarios = filtrar_por_texto(Usuario.objects.all(), request.GET.get("q", ""), ("nombre", "email"))
+    usuarios = filtrar_por_texto(Usuario.objects.all(), request.GET.get("q", ""), ("nombre", "documento", "email"))
     resultados = [
-        {"id": u.pk, "texto": str(u), "detalle": f"{u.email} · {u.get_rol_display()}", "iniciales": u.inicial}
+        {"id": u.pk, "texto": str(u), "detalle": f"Doc. {u.documento} · {u.get_rol_display()}", "iniciales": u.inicial}
         for u in usuarios[:10]
     ]
     return JsonResponse({"resultados": resultados})

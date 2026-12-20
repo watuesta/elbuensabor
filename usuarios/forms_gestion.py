@@ -1,25 +1,36 @@
 from django import forms
 
-from .models import Usuario
+from .models import Usuario, normalizar_documento
 
 
 class UsuarioForm(forms.ModelForm):
     class Meta:
         model = Usuario
-        fields = ["nombre", "email", "rol", "is_active"]
+        fields = ["nombre", "documento", "email", "rol", "is_active"]
         labels = {"is_active": "Activo"}
         widgets = {
             "nombre": forms.TextInput(attrs={"placeholder": "Nombre del usuario"}),
+            "documento": forms.TextInput(attrs={"placeholder": "Ej.: 1234567890", "inputmode": "numeric", "autocomplete": "off"}),
             "email": forms.EmailInput(attrs={"placeholder": "correo@ejemplo.com"}),
         }
 
     def __init__(self, *args, editor=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.editor = editor
+        # Se puede escribir con puntos o espacios; el modelo valida 5 a 15 dígitos ya normalizados.
+        self.fields["documento"].max_length = 25
+        self.fields["documento"].validators = []
+        self.fields["documento"].widget.attrs["maxlength"] = "25"
         self.fields["rol"].choices = Usuario.Rol.choices  # sin la opción vacía
         if self.instance.pk is None:
             self.fields["rol"].initial = Usuario.Rol.GESTION
             self.fields["is_active"].initial = True
+
+    def clean_documento(self):
+        return normalizar_documento(self.cleaned_data.get("documento"))
+
+    def clean_email(self):
+        return (self.cleaned_data.get("email") or "").strip().lower() or None
 
     def clean(self):
         datos = super().clean()
