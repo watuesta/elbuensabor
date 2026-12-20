@@ -31,7 +31,9 @@ PERMISOS = {
         "eliminar": OPERACION,
         "despachar": OPERACION,
     },
-    "en_reparto": {"ver": OPERACION},
+    # Info lo ve en la pantalla de la fábrica, pero no el detalle de cada despacho (porcentaje y
+    # lo que se le paga al repartidor): ese botón exige despachos.ver.
+    "en_reparto": {"ver": TODOS},
     "calendario": {
         "ver": TODOS,
         "crear": TODOS,

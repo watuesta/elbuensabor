@@ -324,9 +324,35 @@ class VistasDespachoTests(TestCase):
 
     def test_info_no_entra(self):
         self.client.force_login(self.info)
-        for url in [reverse("despachos"), reverse("en_reparto")]:
-            self.assertEqual(self.client.get(url).status_code, 403)
+        # Info sí ve En reparto (sin el detalle); Despachos no.
+        self.assertEqual(self.client.get(reverse("despachos")).status_code, 403)
         self.assertEqual(
             self.client.post(reverse("despacho_agregar"), {"empleado": self.carlos.pk, "producto": self.paquete.pk, "cantidad": "1"}).status_code,
             403,
         )
+
+
+class EnRepartoParaInfoTests(TestCase):
+    def test_info_ve_en_reparto_sin_el_detalle(self):
+        gestion = crear_usuario(R.GESTION)
+        info = crear_usuario(R.INFO)
+        carlos = crear_empleado(gestion)
+        item = servicios.agregar_item(carlos, timezone.localdate(), crear_producto(gestion), Decimal("50"), gestion)
+        servicios.despachar(item.despacho, gestion)
+        self.client.force_login(info)
+        pagina = self.client.get(reverse("en_reparto"))
+        self.assertEqual(pagina.status_code, 200)
+        self.assertContains(pagina, carlos.nombre_completo)
+        self.assertContains(pagina, "$100.000")  # Info sí ve los valores en pesos
+        self.assertNotContains(pagina, "Ver detalle")
+        self.assertNotContains(pagina, "Editar despacho")
+        self.assertNotContains(pagina, reverse("despacho_ver", args=[item.despacho.pk]))
+        # Y por URL directa el detalle sigue cerrado.
+        self.assertEqual(self.client.get(reverse("despacho_ver", args=[item.despacho.pk])).status_code, 403)
+
+    def test_gestion_si_ve_el_detalle(self):
+        gestion = crear_usuario(R.GESTION)
+        item = servicios.agregar_item(crear_empleado(gestion), timezone.localdate(), crear_producto(gestion), Decimal("1"), gestion)
+        servicios.despachar(item.despacho, gestion)
+        self.client.force_login(gestion)
+        self.assertContains(self.client.get(reverse("en_reparto")), "Ver detalle")

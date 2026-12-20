@@ -309,5 +309,6 @@ def en_reparto(request):
             "despachos": lista,
             "total_dia": sum(d.total for d in lista),
             "puede_editar": puede(request.user, "despachos", "editar"),
+            "puede_ver_detalle": puede(request.user, "despachos", "ver"),
         },
     )

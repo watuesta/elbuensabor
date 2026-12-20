@@ -50,12 +50,17 @@
               {% endfor %}
             </ul>
           </div>
+          {% if puede_ver_detalle or puede_editar %}
           <div class="reparto__acciones">
-            <button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'despacho_ver' despacho.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Ver detalle</button>
+            {# El detalle muestra el porcentaje y lo que se le paga: Info no lo ve. #}
+            {% if puede_ver_detalle %}
+              <button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'despacho_ver' despacho.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Ver detalle</button>
+            {% endif %}
             {% if puede_editar %}
               <button type="button" class="boton boton--primario boton--chico" hx-get="{% url 'despacho_editar' despacho.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar despacho</button>
             {% endif %}
           </div>
+          {% endif %}
           <footer class="reparto__total"><span>TOTAL ENTREGADO</span><b>{{ despacho.total|cop }}</b></footer>
         </article>
         {% endwith %}
@@ -65,7 +70,7 @@
     <section class="tarjeta vacio">
       <p class="vacio__titulo">{% if empleado %}{{ empleado.nombre_completo }} no tiene despachos en reparto{% else %}No hay despachos en reparto{% endif %} {% if es_hoy %}hoy{% else %}el {{ fecha|date:"j b Y" }}{% endif %}.</p>
       <p class="vacio__texto">Los despachos aparecen aquí cuando se presiona «Despachar» en Despachos.</p>
-      <a class="boton boton--primario" href="{% url 'despachos' %}">Ir a Despachos</a>
+      {% if puede_ver_detalle %}<a class="boton boton--primario" href="{% url 'despachos' %}">Ir a Despachos</a>{% endif %}
     </section>
   {% endif %}
 {% endblock %}
