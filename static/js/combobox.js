@@ -17,7 +17,7 @@ document.addEventListener("alpine:init", () => {
     enviar: Boolean(config.enviar),
     crearUrl: config.crearUrl || "",
     creando: false,
-    nuevo: { primer_nombre: "", primer_apellido: "", telefono: "" },
+    nuevo: { primer_nombre: "", primer_apellido: "", telefono: "", nombre_negocio: "" },
     errorCrear: "",
     texto: config.texto || "",
     valor: config.valor || "",
@@ -105,7 +105,7 @@ document.addEventListener("alpine:init", () => {
     // Crear cliente al vuelo: nombre y apellido salen de lo escrito; el teléfono es opcional.
     abrirCrear() {
       const [primero, ...resto] = this.texto.trim().split(/\s+/);
-      this.nuevo = { primer_nombre: primero || "", primer_apellido: resto.join(" "), telefono: "" };
+      this.nuevo = { primer_nombre: primero || "", primer_apellido: resto.join(" "), telefono: "", nombre_negocio: "" };
       this.errorCrear = "";
       this.creando = true;
       this.$nextTick(() => this.$root.querySelector(".combobox__crear input")?.focus());

@@ -158,6 +158,14 @@ class ClienteTests(TestCase):
         self.assertEqual(respuesta.json()["texto"], "Tienda Nueva")
         self.assertEqual(Cliente.objects.get().creado_por, self.gestion)
 
+    def test_crear_cliente_rapido_con_negocio(self):
+        self.client.force_login(self.gestion)
+        datos = {"primer_nombre": "Rosa", "primer_apellido": "Prueba", "telefono": "310", "nombre_negocio": "Tienda Nueva"}
+        respuesta = self.client.post(reverse("cliente_rapido"), datos)
+        self.assertEqual(respuesta.status_code, 201)
+        self.assertIn("Tienda Nueva", respuesta.json()["detalle"])
+        self.assertEqual(Cliente.objects.get().nombre_negocio, "Tienda Nueva")
+
     def test_crear_cliente_rapido_valida(self):
         self.client.force_login(self.gestion)
         respuesta = self.client.post(reverse("cliente_rapido"), {"primer_nombre": "Solo nombre"})

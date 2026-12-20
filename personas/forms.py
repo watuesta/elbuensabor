@@ -93,4 +93,4 @@ class ClienteRapidoForm(forms.ModelForm):
 
     class Meta:
         model = Cliente
-        fields = ["primer_nombre", "primer_apellido", "telefono"]
+        fields = ["primer_nombre", "primer_apellido", "telefono", "nombre_negocio"]
