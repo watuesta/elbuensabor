@@ -16,6 +16,7 @@ El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/
 | 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Lista |
 | 6 · Resumen | KPIs del negocio | Lista |
 | 7 · Finanzas | Compras, Nómina, Gastos y Proveedores | Lista |
+| — · Ventas | Venta genérica de contado, con o sin repartidor | Lista |
 | 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | Pendiente |
 
 Las secciones que aún no existen muestran una página de "todavía no está lista".
@@ -107,7 +108,7 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 - **En reparto** muestra lo que cada empleado tiene en la calle, sin el porcentaje de comisión.
 - **Cuentas entregadas:** cuando la cuenta del día se recibe en Entregas, el despacho muestra
   «Cuentas entregadas» (en En reparto, en Despachos y en el detalle) y ya no ofrece «Editar
-  despacho»; el servidor también lo rechaza.
+  despacho»; el servidor también lo rechaza. Para venderle algo más a ese repartidor se usa **Ventas**.
 - **Exportar** está visible pero deshabilitado hasta decidir el formato (`TODO(decidir)`).
 
 ## Calendario de pedidos
@@ -149,6 +150,25 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
 - **Cobro posterior de créditos:** cada crédito por cobrar enlaza al día de la deuda, donde Gestión
   o Admin registran el pago.
 
+## Ventas
+
+Venta genérica de contado, por fuera de un despacho. La registran Super admin, Admin y Gestión
+(Info no). Reglas en `operacion/ventas.py`.
+
+- **Nueva venta** (popup): productos con cantidad (el precio es el costo actual y queda guardado en
+  la venta), fecha, medio de pago (efectivo o transferencia), cliente y nota opcionales.
+- **Vendedor opcional:** si es un repartidor (por ejemplo, una venta extra después de entregar
+  cuentas), su porcentaje de esa venta se congela en la venta y **se suma a su ganancia
+  acumulada**, que se le paga en Entregas. Sin vendedor es una **venta directa**: no hay comisión y
+  queda quién la registró.
+- **Anular** pide motivo (queda en el historial). La venta deja de contar y su ganancia sale del
+  saldo del vendedor con un movimiento «reversada» (el libro nunca borra, así los periodos ya
+  cerrados no cambian); si ya se le pagó y el saldo no alcanza, no se puede anular.
+- Un nombre escrito en Vendedor o Cliente sin elegirlo de la lista no se guarda: se pide elegirlo,
+  para que una venta de un repartidor no quede como directa por error.
+- Las ventas suman en el Resumen: ventas, recibido, ganancia de vendedores, utilidad, ventas por
+  vendedor («Ventas directas»), qué se vende y barras por día.
+
 ## Resumen del negocio
 
 Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola cada minuto.
@@ -160,8 +180,8 @@ Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola 
   Compras, nómina y gastos salen de Finanzas.
 - **Ventas por vendedor**, **qué se vende** (Arepas vs Masa, devoluciones y producto más vendido),
   **para atender** (cada alerta lleva a donde se resuelve) y **próximos pedidos** con festivos.
-- Ventas = vendido (entregado − devuelto) por fecha de despacho. Las cuentas cerradas usan el
-  porcentaje que se les aplicó.
+- Ventas = vendido (entregado − devuelto) por fecha de despacho, más las ventas genéricas activas
+  por su fecha. Las cuentas cerradas y las ventas usan el porcentaje que se les aplicó.
 
 ## Finanzas
 
@@ -191,8 +211,8 @@ catalogo/    Producto
 personas/    Empleado y Cliente (y el comando seed_demo)
 finanzas/    Proveedor, Compra, PagoNomina y Gasto; regla de anticipos y totales para el Resumen
 tablero/     consultas de los KPIs del Resumen del negocio
-operacion/   Despacho, Pedido, CuentaDia, Crédito, Recepción y comisiones; reglas (servicios.py,
-             entregas.py) y cálculos de dinero
+operacion/   Despacho, Pedido, CuentaDia, Crédito, Recepción, Venta y comisiones; reglas (servicios.py,
+             entregas.py, ventas.py) y cálculos de dinero
 templates/   base.html (sidebar / rail / barra móvil), páginas de cuenta y 403
 static/      tokens.css (del paquete de diseño), app.css, logos y librerías JS
 docs/diseno/ paquete de diseño aprobado
