@@ -26,7 +26,7 @@
     <div class="kpi">
       <span class="kpi__etiqueta">RECIBIDO {{ periodo_texto|upper }}</span>
       <span class="kpi__valor">{{ k.recibido|cop }}</span>
-      <span class="kpi__detalle">{{ k.cuentas_cerradas }} cuenta{{ k.cuentas_cerradas|pluralize }} cerrada{{ k.cuentas_cerradas|pluralize }}{% if k.medio_recibido %} · {{ k.medio_recibido }}{% endif %}</span>
+      <span class="kpi__detalle">{{ k.cuentas_cerradas }} cuenta{{ k.cuentas_cerradas|pluralize }} cerrada{{ k.cuentas_cerradas|pluralize }}{% if k.ventas_genericas %} · {{ k.ventas_genericas }} venta{{ k.ventas_genericas|pluralize }}{% endif %}{% if k.medio_recibido %} · {{ k.medio_recibido }}{% endif %}</span>
     </div>
     <a class="kpi kpi--enlace" href="{% url 'entregas' %}">
       <span class="kpi__etiqueta">POR RECIBIR DE VENDEDORES</span>
@@ -41,7 +41,7 @@
     <div class="kpi resumen__kpi-ganancia">
       <span class="kpi__etiqueta">GANANCIA VENDEDORES {{ periodo_texto|upper }}</span>
       <span class="kpi__valor">{{ k.ganancia|cop }}</span>
-      <span class="kpi__detalle">De cuentas cerradas · {{ k.ganancia_pagada|cop }} pagada · {{ k.ganancia_por_pagar|cop }} por pagar</span>
+      <span class="kpi__detalle">De cuentas cerradas y ventas · {{ k.ganancia_pagada|cop }} pagada · {{ k.ganancia_por_pagar|cop }} por pagar</span>
     </div>
   </div>
   {% endwith %}
@@ -90,7 +90,7 @@
       </dl>
       <div class="utilidad"><span>Utilidad estimada</span><b>{{ n.utilidad|cop }}</b></div>
       {% endwith %}
-      <p class="campo__ayuda">Del {{ rango.0|date:"j" }} al {{ rango.1|date:"j b" }} · ventas = vendido menos devoluciones.</p>
+      <p class="campo__ayuda">Del {{ rango.0|date:"j" }} al {{ rango.1|date:"j b" }} · ventas = vendido menos devoluciones, más ventas genéricas.</p>
     </section>
 
     <section class="tarjeta resumen__vendedores" aria-labelledby="titulo-vendedores">
@@ -98,12 +98,17 @@
       {% for fila in vendedores %}
         <div class="vendedor-barra">
           <div class="vendedor-barra__cabeza">
-            <span class="avatar avatar--vino" aria-hidden="true">{{ fila.empleado.iniciales }}</span>
-            <b>{{ fila.empleado.nombre_pila }}</b>
+            {% if fila.empleado %}
+              <span class="avatar avatar--vino" aria-hidden="true">{{ fila.empleado.iniciales }}</span>
+              <b>{{ fila.empleado.nombre_pila }}</b>
+            {% else %}
+              <span class="avatar avatar--vino" aria-hidden="true">{% icono "ventas" %}</span>
+              <b>Ventas directas</b>
+            {% endif %}
             <b class="vendedor-barra__valor">{{ fila.vendido|cop }}</b>
           </div>
           <div class="vendedor-barra__pista"><span style="width: {{ fila.ancho|stringformat:'s' }}%"></span></div>
-          <span class="tenue texto-chico">{% if fila.por_recibir %}{{ fila.por_recibir|cop }} por recibir{% if fila.dias_por_recibir > 1 %} · {{ fila.dias_por_recibir }} días{% endif %}{% else %}Al día{% endif %}</span>
+          <span class="tenue texto-chico">{% if fila.por_recibir %}{{ fila.por_recibir|cop }} por recibir{% if fila.dias_por_recibir > 1 %} · {{ fila.dias_por_recibir }} días{% endif %}{% elif fila.empleado %}Al día{% else %}De contado, sin vendedor{% endif %}</span>
         </div>
       {% empty %}
         <p class="paso__vacio">Todavía no hay ventas en este periodo.</p>

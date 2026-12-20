@@ -8,14 +8,14 @@ import math
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from django.db.models import Prefetch, Q, Sum
+from django.db.models import Prefetch, Sum
 from django.utils.formats import date_format, time_format
 
 from catalogo.models import Producto
 from core.festivos import festivos_entre
 from finanzas.totales import totales_entre
 from operacion import calculos, entregas
-from operacion.models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Pedido, Recepcion
+from operacion.models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Pedido, Recepcion, Venta, VentaItem
 
 PERIODOS = {"hoy": "hoy", "semana": "esta semana", "mes": "este mes"}
 
@@ -34,12 +34,17 @@ def utilidad_estimada(ventas, ganancia_vendedores, compras, nomina, gastos):
     return ventas - ganancia_vendedores - compras - nomina - gastos
 
 
-# ───────── Ventas por despacho ─────────
+# ───────── Ventas del rango: despachos y ventas genéricas ─────────
 
 
 @dataclass
-class VentaDespacho:
-    despacho: Despacho
+class VentaPeriodo:
+    """Lo vendido por un despacho (entregado − devuelto) o por una venta genérica (su total)."""
+
+    fecha: object
+    vendedor: object = None  # Empleado; None en una venta directa
+    despacho: object = None
+    venta: object = None
     entregado: int = 0
     devuelto: int = 0
     comision: int = 0
@@ -51,9 +56,13 @@ class VentaDespacho:
     def vendido(self):
         return calculos.vendido(self.entregado, self.devuelto)
 
+    def sumar(self, producto, vendido):
+        self.por_tipo[producto.tipo] = self.por_tipo.get(producto.tipo, 0) + vendido
+        self.por_producto[producto] = self.por_producto.get(producto, 0) + vendido
+
 
 def ventas_entre(desde, hasta):
-    """Lo vendido por cada despacho que salió entre dos fechas (vendido = entregado − devuelto)."""
+    """Lo vendido entre dos fechas: cada despacho que salió y cada venta genérica activa."""
     items = Prefetch("items", queryset=DespachoItem.objects.select_related("producto"))
     despachos = (
         Despacho.objects.filter(fecha__range=(desde, hasta), estado=Despacho.Estado.EN_REPARTO)
@@ -62,14 +71,12 @@ def ventas_entre(desde, hasta):
     )
     ventas = []
     for despacho in despachos:
-        venta = VentaDespacho(despacho)
+        venta = VentaPeriodo(despacho.fecha, despacho.empleado, despacho=despacho)
         for item in despacho.items.all():
             devuelto = calculos.valor_linea(item.devuelto, item.precio_unitario)
             venta.entregado += item.total
             venta.devuelto += devuelto
-            vendido = item.total - devuelto
-            venta.por_tipo[item.producto.tipo] = venta.por_tipo.get(item.producto.tipo, 0) + vendido
-            venta.por_producto[item.producto] = venta.por_producto.get(item.producto, 0) + vendido
+            venta.sumar(item.producto, item.total - devuelto)
         cuenta = getattr(despacho, "cuenta", None)
         if cuenta is not None and cuenta.recibida:
             # Lo cerrado vale con su foto: el porcentaje que se aplicó ese día.
@@ -77,6 +84,19 @@ def ventas_entre(desde, hasta):
         else:
             venta.porcentaje = despacho.empleado.porcentaje_ganancia
             venta.comision = calculos.comision(venta.vendido, venta.porcentaje)
+        ventas.append(venta)
+    genericas = (
+        Venta.objects.filter(fecha__range=(desde, hasta), activo=True)
+        .select_related("vendedor")
+        .prefetch_related(Prefetch("items", queryset=VentaItem.objects.select_related("producto")))
+    )
+    for generica in genericas:
+        venta = VentaPeriodo(
+            generica.fecha, generica.vendedor, venta=generica, entregado=generica.total,
+            comision=generica.comision, porcentaje=generica.porcentaje_aplicado,
+        )
+        for item in generica.items.all():
+            venta.sumar(item.producto, item.total)
         ventas.append(venta)
     return ventas
 
@@ -89,8 +109,10 @@ def kpis_periodo(desde, hasta, hoy):
     despachado = DespachoItem.objects.filter(despacho__in=despachados).aggregate(s=Sum("total"))["s"] or 0
 
     recepciones = Recepcion.objects.filter(creado_en__date__range=(desde, hasta))
-    recibido = recepciones.aggregate(s=Sum("monto_recibido"))["s"] or 0
-    medios = set(recepciones.values_list("medio_pago", flat=True))
+    # Las ventas genéricas son de contado: su dinero llega el día de la venta.
+    genericas = Venta.objects.filter(fecha__range=(desde, hasta), activo=True)
+    recibido = (recepciones.aggregate(s=Sum("monto_recibido"))["s"] or 0) + (genericas.aggregate(s=Sum("total"))["s"] or 0)
+    medios = set(recepciones.values_list("medio_pago", flat=True)) | set(genericas.values_list("medio_pago", flat=True))
     cerradas = CuentaDia.objects.filter(recepcion__in=recepciones)
 
     pendientes = list(entregas.pendientes().select_related("despacho"))
@@ -99,29 +121,24 @@ def kpis_periodo(desde, hasta, hoy):
 
     creditos = Credito.objects.filter(pagado=False)
 
-    # Ganancia de vendedores desde su libro: causada al cerrar cuentas en el periodo y pagada en el
-    # periodo (al cerrar con «Pagar hoy» o después, al pagar lo acumulado en Entregas).
-    movimientos = ComisionMovimiento.objects.filter(creado_en__date__range=(desde, hasta))
-    causada = movimientos.filter(tipo=ComisionMovimiento.Tipo.CAUSADA).aggregate(s=Sum("valor"))["s"] or 0
-    pagada = movimientos.filter(tipo=ComisionMovimiento.Tipo.PAGADA).aggregate(s=Sum("valor"))["s"] or 0
-    libro = ComisionMovimiento.objects.aggregate(
-        causada=Sum("valor", filter=Q(tipo=ComisionMovimiento.Tipo.CAUSADA)),
-        pagada=Sum("valor", filter=Q(tipo=ComisionMovimiento.Tipo.PAGADA)),
-    )
+    # Ganancia de vendedores desde su libro (operacion/entregas.py::sumas_libro): causada al cerrar
+    # cuentas y por ventas genéricas del periodo, menos lo reversado al anular; y lo pagado.
+    libro = ComisionMovimiento.objects.aggregate(**entregas.sumas_libro(desde, hasta))
     return {
         "despachado": despachado,
         "vendedores_en_reparto": despachados.values("empleado").distinct().count(),
         "recibido": recibido,
         "cuentas_cerradas": cerradas.count(),
+        "ventas_genericas": genericas.count(),
         "medio_recibido": Recepcion.Medio(medios.pop()).label.lower() if len(medios) == 1 else ("varios medios" if medios else ""),
         "por_recibir": por_recibir,
         "cuentas_por_recibir": len(pendientes),
         "dias_mas_vieja": (hoy - mas_vieja).days if mas_vieja else None,
         "creditos": creditos.aggregate(s=Sum("valor"))["s"] or 0,
         "clientes_con_credito": creditos.values("cliente").distinct().count(),
-        "ganancia": causada,
-        "ganancia_pagada": pagada,
-        "ganancia_por_pagar": (libro["causada"] or 0) - (libro["pagada"] or 0),  # de todos los días
+        "ganancia": libro["de_cuentas"] + libro["de_ventas"] - libro["reversada"],
+        "ganancia_pagada": libro["pagada"],
+        "ganancia_por_pagar": libro["saldo"],  # de todos los días
     }
 
 
@@ -148,7 +165,7 @@ def etiqueta_corta(valor):
 def barras_por_dia(ventas, desde, hasta, hoy):
     por_dia = {}
     for venta in ventas:
-        por_dia[venta.despacho.fecha] = por_dia.get(venta.despacho.fecha, 0) + venta.vendido
+        por_dia[venta.fecha] = por_dia.get(venta.fecha, 0) + venta.vendido
     festivos = festivos_entre(desde, hasta)
     dias = [desde + timedelta(days=n) for n in range((hasta - desde).days + 1)]
     maximo = max(por_dia.values(), default=0)
@@ -177,7 +194,7 @@ def por_vendedor(ventas):
         datos["dias"] += 1
     totales = {}
     for venta in ventas:
-        totales[venta.despacho.empleado] = totales.get(venta.despacho.empleado, 0) + venta.vendido
+        totales[venta.vendedor] = totales.get(venta.vendedor, 0) + venta.vendido  # None: ventas directas
     maximo = max(totales.values(), default=0)
     # También quien debe cuentas aunque no tenga ventas en el rango (p. ej. días del mes pasado).
     filas = [
@@ -190,7 +207,7 @@ def por_vendedor(ventas):
         }
         for empleado in set(totales) | set(pendientes)
     ]
-    return sorted(filas, key=lambda f: (-f["vendido"], -f["por_recibir"], f["empleado"].nombre_completo))
+    return sorted(filas, key=lambda f: (-f["vendido"], -f["por_recibir"], f["empleado"].nombre_completo if f["empleado"] else ""))
 
 
 def que_se_vende(ventas):
@@ -210,8 +227,9 @@ def que_se_vende(ventas):
         }
         for tipo, etiqueta in Producto.Tipo.choices
     ]
-    entregado = sum(v.entregado for v in ventas)
-    devuelto = sum(v.devuelto for v in ventas)
+    # Las devoluciones se miden sobre lo despachado: una venta genérica no se devuelve.
+    entregado = sum(v.entregado for v in ventas if v.despacho)
+    devuelto = sum(v.devuelto for v in ventas if v.despacho)
     return {
         "tipos": sorted(tipos, key=lambda t: t["clave"]),  # AREPAS antes que MASA
         "total": total,
@@ -223,7 +241,7 @@ def que_se_vende(ventas):
 def en_numeros(ventas, desde, hasta):
     ventas_total = sum(v.vendido for v in ventas)
     ganancia = sum(v.comision for v in ventas)
-    porcentajes = {v.porcentaje for v in ventas}
+    porcentajes = {v.porcentaje for v in ventas if v.vendedor is not None}
     finanzas = totales_entre(desde, hasta)
     compras, nomina, gastos = finanzas["compras"], finanzas["nomina"], finanzas["gastos"]
     return {
