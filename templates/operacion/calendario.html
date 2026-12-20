@@ -106,6 +106,9 @@
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=cancelados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "cancelados" %}aria-current="true"{% endif %}>Cancelados ({{ conteos.cancelados }})</a>
       </nav>
       {% if pedidos %}
+        <div class="pedidos__cabeza solo-amplio" aria-hidden="true">
+          <span>#</span><span>PRODUCTO</span><span>ENTREGA</span><span class="pedidos__cabeza__cliente">CLIENTE</span><span>EMPLEADO</span><span>ESTADO</span><span class="pedidos__cabeza__acciones derecha">ACCIONES</span>
+        </div>
         <ul class="pedidos">
           {% for pedido in pedidos %}{% include "operacion/_pedido.html" %}{% endfor %}
         </ul>

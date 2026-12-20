@@ -93,6 +93,8 @@ def calendario_vista(request):
         cancelados=Count("pk", filter=Q(estado=Pedido.Estado.CANCELADO)),
     )
     lista = del_mes.filter(estado=ESTADOS_FILTRO[estado]) if estado in ESTADOS_FILTRO else del_mes
+    # Lo más reciente arriba: la lista se acumula durante el mes.
+    lista = lista.order_by("-fecha_entrega", "-hora_entrega", "-pk")
     # «Despachados»: solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
     despachados = base.filter(estado=Pedido.Estado.ENTREGADO).order_by("-entregado_en")[:50]
 

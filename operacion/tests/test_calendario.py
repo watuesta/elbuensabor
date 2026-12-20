@@ -246,3 +246,34 @@ class CorreccionesCalendarioTests(BaseCalendario):
         self.client.force_login(self.gestion)
         for mes in ("9999-12", "1-1", "0-0", "2026-13"):
             self.assertEqual(self.client.get(reverse("calendario"), {"mes": mes}).status_code, 200)
+
+
+class OrdenPedidosProgramadosTests(BaseCalendario):
+    def test_lo_mas_reciente_arriba_en_cada_estado(self):
+        # Tres pedidos del mismo mes: el día 20 a las 7:00 y a las 9:00, y el día 10.
+        primero = self.hoy.replace(day=1)
+        pedidos = []
+        for dia, hora in ((10, time(8, 0)), (20, time(7, 0)), (20, time(9, 0))):
+            pedido = Pedido(producto=self.masa, cantidad=Decimal("1"), fecha_entrega=primero.replace(day=dia),
+                            hora_entrega=hora, cliente=self.cliente, empleado=self.carlos)
+            pedido.registrar_autor(self.gestion)
+            pedido.save()
+            pedidos.append(pedido)
+        dia10, dia20_temprano, dia20_tarde = pedidos
+        servicios.cancelar_pedido(dia10, self.gestion)
+        self.client.force_login(self.gestion)
+        mes = f"{primero:%Y-%m}"
+        for estado, esperado in (
+            ("todos", [dia20_tarde, dia20_temprano, dia10]),
+            ("activos", [dia20_tarde, dia20_temprano]),
+            ("cancelados", [dia10]),
+        ):
+            with self.subTest(estado=estado):
+                pagina = self.client.get(reverse("calendario"), {"mes": mes, "estado": estado})
+                self.assertEqual(list(pagina.context["pedidos"]), esperado)
+
+    def test_lista_con_encabezado_de_columnas(self):
+        self.pedido()
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("calendario"), {"mes": f"{self.hoy + timedelta(days=4):%Y-%m}"})
+        self.assertContains(pagina, 'class="pedidos__cabeza')

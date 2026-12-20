@@ -656,10 +656,21 @@ img { display: block; }
 .filtro-estado[aria-current="true"] { background: var(--vinotinto); border-color: var(--vinotinto); color: #fff; }
 
 .pedidos { list-style: none; margin: 0; padding: 0; }
-.pedido {
-  display: grid; grid-template-columns: 44px minmax(0, 1.6fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, .9fr) 130px auto;
-  align-items: center; gap: 4px 14px; padding: 14px 12px; border-bottom: 1px solid var(--borde); font-size: 14px;
+/* Columnas de ancho fijo o proporcional, iguales en todas las filas: así quedan alineadas aunque
+   cada pedido tenga acciones distintas (Entregar + editar + cancelar, Ver o «Descartado»). */
+.pedido, .pedidos__cabeza {
+  display: grid; grid-template-columns: 44px minmax(0, 1.6fr) minmax(96px, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 128px 196px;
+  align-items: center; gap: 4px 16px; padding: 14px 12px; border-bottom: 1px solid var(--borde); font-size: 14px;
 }
+.pedidos__cabeza {
+  padding-top: 10px; padding-bottom: 10px; border-radius: 10px 10px 0 0; border-bottom: none;
+  background: var(--crema); font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--vinotinto-700);
+}
+.pedidos__cabeza .derecha { text-align: right; }
+.pedido__entrega { display: flex; flex-direction: column; gap: 2px; }
+.pedido__entrega b { font-weight: 600; }
+.pedido__hora { font-size: 12px; color: var(--texto-suave); }
+.pedido__cliente, .pedido__empleado { overflow-wrap: anywhere; }
 .pedido__id { font-size: 13px; font-weight: 600; color: var(--texto-suave); }
 .pedido__producto { display: flex; flex-direction: column; gap: 2px; }
 .pedido__meta, .pedido__nota { font-size: 12px; color: var(--texto-suave); }
@@ -691,8 +702,8 @@ img { display: block; }
 .combobox__crear-botones { display: flex; justify-content: flex-end; gap: 8px; }
 
 @media (max-width: 1199px) {
-  .pedido { grid-template-columns: 40px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 120px; }
-  .pedido__cliente { display: none; }
+  .pedido, .pedidos__cabeza { grid-template-columns: 40px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 120px; }
+  .pedido__cliente, .pedidos__cabeza__cliente, .pedidos__cabeza__acciones { display: none; }
   .pedido__acciones { grid-column: 2 / -1; justify-content: flex-start; }
 }
 
@@ -846,7 +857,9 @@ img { display: block; }
   .pedido--entregado { border-left-color: var(--vinotinto); }
   .pedido--cancelado { border-left-color: #B9AFA4; }
   .pedido__id { grid-column: 1; grid-row: 1; }
-  .pedido__entrega { grid-column: 2; grid-row: 1; font-size: 12px; font-weight: 600; color: var(--texto-suave); }
+  .pedido__entrega { grid-column: 2; grid-row: 1; flex-direction: row; flex-wrap: wrap; gap: 0 4px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--texto-suave); }
+  .pedido__entrega b { font-weight: 600; }
+  .pedido__hora::before { content: "· "; }
   .pedido__estado { grid-column: 3; grid-row: 1; }
   .pedido__producto { grid-column: 1 / -1; }
   .pedido__cliente, .pedido__empleado { display: none; }

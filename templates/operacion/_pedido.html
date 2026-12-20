@@ -9,7 +9,7 @@
       <span class="pedido__nota">Sumado a las cuentas de {{ pedido.empleado.primer_nombre }} del {{ pedido.entregado_en|date:"j b" }}</span>
     {% endif %}
   </div>
-  <span class="pedido__entrega">{{ pedido.fecha_entrega|date:"D j b"|capfirst }} · {{ pedido.hora_entrega|time:"g:i a" }}</span>
+  <span class="pedido__entrega"><b>{{ pedido.fecha_entrega|date:"D j b"|capfirst }}</b><span class="pedido__hora">{{ pedido.hora_entrega|time:"g:i a" }}</span></span>
   <span class="pedido__cliente">{{ pedido.cliente.nombre_completo }}</span>
   <span class="pedido__empleado">{{ pedido.empleado.nombre_completo }}</span>
   <span class="pedido__ruta solo-movil">{{ pedido.cliente.nombre_completo }} → {{ pedido.empleado.nombre_completo }}</span>
