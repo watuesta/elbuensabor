@@ -33,7 +33,7 @@ Requisitos: Docker con Docker Compose.
 cp .env.example .env          # y llena DJANGO_SECRET_KEY y POSTGRES_PASSWORD
 docker compose up -d          # app en http://localhost:8000
 docker compose exec web python manage.py migrate
-docker compose exec web python manage.py createsuperuser   # queda con rol Super admin
+docker compose exec web python manage.py createsuperuser   # pide número de documento; queda con rol Super admin
 ```
 
 `docker-compose.yml` es solo para desarrollo y siempre corre con `DEBUG=True`. Una clave secreta se genera con:
@@ -51,8 +51,8 @@ docker compose exec web python manage.py seed_demo --clave 'una-clave-local'
 ```
 
 Carga los productos, empleados, clientes, usuarios, despachos, pedidos y cuentas por recibir del
-mockup (con nombres inventados), incluida la cuenta del caso B de Entregas. Entra con
-`will@ejemplo.test` (Super admin) o `usuariox@ejemplo.test` (Gestión) y la clave que pusiste. Sin
+mockup (con nombres inventados), incluida la cuenta del caso B de Entregas. Entra con el
+documento `10000001` (Will, Super admin) o `10000002` (usuario x, Gestión) y la clave que pusiste. Sin
 `--clave`, los usuarios quedan sin contraseña. Es solo para desarrollo.
 
 ### Tests
@@ -63,7 +63,11 @@ docker compose exec web python manage.py test
 
 ## Usuarios y roles
 
-Cada usuario entra con su **correo** y tiene un solo rol: Super admin, Admin, Gestión o Info.
+Cada usuario entra con su **número de documento** (solo números; se aceptan puntos o espacios al
+escribirlo) y su contraseña, y tiene un solo rol: Super admin, Admin, Gestión o Info. El correo es
+un dato de contacto opcional y no sirve para entrar. Los usuarios creados antes de este cambio
+quedan con un documento provisional (su id con 5 dígitos, p. ej. `00001`): el Super admin lo
+cambia por el real en **Usuarios**.
 La matriz de permisos está en un solo lugar, `core/permisos.py` (copiada de
 `docs/diseno/docs/03-roles-y-permisos.md`). De ahí salen el menú de cada rol y el bloqueo en el
 servidor: entrar por URL a una vista ajena devuelve 403 "Sin permiso".
@@ -115,7 +119,8 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
   Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.
 - **Despachados:** solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
 - **Rol Info:** ve el calendario y agrega pedidos, sin valores en dinero y sin entregar, editar ni
-  cancelar.
+  cancelar. También ve **En reparto** (con los valores en pesos) pero no el botón «Ver detalle»,
+  porque ahí aparece el porcentaje y lo que se le paga a cada repartidor.
 - Pendiente: avisar al programar en un festivo (`TODO(decidir)`).
 
 ## Entregas
@@ -178,7 +183,7 @@ Eliminar es borrado lógico y cada registro guarda su historial.
 ```
 config/      settings y urls
 core/        permisos por rol, Auditable, vista base de catálogos, búsqueda sin tildes, festivos, formato COP
-usuarios/    modelo Usuario (correo + rol), ingreso, enlace para crear contraseña y vista Usuarios
+usuarios/    modelo Usuario (documento + rol; correo opcional), ingreso, enlace para crear contraseña y vista Usuarios
 catalogo/    Producto
 personas/    Empleado y Cliente (y el comando seed_demo)
 finanzas/    Proveedor, Compra, PagoNomina y Gasto; regla de anticipos y totales para el Resumen
