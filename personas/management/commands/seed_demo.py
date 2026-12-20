@@ -7,6 +7,7 @@ Se puede correr varias veces: no duplica nada.
     python manage.py seed_demo --clave 'xxxx'   # misma contraseña para los usuarios de ejemplo
 """
 
+from datetime import time, timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -17,7 +18,7 @@ from django.utils import timezone
 
 from catalogo.models import Producto
 from operacion import servicios
-from operacion.models import Despacho
+from operacion.models import Despacho, Pedido
 from personas.models import Cliente, Empleado
 from usuarios.models import Usuario
 
@@ -58,13 +59,13 @@ class Command(BaseCommand):
             {"celular": "300 000 0002", "porcentaje_ganancia": Decimal("20")},
             gestion,
         )
-        self.crear(
+        cliente_1 = self.crear(
             Cliente,
             {"primer_nombre": "Marta", "primer_apellido": "Díaz"},
             {"telefono": "310 000 0001", "nombre_negocio": "Tienda La Esquina", "direccion_negocio": "Calle 10 # 5-20, Centro"},
             will,
         )
-        self.crear(Cliente, {"primer_nombre": "Pedro", "primer_apellido": "Ruiz"}, {}, gestion)
+        cliente_2 = self.crear(Cliente, {"primer_nombre": "Pedro", "primer_apellido": "Ruiz"}, {}, gestion)
 
         # Despachos de hoy (mockup 02 y 03): Carlos por despachar, Juan Carlos en reparto.
         hoy = timezone.localdate()
@@ -74,6 +75,23 @@ class Command(BaseCommand):
             servicios.agregar_item(juan_carlos, hoy, paquete, Decimal("30"), gestion)
             item = servicios.agregar_item(juan_carlos, hoy, masa, Decimal("8"), gestion)
             servicios.despachar(item.despacho, will)
+
+        # Calendario (mockup 04): #1 entregado a Carlos hoy, #2 activo, #3 cancelado.
+        if not Pedido.objects.exists():
+            def pedido(producto, cantidad, dias, hora, cliente, empleado):
+                nuevo = Pedido(
+                    producto=producto, cantidad=Decimal(cantidad), fecha_entrega=hoy + timedelta(days=dias),
+                    hora_entrega=hora, cliente=cliente, empleado=empleado,
+                )
+                nuevo.registrar_autor(will)
+                nuevo.save()
+                return nuevo
+
+            uno = pedido(masa, "5", 4, time(8, 0), cliente_1, carlos)
+            pedido(paquete, "20", 5, time(7, 30), cliente_2, juan_carlos)
+            tres = pedido(masa, "3", 3, time(10, 0), cliente_1, carlos)
+            servicios.entregar_al_empleado(uno, gestion)
+            servicios.cancelar_pedido(tres, will)
 
         self.stdout.write(self.style.SUCCESS("Datos de ejemplo cargados."))
 
