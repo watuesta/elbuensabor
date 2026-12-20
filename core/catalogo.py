@@ -31,6 +31,7 @@ class CatalogoView(View):
     url_eliminar = None
     url_busqueda = None
     singular = None  # "producto" -> "Nuevo producto", "Editar producto"
+    texto_nuevo = None  # por defecto "Nuevo <singular>"; p. ej. "Nueva compra"
     etiqueta_buscar = None
     campo_activo = "activo"
 
@@ -109,6 +110,8 @@ class CatalogoView(View):
             "url_eliminar": self.url_eliminar,
             "url_busqueda": reverse(self.url_busqueda) if self.url_busqueda else "",
             "singular": self.singular,
+            "texto_nuevo": self.texto_nuevo or f"Nuevo {self.singular}",
+            "consulta_lista": "",  # parámetros que conservan los enlaces de vuelta a la lista (p. ej. ?mes=)
             "etiqueta_buscar": self.etiqueta_buscar or f"Buscar {self.singular}…",
             # En tablet y móvil el formulario es una hoja: se abre sola al editar o si hay errores.
             "abrir_form": bool(objeto or (form is not None and form.is_bound) or "nuevo" in self.request.GET),
@@ -121,8 +124,11 @@ class CatalogoView(View):
         return render(self.request, self.plantilla, contexto)
 
 
-def vista_eliminar(modelo, vista, url_lista):
-    """Borrado lógico: el registro sale de listas y buscadores, pero el histórico queda intacto."""
+def vista_eliminar(modelo, vista, url_lista, por_mes=False):
+    """Borrado lógico: el registro sale de listas y buscadores, pero el histórico queda intacto.
+
+    Con `por_mes`, vuelve a la lista del mes del registro (Compras, Gastos).
+    """
 
     @require_POST
     @requiere_permiso(vista, "eliminar")
@@ -133,6 +139,8 @@ def vista_eliminar(modelo, vista, url_lista):
         objeto.save(update_fields=["activo", "actualizado_por", "actualizado_en"])
         nombre = modelo._meta.verbose_name.capitalize()
         messages.success(request, f"{nombre} eliminado: {objeto}.")
+        if por_mes:
+            return redirect(f"{reverse(url_lista)}?mes={objeto.fecha:%Y-%m}")
         return redirect(url_lista)
 
     return eliminar

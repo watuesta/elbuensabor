@@ -8,10 +8,10 @@ lateral a la derecha. En tablet y móvil el formulario es una hoja que abre "Nue
 {% block acciones %}
   {% if puede_crear %}
     {% if objeto %}
-      <a class="boton boton--accion boton--nuevo" href="{{ url_lista }}?nuevo=1">{% icono "mas" %}Nuevo {{ singular }}</a>
+      <a class="boton boton--accion boton--nuevo" href="{{ url_lista }}?nuevo=1">{% icono "mas" %}{{ texto_nuevo }}</a>
     {% else %}
       <button type="button" class="boton boton--accion boton--nuevo"
-              @click="$dispatch('abrir-formulario')">{% icono "mas" %}Nuevo {{ singular }}</button>
+              @click="$dispatch('abrir-formulario')">{% icono "mas" %}{{ texto_nuevo }}</button>
     {% endif %}
   {% endif %}
 {% endblock %}
@@ -30,7 +30,7 @@ lateral a la derecha. En tablet y móvil el formulario es una hoja que abre "Nue
         </div>
         {% block filtros %}{% endblock %}
       </form>
-      {% if q %}<p class="lista__resultado">Resultados para «{{ q }}» · <a href="{{ url_lista }}">Ver todos</a></p>{% endif %}
+      {% if q %}<p class="lista__resultado">Resultados para «{{ q }}» · <a href="{{ url_lista }}{{ consulta_lista }}">Ver todos</a></p>{% endif %}
       {% block lista %}{% endblock %}
     </section>
   </div>
@@ -42,7 +42,7 @@ lateral a la derecha. En tablet y móvil el formulario es una hoja que abre "Nue
       <section id="formulario" class="formulario" :class="{ 'formulario--abierto': formAbierto }"
                role="region" aria-labelledby="titulo-formulario">
         <header class="formulario__cabeza">
-          <h2 id="titulo-formulario" class="formulario__titulo">{% if objeto %}Editar {{ singular }}{% else %}Nuevo {{ singular }}{% endif %}</h2>
+          <h2 id="titulo-formulario" class="formulario__titulo">{% if objeto %}Editar {{ singular }}{% else %}{{ texto_nuevo }}{% endif %}</h2>
           <span class="formulario__nota">* obligatorio</span>
           <button type="button" class="formulario__cerrar" aria-label="Cerrar" @click="formAbierto = false">{% icono "cerrar" %}</button>
         </header>
@@ -56,7 +56,7 @@ lateral a la derecha. En tablet y móvil el formulario es una hoja que abre "Nue
           {% endblock %}
           <div class="formulario__botones">
             {% if objeto %}
-              <a class="boton boton--borde" href="{{ url_lista }}">Cancelar</a>
+              <a class="boton boton--borde" href="{{ url_lista }}{{ consulta_lista }}">Cancelar</a>
             {% else %}
               <button type="reset" class="boton boton--borde" @click="formAbierto = false">Cancelar</button>
             {% endif %}
@@ -70,7 +70,7 @@ lateral a la derecha. En tablet y móvil el formulario es una hoja que abre "Nue
   {% endif %}
 
   {% if puede_crear and not objeto %}
-    <button type="button" class="boton boton--accion fab" @click="$dispatch('abrir-formulario')">{% icono "mas" %}Nuevo {{ singular }}</button>
+    <button type="button" class="boton boton--accion fab" @click="$dispatch('abrir-formulario')">{% icono "mas" %}{{ texto_nuevo }}</button>
   {% endif %}
 </div>
 {% endblock %}

@@ -16,6 +16,7 @@ document.addEventListener("alpine:init", () => {
     modo: config.modo || "valor",
     enviar: Boolean(config.enviar),
     crearUrl: config.crearUrl || "",
+    crearTipo: config.crearTipo || "cliente", // "cliente" o "proveedor"
     creando: false,
     nuevo: { primer_nombre: "", primer_apellido: "", telefono: "", nombre_negocio: "" },
     errorCrear: "",
@@ -47,6 +48,7 @@ document.addEventListener("alpine:init", () => {
     },
 
     async buscar() {
+      if (!this.url) return; // buscador de texto libre: Enter filtra la lista
       const pedido = ++this._pedido;
       this.cargando = true;
       try {
@@ -102,10 +104,12 @@ document.addEventListener("alpine:init", () => {
       if (this.modo === "filtro" || this.enviar) this.$nextTick(() => this.$root.closest("form")?.requestSubmit());
     },
 
-    // Crear cliente al vuelo: nombre y apellido salen de lo escrito; el teléfono es opcional.
+    // Crear al vuelo. Cliente: nombre y apellido salen de lo escrito. Proveedor: el nombre completo.
     abrirCrear() {
       const [primero, ...resto] = this.texto.trim().split(/\s+/);
-      this.nuevo = { primer_nombre: primero || "", primer_apellido: resto.join(" "), telefono: "", nombre_negocio: "" };
+      this.nuevo = this.crearTipo === "proveedor"
+        ? { nombre: this.texto.trim(), telefono: "" }
+        : { primer_nombre: primero || "", primer_apellido: resto.join(" "), telefono: "", nombre_negocio: "" };
       this.errorCrear = "";
       this.creando = true;
       this.$nextTick(() => this.$root.querySelector(".combobox__crear input")?.focus());
@@ -122,7 +126,9 @@ document.addEventListener("alpine:init", () => {
       const datos = await respuesta.json().catch(() => ({}));
       if (!respuesta.ok) {
         const errores = Object.values(datos.errores || {}).flat();
-        this.errorCrear = errores.length ? "Revisa nombre y apellido: son obligatorios." : "No se pudo crear el cliente. Intenta de nuevo.";
+        const quien = this.crearTipo === "proveedor" ? "el proveedor" : "el cliente";
+        const revisa = this.crearTipo === "proveedor" ? errores[0] : "Revisa nombre y apellido: son obligatorios.";
+        this.errorCrear = errores.length ? revisa : `No se pudo crear ${quien}. Intenta de nuevo.`;
         return;
       }
       this.creando = false;
