@@ -1,7 +1,7 @@
 """KPIs del Resumen del negocio (tabla de KPIs en docs/diseno/docs/02-reglas-de-negocio.md).
 
 Todo se calcula aquí, en pesos enteros, a partir de despachos, cuentas, créditos y pedidos.
-Compras, nómina y gastos llegan con Finanzas (Fase 7); mientras tanto cuentan $0.
+Compras, nómina y gastos salen de Finanzas (finanzas/totales.py).
 """
 
 import math
@@ -13,6 +13,7 @@ from django.utils.formats import date_format, time_format
 
 from catalogo.models import Producto
 from core.festivos import festivos_entre
+from finanzas.totales import totales_entre
 from operacion import calculos, entregas
 from operacion.models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Pedido, Recepcion
 
@@ -219,11 +220,12 @@ def que_se_vende(ventas):
     }
 
 
-def en_numeros(ventas):
+def en_numeros(ventas, desde, hasta):
     ventas_total = sum(v.vendido for v in ventas)
     ganancia = sum(v.comision for v in ventas)
     porcentajes = {v.porcentaje for v in ventas}
-    compras = nomina = gastos = 0  # TODO(Fase 7): Compras, Nómina y Gastos desde Finanzas.
+    finanzas = totales_entre(desde, hasta)
+    compras, nomina, gastos = finanzas["compras"], finanzas["nomina"], finanzas["gastos"]
     return {
         "ventas": ventas_total,
         "ganancia": ganancia,
@@ -311,7 +313,7 @@ def resumen(periodo, hoy, urls):
         "rango": rango,
         "kpis": kpis_periodo(desde, hasta, hoy),
         "grafica": barras_por_dia(ventas, rango[0], rango[1], hoy),
-        "numeros": en_numeros(ventas),
+        "numeros": en_numeros(ventas, *rango),
         "vendedores": por_vendedor(ventas),
         "que_se_vende": que_se_vende(ventas),
         "alertas": para_atender(hoy, urls),

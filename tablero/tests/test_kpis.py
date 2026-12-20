@@ -92,7 +92,7 @@ class KpisTests(TestCase):
         self.armar_mockup()
         ventas = kpis.ventas_entre(self.hoy - timedelta(days=2), self.hoy)
         self.assertEqual(sum(v.vendido for v in ventas), 80800 + 127000 + 74400)
-        numeros = kpis.en_numeros(ventas)
+        numeros = kpis.en_numeros(ventas, self.hoy - timedelta(days=2), self.hoy)
         # Comisión: 16.160 (foto de la cuenta cerrada) + 25.400 + 14.880 con el % actual.
         self.assertEqual(numeros["ganancia"], 16160 + 25400 + 14880)
         self.assertEqual(numeros["utilidad"], numeros["ventas"] - numeros["ganancia"])

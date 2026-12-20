@@ -84,13 +84,13 @@
       <dl class="numeros">
         <div><dt>Ventas {% if periodo == "semana" %}de la semana{% else %}del mes{% endif %}</dt><dd>{{ n.ventas|cop }}</dd></div>
         <div><dt>Ganancia vendedores{% if n.porcentaje is not None %} ({{ n.porcentaje|porcentaje }}){% endif %}</dt><dd>− {{ n.ganancia|cop }}</dd></div>
-        <div><dt>Compras de insumos</dt><dd>− {{ n.compras|cop }}</dd></div>
-        <div><dt>Nómina pagada</dt><dd>− {{ n.nomina|cop }}</dd></div>
-        <div><dt>Gastos</dt><dd>− {{ n.gastos|cop }}</dd></div>
+        <div><dt><a href="{% url 'compras' %}">Compras de insumos</a></dt><dd>− {{ n.compras|cop }}</dd></div>
+        <div><dt><a href="{% url 'nomina' %}">Nómina pagada</a></dt><dd>− {{ n.nomina|cop }}</dd></div>
+        <div><dt><a href="{% url 'gastos' %}">Gastos</a></dt><dd>− {{ n.gastos|cop }}</dd></div>
       </dl>
       <div class="utilidad"><span>Utilidad estimada</span><b>{{ n.utilidad|cop }}</b></div>
       {% endwith %}
-      <p class="campo__ayuda">Del {{ rango.0|date:"j" }} al {{ rango.1|date:"j b" }} · ventas = vendido menos devoluciones. Compras, nómina y gastos se sumarán cuando exista Finanzas.</p>
+      <p class="campo__ayuda">Del {{ rango.0|date:"j" }} al {{ rango.1|date:"j b" }} · ventas = vendido menos devoluciones.</p>
     </section>
 
     <section class="tarjeta resumen__vendedores" aria-labelledby="titulo-vendedores">
