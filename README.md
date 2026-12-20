@@ -15,7 +15,7 @@ El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/
 | 4 · Calendario | Calendario de pedidos con festivos | Lista |
 | 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Lista |
 | 6 · Resumen | KPIs del negocio | Lista |
-| 7 · Finanzas | Compras, Nómina y Gastos | Pendiente |
+| 7 · Finanzas | Compras, Nómina, Gastos y Proveedores | Lista |
 | 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | Pendiente |
 
 Las secciones que aún no existen muestran una página de "todavía no está lista".
@@ -149,11 +149,29 @@ Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola 
   más vieja), créditos por cobrar y ganancia de vendedores de las cuentas cerradas (pagada y por pagar).
 - **Ventas por día** del mes (o de la semana) con hoy resaltado, festivos y promedio diario.
 - **En números:** utilidad estimada = ventas − ganancia vendedores − compras − nómina − gastos.
-  Compras, nómina y gastos cuentan $0 hasta que exista Finanzas (Fase 7).
+  Compras, nómina y gastos salen de Finanzas.
 - **Ventas por vendedor**, **qué se vende** (Arepas vs Masa, devoluciones y producto más vendido),
   **para atender** (cada alerta lleva a donde se resuelve) y **próximos pedidos** con festivos.
 - Ventas = vendido (entregado − devuelto) por fecha de despacho. Las cuentas cerradas usan el
   porcentaje que se les aplicó.
+
+## Finanzas
+
+Solo Admin y Super admin. Diseño aprobado en `docs/diseno/propuestas/finanzas/`. Las tres vistas
+muestran el mes elegido (‹ mes ›), con KPIs, lista con total, formulario lateral y barras del mes.
+Eliminar es borrado lógico y cada registro guarda su historial.
+
+- **Compras** de insumos: fecha, proveedor (combobox con «Crear proveedor…»), qué se compró,
+  valor, medio de pago (efectivo o transferencia) y nota.
+- **Proveedores:** catálogo propio con teléfono y qué vende.
+- **Nómina:** solo para empleados de **producción** (a los repartidores se les paga en Entregas).
+  Conceptos: salario, horas extra, bonificación, anticipo u otro. **Un anticipo se descuenta solo
+  del siguiente pago** del empleado (`finanzas/servicios.py`); la nómina del mes suma lo que salió
+  de caja, sin contar dos veces el anticipo.
+- **Gastos** por categoría: servicios públicos, arriendo, transporte, mantenimiento, combustible u
+  otro.
+- Los totales del mes alimentan la **utilidad estimada** del Resumen (`finanzas/totales.py`).
+- Por ahora no se guardan fotos de facturas.
 
 ## Estructura
 
@@ -163,6 +181,7 @@ core/        permisos por rol, Auditable, vista base de catálogos, búsqueda si
 usuarios/    modelo Usuario (correo + rol), ingreso, enlace para crear contraseña y vista Usuarios
 catalogo/    Producto
 personas/    Empleado y Cliente (y el comando seed_demo)
+finanzas/    Proveedor, Compra, PagoNomina y Gasto; regla de anticipos y totales para el Resumen
 tablero/     consultas de los KPIs del Resumen del negocio
 operacion/   Despacho, Pedido, CuentaDia, Crédito, Recepción y comisiones; reglas (servicios.py,
              entregas.py) y cálculos de dinero
