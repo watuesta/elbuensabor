@@ -106,6 +106,7 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 - **A pagar** se calcula en el servidor con `operacion/calculos.py::comision`, la única función que
   decide la comisión.
 - **En reparto** muestra lo que cada empleado tiene en la calle, sin el porcentaje de comisión.
+  Se navega por días como Entregas (‹ fecha › Hoy) y conserva el filtro de empleado.
 - **Cuentas entregadas:** cuando la cuenta del día se recibe en Entregas, el despacho muestra
   «Cuentas entregadas» (en En reparto, en Despachos y en el detalle) y ya no ofrece «Editar
   despacho»; el servidor también lo rechaza. Para venderle algo más a ese repartidor se usa **Ventas**.
@@ -155,6 +156,7 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
 Venta genérica de contado, por fuera de un despacho. La registran Super admin, Admin y Gestión
 (Info no). Reglas en `operacion/ventas.py`.
 
+- La lista es del día elegido, con el mismo navegador de días de Entregas (no deja ir a días futuros).
 - **Nueva venta** (popup): productos con cantidad (el precio es el costo actual y queda guardado en
   la venta), fecha, medio de pago (efectivo o transferencia), cliente y nota opcionales.
 - **Vendedor opcional:** si es un repartidor (por ejemplo, una venta extra después de entregar
