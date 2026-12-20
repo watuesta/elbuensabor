@@ -1,0 +1,54 @@
+/* Tokens de diseño — Arepas El Buen Sabor del Tolima
+   Sacados del mockup. Úsalos como variables CSS en base.html. */
+@import url("https://fonts.googleapis.com/css2?family=Lobster&family=Montserrat:wght@400;500;600;700&display=swap");
+
+:root {
+  /* Marca */
+  --vinotinto:        #7A0E1D;  /* primario: sidebar, botones primarios, KPI destacado */
+  --vinotinto-700:    #5A0A15;  /* hover, encabezados de modal */
+  --vinotinto-900:    #3B0710;  /* sombras, fondo del overlay */
+  --dorado:           #D4A229;  /* acento: link activo, botones de acción (Agregar, Programar) */
+  --crema:            #F6E3B4;  /* texto sobre vinotinto, encabezados de tabla, pastillas */
+  --fondo:            #FBF6EA;  /* fondo de página */
+  --superficie:       #FFFFFF;  /* tarjetas */
+  --borde:            #EFE3C8;
+  --borde-fuerte:     #E3D3AE;
+
+  /* Texto */
+  --texto:            #2A1A17;
+  --texto-suave:      #6B5A52;
+  --texto-tenue:      #7E6D62;  /* días de otro mes en el calendario */
+  --error:            #B00020;  /* asterisco obligatorio, errores */
+
+  /* Estados */
+  --festivo-fondo:    #FBEAEA;
+  --festivo-borde:    #E7B8BE;
+  --alerta-fondo:     #FBEAEA;  /* alertas "Para atender" críticas */
+  --exito:            #2E7D4F;  /* punto "En vivo" */
+
+  /* Gráficos (validados para daltonismo) */
+  --serie-1:          #A51D2D;
+  --serie-2:          #C9961F;  /* el dorado necesita etiqueta directa o leyenda */
+  --serie-tenue:      #D9A5AC;  /* barras de días no seleccionados */
+
+  /* Tipografía */
+  --fuente-titulo:    "Lobster", cursive;          /* títulos de vista y de modal */
+  --fuente-texto:     "Montserrat", system-ui, sans-serif;
+
+  /* Forma */
+  --radio-sm:  8px;
+  --radio:     10px;   /* inputs, botones */
+  --radio-lg:  14px;   /* tarjetas */
+  --radio-xl:  18px;   /* modales */
+  --sombra-modal: 0 12px 30px rgba(59, 7, 16, .18);
+  --foco:         0 0 0 3px rgba(122, 14, 29, .12);
+
+  /* Layout */
+  --sidebar:  264px;   /* desktop */
+  --rail:      84px;   /* tablet */
+}
+
+/* Breakpoints del mockup
+   móvil  < 768px    barra superior + menú hamburguesa, listas en tarjetas, modales como bottom sheet
+   tablet 768–1199   rail de iconos, una columna principal
+   desktop ≥ 1200    sidebar completo, formularios laterales, grids de 2–3 columnas */

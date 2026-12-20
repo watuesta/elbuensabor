@@ -1,0 +1,16 @@
+{% extends "registration/base_cuenta.html" %}
+{% block cuerpo %}
+  <h1 class="cuenta__titulo">Ingresar</h1>
+  <p class="cuenta__texto">Entra con tu correo y tu contraseña.</p>
+  <form method="post" class="cuenta__form" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <p class="alerta alerta--error" role="alert">{{ form.non_field_errors|join:" " }}</p>
+    {% endif %}
+    {% include "registration/_campo.html" with campo=form.username %}
+    {% include "registration/_campo.html" with campo=form.password %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="boton boton--primario boton--ancho">Ingresar</button>
+  </form>
+  <a class="cuenta__enlace" href="{% url 'recuperar_contrasena' %}">¿Olvidaste tu contraseña?</a>
+{% endblock %}

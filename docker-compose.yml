@@ -1,0 +1,37 @@
+# Entorno de desarrollo: app con recarga automática + PostgreSQL.
+# Uso: cp .env.example .env (y llena los valores) · docker compose up
+services:
+  db:
+    image: postgres:17-alpine
+    # Solo sus variables: el contenedor de Postgres no necesita la clave secreta de Django.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      # Este compose es solo para desarrollo: runserver sirve los estáticos sin collectstatic.
+      DJANGO_DEBUG: "True"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  # Volumen de Docker: los datos de Postgres nunca quedan dentro del repo.
+  pgdata:

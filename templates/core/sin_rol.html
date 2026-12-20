@@ -1,0 +1,7 @@
+{% extends "registration/base_cuenta.html" %}
+{% block titulo %}Sin rol{% endblock %}
+{% block cuerpo %}
+  <h1 class="cuenta__titulo">Tu usuario no tiene rol</h1>
+  <p class="cuenta__texto">Pídele al Super admin que te asigne uno para poder entrar.</p>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="boton boton--borde boton--ancho" type="submit">Cerrar sesión</button></form>
+{% endblock %}

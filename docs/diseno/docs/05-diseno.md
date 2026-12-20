@@ -1,0 +1,39 @@
+# 05 · Diseño
+
+Variables listas en `design/tokens.css`. Logo y sus usos en `assets/`.
+
+## Identidad
+
+- **Colores:** vinotinto (#7A0E1D) como primario, dorado (#D4A229) como acento, crema (#F6E3B4) y fondo crema claro (#FBF6EA).
+- **Tipografía:** **Lobster** solo para títulos de vista, títulos de modal y el título de la barra móvil. **Montserrat** para todo lo demás (400/500/600/700). Etiquetas de KPI y encabezados de tabla en MAYÚSCULAS pequeñas con tracking.
+- **Logo:** `assets/logo-sello.png` (sello circular) arriba del sidebar desktop. `assets/chef-icono.png` (el chef) como icono: rail de tablet, barra móvil, encabezado de modales y favicon.
+
+## Componentes recurrentes
+
+| Componente | Cómo se ve |
+|---|---|
+| Sidebar | Fondo vinotinto, grupos con título dorado en mayúsculas, links crema con icono de línea; activo = fondo dorado + texto vinotinto. Tarjeta de usuario abajo. |
+| Encabezado de vista | Miga de pan pequeña + título Lobster vinotinto + acciones a la derecha (botón dorado "+ Nuevo …"). |
+| KPI | Tarjeta blanca con etiqueta en mayúsculas y valor grande en negrita. Un KPI destacado por vista en fondo vinotinto y texto crema. |
+| Combobox con autocompletar | Input con lupa y chevron; lista desplegable con avatar/iniciales, coincidencia resaltada en negrita, fila activa en crema, ayuda de teclado (↑↓, Enter). En cliente: última opción "+ Crear cliente «texto»". |
+| Stepper | − [valor] + con fondo crema en los botones; unidad dentro (KG, und). |
+| Tabla | Encabezado crema con texto vinotinto en mayúsculas; filas con separador fino; acciones como botones cuadrados: editar (borde crema) y eliminar (fondo rosado, icono rojo). |
+| Pastillas de estado | ACTIVO (dorado), ENTREGADO (vinotinto con ✓), CANCELADO (gris, texto tachado en el calendario), FESTIVO (rosado), Pendiente / En proceso / Recibido. |
+| Formulario lateral | En desktop, tarjeta a la derecha con encabezado vinotinto ("Nuevo producto", "* obligatorio"). En tablet y móvil se abre como pantalla/hoja. |
+| Modal | Encabezado vinotinto con chef + título Lobster + botón cerrar; cuerpo blanco; pie con Cancelar (borde) y acción principal. Móvil: bottom sheet con scroll interno y botones fijos. |
+| Barra de acción | Franja crema fija abajo con resumen y botón primario (Despachar). |
+| Alertas | Rosadas con icono de triángulo (críticas) o crema con icono de info. |
+| Campos obligatorios | Asterisco rojo pegado a la etiqueta (no en línea aparte). Opcionales: "(opcional)" en gris. |
+
+## Gráficos (Resumen del negocio)
+
+- Barras verticales finas con extremos redondeados; día actual en #A51D2D con valor encima; resto en tono tenue; festivos en #E3D3AE con leyenda.
+- Barra apilada Arepas/Masa con #A51D2D y #C9961F y 2px de separación; etiquetas directas con % y $.
+- Un solo eje; tooltip al pasar el mouse en cada barra.
+
+## Accesibilidad
+
+- Contraste: texto crema sobre vinotinto y vinotinto sobre crema cumplen AA.
+- Estados nunca solo por color: siempre con texto (y ✓ / ★ cuando aplica).
+- Combobox accesible (rol `combobox`, `aria-expanded`, `aria-activedescendant`) y navegable con teclado.
+- Objetivos táctiles ≥ 44 px en móvil.

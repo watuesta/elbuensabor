@@ -1,0 +1,17 @@
+{% load static %}<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Ingresar{% endblock %} · El Buen Sabor</title>
+  <link rel="icon" href="{% static 'img/chef-icono.png' %}">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="cuenta">
+  <main class="cuenta__panel">
+    <img class="cuenta__logo" src="{% static 'img/logo-sello.png' %}" alt="Arepas El Buen Sabor del Tolima" width="168" height="168">
+    <div class="cuenta__tarjeta">{% block cuerpo %}{% endblock %}</div>
+  </main>
+</body>
+</html>

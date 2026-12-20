@@ -1,0 +1,31 @@
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Datos de PostgreSQL y respaldos (nunca al repo)
+pgdata/
+*.sql
+*.dump
+*.sql.gz
+backups/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Django
+staticfiles/
+media/
+*.sqlite3
+
+# Sistema y editores
+.DS_Store
+.idea/
+.vscode/

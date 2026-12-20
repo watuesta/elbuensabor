@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Sin permiso{% endblock %}
+{% block titulo_movil %}Sin permiso{% endblock %}
+{% block encabezado %}
+  <header class="encabezado"><div><h1 class="titulo-vista">Sin permiso</h1></div></header>
+{% endblock %}
+{% block contenido %}
+  <section class="tarjeta vacio">
+    <p class="vacio__titulo">Tu rol no tiene acceso a esta sección.</p>
+    <p class="vacio__texto">{% if user.is_authenticated %}Entraste como {{ user.firma }}. {% endif %}Si necesitas entrar aquí, pídele al Super admin que revise tu rol.</p>
+    <a class="boton boton--primario" href="{% url 'inicio' %}">Volver al inicio</a>
+  </section>
+{% endblock %}

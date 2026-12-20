@@ -1,0 +1,7 @@
+{% extends "registration/base_cuenta.html" %}
+{% block titulo %}Recuperar contraseña{% endblock %}
+{% block cuerpo %}
+  <h1 class="cuenta__titulo">Recuperar contraseña</h1>
+  <p class="cuenta__texto">Pídele al Super admin un enlace nuevo para crear tu contraseña. Lo genera desde Usuarios y te lo puede mandar por WhatsApp. El enlace sirve una sola vez y vence en 3 días.</p>
+  <a class="boton boton--borde boton--ancho" href="{% url 'login' %}">Volver a ingresar</a>
+{% endblock %}

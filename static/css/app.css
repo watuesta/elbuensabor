@@ -1,0 +1,283 @@
+/* Estilos de la app. Las variables vienen de tokens.css (copia de docs/diseno/design/tokens.css).
+   Breakpoints del mockup: móvil < 768 · tablet 768–1199 · desktop ≥ 1200. */
+
+*, *::before, *::after { box-sizing: border-box; }
+[x-cloak] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: var(--fuente-texto);
+  color: var(--texto);
+  background: var(--fondo);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--vinotinto); }
+a:hover { color: var(--vinotinto-700); }
+img { display: block; }
+
+:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; }
+
+.saltar {
+  position: absolute; left: 8px; top: -60px; z-index: 100;
+  padding: 10px 14px; border-radius: var(--radio); background: var(--dorado); color: var(--vinotinto-900);
+  font-weight: 700; text-decoration: none;
+}
+.saltar:focus { top: 8px; }
+
+.icono { width: 20px; height: 20px; flex: none; }
+
+.chef {
+  object-fit: contain; background: var(--crema); border-radius: 50%;
+  padding: 3px; width: 46px; height: 46px;
+}
+
+/* ───────── Estructura ───────── */
+
+.app { min-height: 100vh; display: flex; }
+
+.contenido {
+  flex: 1 1 0; min-width: 0;
+  padding: 32px 40px;
+  display: flex; flex-direction: column; gap: 24px;
+}
+
+/* ───────── Menú lateral (desktop) ───────── */
+
+.lateral {
+  width: var(--sidebar); flex: none;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  background: var(--vinotinto);
+  display: flex; flex-direction: column; gap: 20px;
+  padding: 24px 16px;
+}
+.lateral > * { flex-shrink: 0; }  /* si el menú no cabe, hace scroll en vez de encogerse */
+.lateral__cerrar { display: none; }
+.lateral__marca { display: flex; justify-content: center; }
+.lateral__logo { width: 148px; height: 148px; object-fit: contain; }
+.lateral__chef { display: none; }
+
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav__grupo { display: flex; flex-direction: column; gap: 2px; }
+.nav__titulo {
+  font-size: 11px; font-weight: 700; letter-spacing: .12em;
+  color: var(--dorado); padding: 14px 14px 4px;
+}
+.nav__grupo:first-child .nav__titulo { padding-top: 8px; }
+.nav a {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: var(--radio);
+  color: var(--crema); text-decoration: none; font-size: 14px; font-weight: 500;
+}
+.nav a:hover { background: rgba(246, 227, 180, .10); color: #fff; }
+.nav a[aria-current="page"] { background: var(--dorado); color: var(--vinotinto-900); font-weight: 700; }
+
+.tarjeta-usuario {
+  margin-top: auto;
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px; border-radius: 12px; background: var(--vinotinto-700);
+}
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex: none;
+  background: var(--crema); color: var(--vinotinto);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px;
+}
+.tarjeta-usuario__datos { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.tarjeta-usuario__nombre { color: #fff; font-size: 14px; font-weight: 600; }
+.tarjeta-usuario__rol { color: var(--crema); font-size: 12px; }
+.tarjeta-usuario form { margin: 0; }
+.tarjeta-usuario__salir {
+  width: 36px; height: 36px; border: none; border-radius: var(--radio-sm);
+  background: transparent; color: var(--crema); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.tarjeta-usuario__salir:hover { background: rgba(246, 227, 180, .12); color: #fff; }
+
+.barra-movil, .velo { display: none; }
+
+/* ───────── Encabezado de vista ───────── */
+
+.encabezado {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+}
+.encabezado > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.encabezado__acciones { display: flex; gap: 12px; align-items: center; }
+.encabezado__acciones:empty { display: none; }
+.miga { font-size: 13px; color: var(--texto-suave); font-weight: 500; }
+.titulo-vista {
+  margin: 0; font-family: var(--fuente-titulo); font-weight: 400;
+  font-size: 48px; line-height: 1.1; color: var(--vinotinto);
+}
+
+/* ───────── Componentes básicos ───────── */
+
+.tarjeta {
+  background: var(--superficie); border: 1px solid var(--borde);
+  border-radius: var(--radio-lg); padding: 24px;
+}
+
+.vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 640px; }
+.vacio__titulo { margin: 0; font-size: 18px; font-weight: 700; }
+.vacio__texto { margin: 0 0 8px; color: var(--texto-suave); line-height: 1.5; }
+
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 48px; padding: 0 18px; border-radius: var(--radio);
+  font: 600 14px var(--fuente-texto); text-decoration: none; cursor: pointer;
+  border: 1.5px solid transparent;
+}
+.boton--primario { background: var(--vinotinto); color: var(--crema); }
+.boton--primario:hover { background: var(--vinotinto-700); color: #fff; }
+.boton--accion { background: var(--dorado); color: var(--vinotinto-900); }
+.boton--borde { background: transparent; border-color: var(--vinotinto); color: var(--vinotinto); }
+.boton--borde:hover { background: var(--crema); }
+.boton--ancho { width: 100%; }
+
+.alerta {
+  margin: 0; padding: 12px 16px; border-radius: var(--radio);
+  background: var(--crema); color: var(--texto); font-size: 14px; line-height: 1.4;
+}
+.alerta--error { background: var(--alerta-fondo); border: 1px solid var(--festivo-borde); color: var(--vinotinto-700); }
+.alerta--success { background: #E8F3EC; color: var(--exito); }
+.mensajes { display: flex; flex-direction: column; gap: 8px; }
+
+.campo { display: flex; flex-direction: column; gap: 6px; }
+.campo__etiqueta { font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+.campo input, .campo select, .campo textarea {
+  height: 48px; width: 100%;
+  border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio);
+  background: #fff; padding: 0 14px;
+  font: 500 15px var(--fuente-texto); color: var(--texto);
+}
+.campo input:focus, .campo select:focus, .campo textarea:focus {
+  outline: none; border-color: var(--vinotinto); box-shadow: var(--foco);
+}
+.campo--error input { border-color: var(--error); }
+.campo__error { margin: 0; font-size: 13px; color: var(--error); }
+.campo__ayuda { margin: 0; font-size: 12px; color: var(--texto-suave); }
+
+/* ───────── Tablet: rail de íconos (768–1199) ───────── */
+
+@media (max-width: 1199px) {
+  .lateral {
+    width: var(--rail); align-items: center; gap: 8px; padding: 20px 0;
+  }
+  .lateral__logo, .nav__titulo, .nav__texto, .tarjeta-usuario__datos { display: none; }
+  .lateral__chef { display: block; width: 60px; height: 60px; padding: 4px; margin-bottom: 12px; }
+  .nav { gap: 8px; align-items: center; }
+  .nav__grupo { gap: 8px; align-items: center; }
+  /* Separadores del rail como en el mockup: antes de GESTIÓN y de FINANZAS */
+  .nav__grupo--gestion::before, .nav__grupo--finanzas::before {
+    content: ""; width: 32px; height: 1px; margin: 6px 0; background: rgba(246, 227, 180, .25);
+  }
+  .nav a { width: 52px; height: 52px; padding: 0; justify-content: center; border-radius: 12px; }
+  .nav a .icono { width: 22px; height: 22px; }
+  .tarjeta-usuario { flex-direction: column; padding: 0; background: none; gap: 6px; }
+  .tarjeta-usuario .avatar { width: 44px; height: 44px; font-size: 16px; }
+
+  .contenido { padding: 28px 24px; gap: 20px; }
+  .titulo-vista { font-size: 42px; }
+}
+
+/* ───────── Móvil: barra superior y cajón (< 768) ───────── */
+
+@media (max-width: 767px) {
+  .app { flex-direction: column; }
+
+  .barra-movil {
+    display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 20;
+    padding: 14px 16px; background: var(--vinotinto);
+  }
+  .barra-movil__menu {
+    width: 44px; height: 44px; border: none; border-radius: var(--radio);
+    background: rgba(246, 227, 180, .12); color: var(--crema);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .barra-movil__menu .icono { width: 22px; height: 22px; }
+  .barra-movil__titulo {
+    flex: 1 1 0; min-width: 0;
+    font-family: var(--fuente-titulo); font-size: 30px; color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .velo {
+    display: block; position: fixed; inset: 0; z-index: 30;
+    background: rgba(59, 7, 16, .55);
+  }
+
+  /* En el cajón vuelve el menú completo, como en desktop */
+  .lateral {
+    position: fixed; top: 0; left: 0; z-index: 40;
+    width: min(300px, 86vw); height: 100dvh;
+    align-items: stretch; gap: 16px; padding: 16px;
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform .2s ease, visibility .2s;
+  }
+  .lateral--abierta { transform: none; visibility: visible; }
+  .lateral__cerrar {
+    display: flex; align-self: flex-end; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border: none; border-radius: var(--radio);
+    background: rgba(246, 227, 180, .12); color: var(--crema); cursor: pointer;
+  }
+  .lateral__marca { margin-top: -44px; }
+  .lateral__logo { display: block; width: 112px; height: 112px; }
+  .lateral__chef { display: none; }
+  .nav, .nav__grupo { gap: 2px; align-items: stretch; }
+  .nav__grupo--gestion::before, .nav__grupo--finanzas::before { content: none; }
+  .nav__titulo, .nav__texto { display: inline; }
+  .nav__titulo { display: block; }
+  .nav a { width: auto; height: auto; min-height: 44px; padding: 10px 14px; justify-content: flex-start; }
+  .tarjeta-usuario { flex-direction: row; padding: 12px; background: var(--vinotinto-700); gap: 10px; }
+  .tarjeta-usuario .avatar { width: 36px; height: 36px; font-size: 14px; }
+  .tarjeta-usuario__datos { display: flex; }
+
+  .contenido { padding: 16px; gap: 14px; }
+  /* El título va en la barra superior */
+  .encabezado > div:first-child { display: none; }
+  .tarjeta { padding: 18px; }
+}
+
+/* ───────── Ingreso y cuenta ───────── */
+
+.cuenta {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 32px 16px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(212, 162, 41, .18), transparent 55%),
+    var(--vinotinto);
+}
+.cuenta__panel { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; }
+.cuenta__logo {
+  width: 168px; height: 168px; object-fit: contain;
+  margin-bottom: -40px; position: relative; z-index: 1;
+  filter: drop-shadow(0 6px 10px rgba(59, 7, 16, .25));
+}
+.cuenta__tarjeta {
+  width: 100%;
+  background: var(--superficie); border-radius: var(--radio-xl);
+  border-top: 6px solid var(--dorado);
+  box-shadow: var(--sombra-modal);
+  padding: 56px 32px 32px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.cuenta__titulo {
+  margin: 0; text-align: center;
+  font-family: var(--fuente-titulo); font-weight: 400; font-size: 40px; line-height: 1.1;
+  color: var(--vinotinto);
+}
+.cuenta__texto { margin: 0; text-align: center; color: var(--texto-suave); font-size: 14px; line-height: 1.5; }
+.cuenta__form { display: flex; flex-direction: column; gap: 16px; margin-top: 4px; }
+.cuenta__form .boton { margin-top: 4px; }
+.cuenta__enlace { align-self: center; font-size: 14px; font-weight: 600; }
+.cuenta form { margin: 0; }
+
+@media (max-width: 767px) {
+  .cuenta__tarjeta { padding: 52px 20px 24px; }
+  .cuenta__logo { width: 140px; height: 140px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

@@ -1,0 +1,5 @@
+Django==5.2.20
+psycopg[binary]==3.3.10
+holidays==0.111
+gunicorn==27.0.1
+whitenoise==6.12.0
