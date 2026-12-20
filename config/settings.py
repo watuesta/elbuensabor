@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "catalogo",
     "personas",
     "operacion",
+    "tablero",
 ]
 
 MIDDLEWARE = [

@@ -688,7 +688,6 @@ img { display: block; }
   height: 40px; padding: 0 10px; border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio-sm);
   font: 500 14px var(--fuente-texto); background: #fff; min-width: 0;
 }
-.combobox__crear-campos input[type="tel"] { grid-column: 1 / -1; }
 .combobox__crear-botones { display: flex; justify-content: flex-end; gap: 8px; }
 
 @media (max-width: 1199px) {
@@ -1077,7 +1076,9 @@ img { display: block; }
 .tabla--devoluciones .stepper { margin: 0 auto; width: max-content; }
 .tabla--devoluciones tfoot th, .tabla--devoluciones tfoot td { background: #FDF7E6; border-bottom: none; }
 .devolucion__meta { display: none; font-size: 12px; color: var(--texto-suave); }
-.tabla--compacta th, .tabla--compacta td { padding: 10px 6px; font-size: 13px; }
+.tabla--compacta th, .tabla--compacta td { padding: 10px 3px; font-size: 13px; }
+.tabla--compacta .pastilla { font-size: 10px; padding: 3px 7px; }
+.entregas__estado { padding: 20px 16px; }
 .tabla--compacta thead th { background: none; color: var(--texto-suave); font-size: 11px; padding-top: 0; }
 .tabla--compacta th a { color: var(--texto); text-decoration: none; font-weight: 700; }
 .tabla--compacta th a:hover { text-decoration: underline; }
@@ -1172,8 +1173,110 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .form-credito__pie { flex-direction: column; align-items: stretch; }
   .form-credito__botones .boton { flex: 1 1 0; }
   .cierre__boton { width: 100%; }
-  .entregas__estado { padding: 18px 14px; }
-  .tabla--compacta th, .tabla--compacta td { padding: 10px 4px; font-size: 12px; }
+  .tabla--compacta th, .tabla--compacta td { font-size: 12px; }
+}
+
+/* ───────── Resumen del negocio (mockup 01) ───────── */
+
+.en-vivo { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--vinotinto); }
+.en-vivo__punto { width: 8px; height: 8px; border-radius: 50%; background: var(--exito); }
+.resumen { display: flex; flex-direction: column; gap: 20px; }
+.resumen__kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.resumen__kpis .kpi { display: flex; flex-direction: column; gap: 4px; padding: 18px; }
+.kpi__detalle { font-size: 12px; color: var(--texto-suave); line-height: 1.4; }
+.kpi--destacado .kpi__detalle { color: var(--crema); }
+.kpi--enlace { text-decoration: none; color: inherit; }
+.kpi--enlace:hover { border-color: var(--dorado); }
+.texto-fuerte { color: var(--texto); }
+.contador--vino { background: var(--vinotinto); color: #fff; }
+.enlace { font-size: 14px; font-weight: 600; color: var(--vinotinto); }
+.pastilla--festivo { background: var(--festivo-fondo); color: var(--vinotinto); }
+
+.resumen__grilla {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start;
+  grid-template-areas: "grafica grafica numeros" "vendedores vende atender" "proximos proximos atender";
+}
+.resumen__grilla > .tarjeta { display: flex; flex-direction: column; gap: 14px; }
+.resumen__grafica { grid-area: grafica; }
+.resumen__numeros { grid-area: numeros; }
+.resumen__vendedores { grid-area: vendedores; }
+.resumen__vende { grid-area: vende; }
+.resumen__atender { grid-area: atender; }
+.resumen__proximos { grid-area: proximos; }
+.resumen__cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.grafica { display: flex; flex-direction: column; gap: 6px; padding-top: 22px; }
+.grafica__area { position: relative; height: 200px; margin-left: 36px; }
+.grafica__guia { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--borde-fuerte); }
+.grafica__guia span { position: absolute; left: -36px; top: -8px; font-size: 11px; color: var(--texto-suave); }
+.grafica__barras { position: absolute; inset: 0; list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: 4%; gap: clamp(2px, 1vw, 12px); }
+.grafica__col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.grafica__barra { width: 100%; max-width: 28px; background: var(--serie-tenue); border-radius: 3px 3px 0 0; }
+.grafica__barra--con-valor { min-height: 3px; }
+.grafica__col--hoy .grafica__barra { background: var(--serie-1); }
+.grafica__col--festivo .grafica__barra { background: #E6D3A8; }
+.grafica__valor { margin-bottom: 4px; white-space: nowrap; font-size: 11px; font-weight: 700; }
+.grafica__dias { display: flex; gap: clamp(2px, 1vw, 12px); margin-left: 36px; }
+.grafica__dias span { flex: 1 1 0; text-align: center; font-size: 11px; color: var(--texto-suave); }
+.grafica__dia--hoy { color: var(--vinotinto) !important; font-weight: 700; }
+.grafica__dia--festivo { color: var(--vinotinto-700) !important; font-weight: 700; }
+.leyenda { margin: 0; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--texto-suave); }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda__muestra { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.leyenda__muestra--hoy, .leyenda__muestra--arepas { background: var(--serie-1); }
+.leyenda__muestra--festivo { background: #E6D3A8; }
+.leyenda__muestra--masa { background: var(--serie-2); }
+
+.numeros { margin: 0; display: flex; flex-direction: column; }
+.numeros > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borde); font-size: 14px; }
+.numeros dt { color: var(--vinotinto-700); }
+.numeros dd { margin: 0; font-weight: 700; text-align: right; }
+.numeros--chico > div:last-child { border-bottom: none; }
+.utilidad { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: var(--radio); background: var(--crema); font-weight: 700; color: var(--vinotinto-900); }
+.utilidad b { font-size: 26px; color: var(--vinotinto); }
+
+.vendedor-barra { display: flex; flex-direction: column; gap: 6px; }
+.vendedor-barra__cabeza { display: flex; align-items: center; gap: 10px; }
+.vendedor-barra__cabeza .avatar { width: 30px; height: 30px; font-size: 11px; }
+.vendedor-barra__valor { margin-left: auto; }
+.vendedor-barra__pista { height: 10px; border-radius: 999px; background: var(--fondo); overflow: hidden; }
+.vendedor-barra__pista span { display: block; height: 100%; border-radius: 999px; background: var(--serie-1); }
+
+.apilada { display: flex; height: 28px; border-radius: var(--radio-sm); overflow: hidden; gap: 2px; }
+.apilada__arepas { background: var(--serie-1); }
+.apilada__masa { background: var(--serie-2); }
+.apilada__leyenda { display: flex; justify-content: space-between; gap: 12px; }
+.apilada__leyenda div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.apilada__leyenda div:last-child { align-items: flex-end; }
+.apilada__leyenda b { display: inline-flex; align-items: center; gap: 6px; }
+
+.atender { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--radio); text-decoration: none; color: var(--vinotinto-900); background: #FBF4E4; }
+.atender--critica { background: var(--alerta-fondo); }
+.atender:hover { outline: 1.5px solid var(--dorado); }
+.atender .icono { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--vinotinto); }
+.atender > span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.atender__detalle { font-size: 12px; color: var(--vinotinto-700); }
+.resumen__atender .paso__vacio { display: flex; align-items: center; gap: 6px; }
+.resumen__atender .paso__vacio .icono { width: 18px; height: 18px; color: var(--exito); }
+
+.proximos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.proximos li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--borde); }
+.proximos li > div { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+
+@media (max-width: 1199px) {
+  .resumen__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resumen__kpis .kpi--destacado { grid-column: 1 / -1; }
+  .resumen__grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "grafica grafica" "numeros atender" "vendedores vende" "proximos proximos"; }
+}
+
+@media (max-width: 767px) {
+  .resumen__kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .resumen__kpi-ganancia { display: none !important; }
+  .resumen__grilla { grid-template-columns: minmax(0, 1fr); grid-template-areas: "atender" "grafica" "numeros" "vendedores" "vende" "proximos"; }
+  .grafica__dias span:nth-child(even):not(.grafica__dia--hoy):not(.grafica__dia--festivo) { visibility: hidden; }
+  .encabezado__acciones:has(.pestanas) { width: 100%; }
+  .encabezado__acciones .pestanas { flex: 1 1 auto; }
+  .encabezado__acciones .pestanas__opcion { flex: 1 1 0; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
