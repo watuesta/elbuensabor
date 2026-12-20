@@ -61,13 +61,32 @@ def pendientes():
     return CuentaDia.objects.filter(despacho__estado=Despacho.Estado.EN_REPARTO).exclude(estado=CuentaDia.Estado.RECIBIDA)
 
 
+def sumas_libro(desde=None, hasta=None):
+    """Sumas del libro de comisiones, para aggregate() o annotate(). El único lugar que las define.
+
+    - de_cuentas: causada al cerrar cuentas en el periodo (por el día en que se cerró).
+    - de_ventas: causada por ventas genéricas con fecha en el periodo (como sus ventas).
+    - reversada: quitada en el periodo al anular ventas genéricas.
+    - pagada: pagada en el periodo.  - saldo: lo que se le debe hoy (de todos los días).
+    """
+    tipo = ComisionMovimiento.Tipo
+    sumas = {"saldo": Sum("valor", filter=Q(tipo=tipo.CAUSADA), default=0)
+             - Sum("valor", filter=Q(tipo=tipo.REVERSADA), default=0)
+             - Sum("valor", filter=Q(tipo=tipo.PAGADA), default=0)}
+    if desde is not None:
+        creado = Q(creado_en__date__range=(desde, hasta))
+        sumas.update(
+            de_cuentas=Sum("valor", filter=Q(tipo=tipo.CAUSADA, venta__isnull=True) & creado, default=0),
+            de_ventas=Sum("valor", filter=Q(tipo=tipo.CAUSADA, venta__fecha__range=(desde, hasta)), default=0),
+            reversada=Sum("valor", filter=Q(tipo=tipo.REVERSADA) & creado, default=0),
+            pagada=Sum("valor", filter=Q(tipo=tipo.PAGADA) & creado, default=0),
+        )
+    return sumas
+
+
 def saldo_comision(empleado):
-    """Ganancia acumulada sin pagar del vendedor: Σ causadas − Σ pagadas."""
-    sumas = ComisionMovimiento.objects.filter(empleado=empleado).aggregate(
-        causada=Sum("valor", filter=Q(tipo=ComisionMovimiento.Tipo.CAUSADA)),
-        pagada=Sum("valor", filter=Q(tipo=ComisionMovimiento.Tipo.PAGADA)),
-    )
-    return (sumas["causada"] or 0) - (sumas["pagada"] or 0)
+    """Ganancia acumulada sin pagar del vendedor: Σ causadas − Σ reversadas − Σ pagadas."""
+    return ComisionMovimiento.objects.filter(empleado=empleado).aggregate(**sumas_libro())["saldo"]
 
 
 # ───────── Lectura de lo que escribe el usuario ─────────

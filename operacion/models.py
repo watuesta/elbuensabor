@@ -240,16 +240,84 @@ class Credito(Auditable):
         return f"{self.cliente} · {self.valor}"
 
 
+class Venta(Auditable):
+    """Venta genérica de contado, por fuera de un despacho («venta extra»).
+
+    La registran Super admin, Admin o Gestión. Si la hizo un repartidor, su porcentaje (congelado
+    aquí) se suma a su ganancia acumulada; sin vendedor es una venta directa del negocio.
+    """
+
+    class Medio(models.TextChoices):
+        EFECTIVO = "EFECTIVO", "Efectivo"
+        TRANSFERENCIA = "TRANSFERENCIA", "Transferencia"
+
+    fecha = models.DateField("fecha")
+    vendedor = models.ForeignKey(
+        Empleado, on_delete=models.PROTECT, null=True, blank=True, related_name="ventas", verbose_name="vendedor"
+    )
+    cliente = models.ForeignKey(
+        Cliente, on_delete=models.PROTECT, null=True, blank=True, related_name="ventas", verbose_name="cliente"
+    )
+    medio_pago = models.CharField("medio de pago", max_length=13, choices=Medio.choices)
+    total = models.PositiveIntegerField("total")
+    porcentaje_aplicado = models.DecimalField("porcentaje aplicado", max_digits=5, decimal_places=2, null=True, blank=True)
+    comision = models.PositiveIntegerField("ganancia del vendedor", default=0)
+    nota = models.CharField("nota", max_length=200, blank=True)
+    # Anular = borrado lógico: deja de contar en ventas y en la ganancia, pero queda el registro.
+    activo = models.BooleanField("activa", default=True)
+    anulada_en = models.DateTimeField("anulada en", null=True, blank=True)
+    anulada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    motivo_anulacion = models.CharField("motivo de la anulación", max_length=100, blank=True)
+    history = HistoricalRecords(verbose_name="historial de la venta")
+
+    class Meta:
+        verbose_name = "venta"
+        verbose_name_plural = "ventas"
+        ordering = ["-fecha", "-pk"]
+        indexes = [models.Index(fields=["fecha", "activo"])]
+
+    def __str__(self):
+        return f"Venta #{self.pk} · {self.total}"
+
+
+class VentaItem(models.Model):
+    venta = models.ForeignKey(Venta, on_delete=models.CASCADE, related_name="items")
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="items_venta")
+    cantidad = models.DecimalField(
+        "cantidad", max_digits=9, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    # Precio copiado del producto al vender, como en los despachos.
+    precio_unitario = models.PositiveIntegerField("precio unitario")
+    total = models.PositiveIntegerField("total")
+
+    class Meta:
+        verbose_name = "ítem de la venta"
+        verbose_name_plural = "ítems de la venta"
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"{self.producto} × {self.cantidad}"
+
+
 class ComisionMovimiento(Auditable):
-    """Libro de la ganancia del vendedor. Saldo por pagar = Σ causadas − Σ pagadas."""
+    """Libro de la ganancia del vendedor. Saldo por pagar = Σ causadas − Σ reversadas − Σ pagadas.
+
+    Nunca se borra un movimiento: anular una venta genérica agrega uno REVERSADA, así los periodos
+    ya cerrados conservan sus números.
+    """
 
     class Tipo(models.TextChoices):
         CAUSADA = "CAUSADA", "Causada"
+        REVERSADA = "REVERSADA", "Reversada"  # al anular la venta genérica que la causó
         PAGADA = "PAGADA", "Pagada"
 
     empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="comisiones")
     cuenta = models.ForeignKey(CuentaDia, on_delete=models.PROTECT, null=True, blank=True, related_name="comisiones")
-    tipo = models.CharField("tipo", max_length=7, choices=Tipo.choices)
+    # Ganancia de una venta genérica (no sale de una cuenta del día).
+    venta = models.ForeignKey(Venta, on_delete=models.PROTECT, null=True, blank=True, related_name="comisiones")
+    tipo = models.CharField("tipo", max_length=9, choices=Tipo.choices)
     valor = models.PositiveIntegerField("valor")
 
     class Meta:
