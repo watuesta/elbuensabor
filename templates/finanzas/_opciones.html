@@ -1,0 +1,13 @@
+{% comment %}Radios de un campo como botones (segmentado) o como chips. Parámetros: campo, estilo ("segmentado" o "chips").{% endcomment %}
+<fieldset class="campo campo--sin-borde{% if campo.errors %} campo--error{% endif %}">
+  <legend class="campo__etiqueta">{{ campo.label }}<span class="obligatorio" aria-hidden="true">*</span></legend>
+  <div class="{% if estilo == 'chips' %}chips-opcion{% else %}segmentado{% endif %}">
+    {% for radio in campo %}
+      <label{% if estilo != 'chips' %} class="segmentado__opcion"{% endif %}>
+        <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}"{% if radio.data.selected %} checked{% endif %}{% if modelo %} x-model="{{ modelo }}"{% endif %}>
+        <span>{{ radio.choice_label }}</span>
+      </label>
+    {% endfor %}
+  </div>
+  {% for error in campo.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+</fieldset>

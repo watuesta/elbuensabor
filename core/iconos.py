@@ -40,6 +40,7 @@ TRAZOS = {
     "check": '<path d="M5 12.5l4.5 4.5L19 7"/>',
     "izquierda": '<path d="M15 6l-6 6 6 6"/>',
     "derecha": '<path d="M9 6l6 6-6 6"/>',
+    "proveedores": '<path d="M2 7h11v9H2zM13 10h4l4 4v2h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M5 4h5"/>',
     "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>',
     "candado": '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 }

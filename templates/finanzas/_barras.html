@@ -1,0 +1,12 @@
+{% load formato %}
+<section class="tarjeta resumen-mes" aria-labelledby="titulo-barras">
+  <h2 id="titulo-barras" class="seccion__titulo seccion__titulo--chico">{{ titulo }} · {{ mes|date:"F"|lower }}</h2>
+  {% for fila in filas %}
+    <div class="resumen-mes__fila">
+      <div class="resumen-mes__cabeza"><span>{{ fila.etiqueta }}</span><b>{{ fila.valor|cop }}</b></div>
+      <div class="resumen-mes__pista"><span style="width: {{ fila.ancho|stringformat:'s' }}%"></span></div>
+    </div>
+  {% empty %}
+    <p class="paso__vacio">Sin registros este mes.</p>
+  {% endfor %}
+</section>
