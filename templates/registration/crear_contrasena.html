@@ -1,0 +1,18 @@
+{% extends "registration/base_cuenta.html" %}
+{% block titulo %}Crear contraseña{% endblock %}
+{% block cuerpo %}
+  {% if validlink %}
+    <h1 class="cuenta__titulo">Crea tu contraseña</h1>
+    <p class="cuenta__texto">Usa al menos 8 caracteres que no sean solo números.</p>
+    <form method="post" class="cuenta__form" novalidate>
+      {% csrf_token %}
+      {% include "registration/_campo.html" with campo=form.new_password1 %}
+      {% include "registration/_campo.html" with campo=form.new_password2 %}
+      <button type="submit" class="boton boton--primario boton--ancho">Guardar contraseña</button>
+    </form>
+  {% else %}
+    <h1 class="cuenta__titulo">Este enlace ya no sirve</h1>
+    <p class="cuenta__texto">Ya se usó o venció. Pídele al Super admin un enlace nuevo.</p>
+    <a class="boton boton--borde boton--ancho" href="{% url 'login' %}">Ir a ingresar</a>
+  {% endif %}
+{% endblock %}
