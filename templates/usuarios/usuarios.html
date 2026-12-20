@@ -1,0 +1,98 @@
+{% extends "componentes/catalogo.html" %}
+{% load formato %}
+
+{% block kpis %}
+  <div class="kpi"><span class="kpi__etiqueta">USUARIOS ACTIVOS</span><span class="kpi__valor">{{ total_activos }}</span></div>
+  <div class="kpi kpi--destacado"><span class="kpi__etiqueta">ROLES</span><span class="kpi__valor">{{ roles_en_uso|default:"—" }}</span></div>
+{% endblock %}
+
+{% block antes_lista %}
+  {% if enlace_nuevo %}
+    <section class="enlace-nuevo" x-data="{ copiado: false }" aria-labelledby="titulo-enlace">
+      <h2 id="titulo-enlace" class="enlace-nuevo__titulo">{% icono "enlace" %}Enlace para {{ enlace_nuevo.usuario }}</h2>
+      <p class="enlace-nuevo__texto">Mándaselo para que cree su contraseña. Sirve una sola vez y vence en 3 días. Cópialo ahora: no se vuelve a mostrar.</p>
+      <div class="enlace-nuevo__fila">
+        <input class="enlace-nuevo__url" value="{{ enlace_nuevo.url }}" readonly aria-label="Enlace para crear contraseña" x-ref="url" @focus="$el.select()">
+        <button type="button" class="boton boton--primario"
+                @click="navigator.clipboard.writeText($refs.url.value).then(() => copiado = true, () => $refs.url.select())">
+          {% icono "copiar" %}<span x-text="copiado ? 'Copiado' : 'Copiar'">Copiar</span>
+        </button>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block filtros %}
+  <label class="lista__filtro">
+    <span class="visualmente-oculto">Estado</span>
+    <select name="estado" onchange="this.form.requestSubmit()">
+      <option value="activos"{% if estado == "activos" %} selected{% endif %}>Activos</option>
+      <option value="inactivos"{% if estado == "inactivos" %} selected{% endif %}>Inactivos</option>
+      <option value="todos"{% if estado == "todos" %} selected{% endif %}>Todos</option>
+    </select>
+  </label>
+{% endblock %}
+
+{% block lista %}
+  {% if objetos %}
+  <div class="tabla-contenedor solo-amplio">
+  <table class="tabla">
+    <thead><tr>
+      <th scope="col">Usuario</th><th scope="col">Correo</th><th scope="col">Rol</th><th scope="col">Estado</th>
+      {% if puede_editar %}<th scope="col" class="num">Acciones</th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {% for item in objetos %}
+        <tr{% if item == objeto %} class="fila-activa"{% endif %}>
+          <td><div class="persona"><span class="avatar avatar--vino" aria-hidden="true">{{ item.inicial }}</span><b>{{ item }}</b></div></td>
+          <td class="partir">{{ item.email }}</td>
+          <td><span class="pastilla pastilla--rol">{{ item.get_rol_display }}</span></td>
+          <td>{% if item.is_active %}<span class="pastilla pastilla--activo">Activo</span>{% else %}<span class="pastilla pastilla--inactivo">Inactivo</span>{% endif %}</td>
+          {% if puede_editar %}<td class="num">{% include "usuarios/_acciones.html" %}</td>{% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <ul class="tarjetas solo-movil">
+    {% for item in objetos %}
+      <li class="tarjeta-item">
+        <span class="avatar avatar--vino" aria-hidden="true">{{ item.inicial }}</span>
+        <div class="tarjeta-item__datos">
+          <b class="tarjeta-item__titulo">{{ item }}</b>
+          <span class="tarjeta-item__meta">{{ item.email }}</span>
+          <span class="tarjeta-item__pastillas"><span class="pastilla pastilla--rol">{{ item.get_rol_display }}</span>{% if item.is_active %}<span class="pastilla pastilla--activo">Activo</span>{% else %}<span class="pastilla pastilla--inactivo">Inactivo</span>{% endif %}</span>
+        </div>
+        {% if puede_editar %}{% include "usuarios/_acciones.html" %}{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    {% include "componentes/lista_vacia.html" with texto="No hay usuarios con este filtro." %}
+  {% endif %}
+{% endblock %}
+
+{% block campos %}
+  {% include "componentes/campo.html" with campo=form.nombre %}
+  {% include "componentes/campo.html" with campo=form.email %}
+  {% include "componentes/campo.html" with campo=form.rol ayuda="El usuario recibe un enlace para crear su contraseña." %}
+  <label class="interruptor">
+    <span class="interruptor__etiqueta">Activo</span>
+    <input type="checkbox" name="{{ form.is_active.html_name }}" role="switch" {% if form.is_active.value %}checked{% endif %}>
+    <span class="interruptor__pista" aria-hidden="true"></span>
+  </label>
+{% endblock %}
+
+{% block autoria %}{% endblock %}
+
+{% block lateral_extra %}
+  <section class="tarjeta roles">
+    <h2 class="roles__titulo">Qué puede hacer cada rol</h2>
+    <dl class="roles__lista">
+      <div><dt><span class="pastilla pastilla--rol">{{ roles.SUPER_ADMIN.label }}</span></dt><dd>Todo, incluida la gestión de usuarios.</dd></div>
+      <div><dt><span class="pastilla pastilla--rol">{{ roles.ADMIN.label }}</span></dt><dd>Operación, gestión, finanzas y resumen. Es quien cambia el porcentaje de los empleados.</dd></div>
+      <div><dt><span class="pastilla pastilla--rol">{{ roles.GESTION.label }}</span></dt><dd>Despachos, reparto, calendario y entregas. Registra empleados y clientes.</dd></div>
+      <div><dt><span class="pastilla pastilla--rol">{{ roles.INFO.label }}</span></dt><dd>Pantalla de la fábrica: ve el calendario de pedidos y agrega pedidos, sin valores en dinero.</dd></div>
+    </dl>
+  </section>
+{% endblock %}
