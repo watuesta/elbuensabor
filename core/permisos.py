@@ -1,0 +1,156 @@
+"""Permisos por rol: la matriz de docs/diseno/docs/03-roles-y-permisos.md en un solo lugar.
+
+De aquí salen el menú de cada rol y la validación en el servidor (`requiere_permiso`).
+Para cambiar un permiso, se cambia solo `PERMISOS`.
+"""
+
+from dataclasses import dataclass
+from functools import wraps
+
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+
+from usuarios.models import Usuario
+
+SA = Usuario.Rol.SUPER_ADMIN
+AD = Usuario.Rol.ADMIN
+GE = Usuario.Rol.GESTION
+IN = Usuario.Rol.INFO
+
+ADMINS = frozenset({SA, AD})
+OPERACION = frozenset({SA, AD, GE})
+TODOS = frozenset({SA, AD, GE, IN})
+
+# vista -> acción -> roles que pueden hacerla. "ver" decide si la vista sale en el menú.
+PERMISOS = {
+    "resumen": {"ver": ADMINS},
+    "despachos": {
+        "ver": OPERACION,
+        "crear": OPERACION,
+        "editar": OPERACION,
+        "eliminar": OPERACION,
+        "despachar": OPERACION,
+    },
+    "en_reparto": {"ver": OPERACION},
+    "calendario": {
+        "ver": TODOS,
+        "crear": TODOS,
+        "editar": OPERACION,
+        "entregar": OPERACION,
+        "cancelar": OPERACION,
+        "eliminar": ADMINS,
+        "ver_montos": OPERACION,  # Info no ve valores en dinero.
+    },
+    "entregas": {
+        "ver": OPERACION,
+        "recibir": OPERACION,
+        "eliminar": ADMINS,
+    },
+    "creditos": {
+        "ver": OPERACION,
+        "crear": OPERACION,
+        "editar": OPERACION,  # Gestión: solo antes de cerrar la cuenta (se valida en Entregas).
+        "eliminar": OPERACION,
+    },
+    "productos": {
+        "ver": OPERACION,
+        "crear": ADMINS,
+        "editar": ADMINS,
+        "eliminar": ADMINS,
+    },
+    "empleados": {
+        "ver": OPERACION,
+        "crear": OPERACION,
+        "editar": OPERACION,
+        "eliminar": ADMINS,  # TODO(decidir): ¿Gestión puede desactivar empleados?
+        "cambiar_porcentaje": ADMINS,
+    },
+    "clientes": {
+        "ver": OPERACION,
+        "buscar": TODOS,  # Info busca clientes al programar un pedido.
+        "crear": OPERACION,
+        "editar": OPERACION,
+        "eliminar": ADMINS,  # TODO(decidir): ¿Gestión puede desactivar clientes?
+    },
+    "compras": {"ver": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS},
+    "nomina": {"ver": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS},
+    "gastos": {"ver": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS},
+    "usuarios": {
+        "ver": ADMINS,
+        "crear": frozenset({SA}),
+        "editar": frozenset({SA}),
+        "desactivar": frozenset({SA}),
+    },
+}
+
+
+def puede(usuario, vista, accion="ver"):
+    if not getattr(usuario, "is_authenticated", False) or not usuario.is_active:
+        return False
+    try:
+        roles = PERMISOS[vista][accion]
+    except KeyError:
+        raise KeyError(f"Permiso no definido: {vista}.{accion}") from None
+    return usuario.rol in roles
+
+
+def requiere_permiso(vista, accion="ver"):
+    """Decorador de vistas: exige sesión y permiso; si no lo tiene, 403 "Sin permiso"."""
+    PERMISOS[vista][accion]  # Falla al importar si el permiso no existe.
+
+    def decorador(funcion):
+        @wraps(funcion)
+        @login_required
+        def envoltura(request, *args, **kwargs):
+            if not puede(request.user, vista, accion):
+                raise PermissionDenied
+            request.vista_actual = vista
+            return funcion(request, *args, **kwargs)
+
+        return envoltura
+
+    return decorador
+
+
+@dataclass(frozen=True)
+class EntradaMenu:
+    vista: str
+    etiqueta: str
+    url_name: str
+    grupo: str
+    miga: str = ""  # Texto de la miga de pan; por defecto, el nombre del grupo.
+
+
+# Orden del menú (docs/diseno/docs/01-vistas.md). Cada fase cambia `url_name` cuando
+# la vista real reemplaza a la de "en construcción".
+MENU = [
+    EntradaMenu("resumen", "Resumen del negocio", "resumen", "INICIO", "Inicio"),
+    EntradaMenu("despachos", "Despachos", "despachos", "OPERACIÓN", "Operación"),
+    EntradaMenu("en_reparto", "En reparto", "en_reparto", "OPERACIÓN", "Operación"),
+    EntradaMenu("calendario", "Calendario de pedidos", "calendario", "OPERACIÓN", "Operación"),
+    EntradaMenu("entregas", "Entregas", "entregas", "OPERACIÓN", "Operación"),
+    EntradaMenu("productos", "Productos", "productos", "GESTIÓN", "Gestión"),
+    EntradaMenu("empleados", "Empleados", "empleados", "GESTIÓN", "Gestión"),
+    EntradaMenu("clientes", "Clientes", "clientes", "GESTIÓN", "Gestión"),
+    EntradaMenu("compras", "Compras", "compras", "FINANZAS", "Finanzas"),
+    EntradaMenu("nomina", "Nómina", "nomina", "FINANZAS", "Finanzas"),
+    EntradaMenu("gastos", "Gastos", "gastos", "FINANZAS", "Finanzas"),
+    EntradaMenu("usuarios", "Usuarios", "usuarios", "SISTEMA", "Sistema"),
+]
+MENU_POR_VISTA = {entrada.vista: entrada for entrada in MENU}
+
+# Pantalla de inicio de cada rol (03-roles-y-permisos.md).
+INICIO_POR_ROL = {SA: "resumen", AD: "resumen", GE: "despachos", IN: "calendario"}
+
+
+def menu_para(usuario):
+    """Grupos del menú visibles para el usuario: [(grupo, [EntradaMenu, ...]), ...]."""
+    grupos = []
+    for entrada in MENU:
+        if not puede(usuario, entrada.vista):
+            continue
+        if grupos and grupos[-1][0] == entrada.grupo:
+            grupos[-1][1].append(entrada)
+        else:
+            grupos.append((entrada.grupo, [entrada]))
+    return grupos

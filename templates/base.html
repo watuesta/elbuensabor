@@ -1,0 +1,82 @@
+{% load static formato %}<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{{ entrada_actual.etiqueta|default:"El Buen Sabor" }}{% endblock %} · El Buen Sabor</title>
+  <link rel="icon" href="{% static 'img/chef-icono.png' %}">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
+  <script src="{% static 'vendor/alpine-3.17.6.min.js' %}" defer></script>
+</head>
+<body x-data="{ menuAbierto: false }" @keydown.escape.window="menuAbierto = false">
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="app">
+    {# Barra móvil (< 768 px) #}
+    <header class="barra-movil">
+      <button type="button" class="barra-movil__menu" aria-label="Abrir menú"
+              aria-controls="navegacion" :aria-expanded="menuAbierto" @click="menuAbierto = true">
+        {% icono "menu" %}
+      </button>
+      <span class="barra-movil__titulo">{% block titulo_movil %}{{ entrada_actual.etiqueta|default:"El Buen Sabor" }}{% endblock %}</span>
+      <img class="chef" src="{% static 'img/chef-icono.png' %}" alt="El Buen Sabor del Tolima" width="46" height="46">
+    </header>
+
+    <div class="velo" x-show="menuAbierto" x-transition.opacity @click="menuAbierto = false" x-cloak></div>
+
+    {# Un solo menú: sidebar en desktop, rail de íconos en tablet, cajón en móvil #}
+    <aside id="navegacion" class="lateral" :class="{ 'lateral--abierta': menuAbierto }" aria-label="Menú principal">
+      <button type="button" class="lateral__cerrar" aria-label="Cerrar menú" @click="menuAbierto = false">
+        {% icono "cerrar" %}
+      </button>
+      <a class="lateral__marca" href="{% url 'inicio' %}">
+        <img class="lateral__logo" src="{% static 'img/logo-sello.png' %}" alt="Arepas El Buen Sabor del Tolima" width="148" height="148">
+        <img class="lateral__chef chef" src="{% static 'img/chef-icono.png' %}" alt="Arepas El Buen Sabor del Tolima" width="60" height="60">
+      </a>
+      <nav class="nav">
+        {% for grupo, entradas in menu %}
+          <div class="nav__grupo nav__grupo--{{ grupo|slugify }}">
+            <span class="nav__titulo">{{ grupo }}</span>
+            {% for entrada in entradas %}
+              <a href="{% url entrada.url_name %}" title="{{ entrada.etiqueta }}"
+                 {% if entrada.vista == vista_actual %}aria-current="page"{% endif %}>
+                {% icono entrada.vista %}<span class="nav__texto">{{ entrada.etiqueta }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </nav>
+      <div class="tarjeta-usuario">
+        <span class="avatar" aria-hidden="true">{{ user.inicial }}</span>
+        <span class="tarjeta-usuario__datos">
+          <span class="tarjeta-usuario__nombre">{{ user }}</span>
+          <span class="tarjeta-usuario__rol">{{ user.get_rol_display }}</span>
+        </span>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="tarjeta-usuario__salir" aria-label="Cerrar sesión" title="Cerrar sesión">{% icono "salir" %}</button>
+        </form>
+      </div>
+    </aside>
+
+    <main id="contenido" class="contenido">
+      {% block encabezado %}
+        <header class="encabezado">
+          <div>
+            {% if entrada_actual %}<span class="miga">{{ entrada_actual.miga }} / {{ entrada_actual.etiqueta }}</span>{% endif %}
+            <h1 class="titulo-vista">{% block titulo_vista %}{{ entrada_actual.etiqueta }}{% endblock %}</h1>
+          </div>
+          <div class="encabezado__acciones">{% block acciones %}{% endblock %}</div>
+        </header>
+      {% endblock %}
+      {% if messages %}
+        <div class="mensajes" role="status">
+          {% for mensaje in messages %}<p class="alerta alerta--{{ mensaje.tags }}">{{ mensaje }}</p>{% endfor %}
+        </div>
+      {% endif %}
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>
