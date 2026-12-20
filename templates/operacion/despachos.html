@@ -9,8 +9,8 @@
       <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" onchange="this.form.requestSubmit()">
     </label>
   </form>
-  {# TODO(decidir): formato de Exportar (CSV, Excel o PDF). #}
-  <button type="button" class="boton boton--borde" disabled title="Formato por definir">Exportar</button>
+  {# Exportar: el reporte de despachos del día, que se ve, se descarga en CSV o se imprime. #}
+  <a class="boton boton--borde" href="{% url 'reportes' %}?reporte=despachos&desde={{ fecha|date:'Y-m-d' }}&hasta={{ fecha|date:'Y-m-d' }}">{% icono "descargar" %}Exportar</a>
 {% endblock %}
 
 {% block contenido %}
