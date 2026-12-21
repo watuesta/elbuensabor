@@ -24,7 +24,7 @@ Las secciones que aún no existen muestran una página de "todavía no está lis
 ## Stack
 
 Django 5.2 (LTS) · PostgreSQL 17 · plantillas Django con HTMX y Alpine.js (archivos en
-`static/vendor/`, sin npm) · django-simple-history (historial de despachos) · Docker.
+`static/vendor/`, sin npm) · django-simple-history (historial de despachos) · openpyxl (reportes en Excel) · Docker.
 
 ## Desarrollo
 
@@ -183,17 +183,23 @@ Venta genérica de contado, por fuera de un despacho. La registran Super admin, 
 
 Super admin, Admin y Gestión; los de Finanzas solo Admin y Super admin (`tablero/reportes.py`).
 Se elige el periodo (Hoy, Esta semana, Este mes, Mes pasado o desde/hasta, máximo 400 días) y el
-reporte, que se ve en pantalla con sus totales.
+reporte, que se ve en pantalla de a **10 filas por página** (los totales siempre son de todo el
+periodo). Las descargas y la impresión traen el reporte completo.
 
 - **Ventas:** por día, por vendedor, por producto y el listado de ventas genéricas.
 - **Operación:** despachos (producto por producto, con devoluciones), cuentas recibidas (con la
   diferencia), créditos pendientes (a hoy) y ganancia de repartidores (causada, pagada y saldo).
 - **Finanzas:** estado de resultados (utilidad estimada) y compras, nómina y gastos.
-- **Descargar CSV:** abre en Excel con tildes (UTF-8 con BOM), columnas separadas por `;`, pesos
+- **Excel (.xlsx)** con la marca (`tablero/excel.py`, con `openpyxl`): banda vinotinto con el
+  nombre del negocio, título, periodo y quién lo generó; encabezados crema con línea dorada, filas
+  alternas, totales, negativos en rojo, fechas y pesos como números (se pueden sumar y filtrar),
+  filtros y encabezado fijo, y lista para imprimir en una página de ancho. Ningún texto se vuelve
+  fórmula.
+- **CSV:** abre en Excel con tildes (UTF-8 con BOM), columnas separadas por `;`, pesos
   como números enteros y coma decimal en las cantidades. Un texto que empiece por `=`, `+`, `-` o
   `@` se escribe con `'` delante para que Excel no lo ejecute como fórmula.
-- **Imprimir o PDF:** versión para imprimir (sin menú ni filtros) desde el navegador, que también
-  permite guardarla como PDF.
+- **Imprimir o PDF:** abre la versión con todas las filas (sin menú ni filtros) y el diálogo de
+  impresión del navegador, que también permite guardarla como PDF.
 
 ## Resumen del negocio
 
