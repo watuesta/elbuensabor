@@ -94,6 +94,12 @@ class CasosDeLasReglasTests(BaseEntregas):
         self.assertEqual(cuenta.dinero_esperado, 44640)
         self.assertEqual(cuenta.porcentaje_aplicado, Decimal("20"))
 
+    def test_no_muestra_comentarios_de_la_plantilla(self):
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("entregas"))
+        self.assertNotContains(pagina, "{#")
+        self.assertNotContains(pagina, "Cada acción recarga")
+
     def test_cuenta_muestra_el_apodo(self):
         cuenta, _ = self.despachar(self.carlos, [(self.paquete, 5)])
         self.client.force_login(self.gestion)
