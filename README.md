@@ -62,6 +62,14 @@ documento `10000001` (Will, Super admin) o `10000002` (usuario x, Gestión) y la
 docker compose exec web python manage.py test
 ```
 
+## Menú
+
+- Sidebar en escritorio, rail de íconos en tablet y cajón en móvil (`templates/base.html`).
+- **Operación, Gestión y Finanzas se pliegan** con su título para ahorrar espacio (`GRUPOS_PLEGABLES`
+  en `core/permisos.py`). Plegado muestra cuántas vistas guarda y un punto si ahí está la página
+  actual. El navegador recuerda lo plegado, y el grupo de la página actual siempre abre.
+- En el rail de tablet no hay títulos: los grupos se ven completos.
+
 ## Usuarios y roles
 
 Cada usuario entra con su **número de documento** (solo números; se aceptan puntos o espacios al
