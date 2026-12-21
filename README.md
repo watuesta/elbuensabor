@@ -70,6 +70,16 @@ docker compose exec web python manage.py test
   actual. El navegador recuerda lo plegado, y el grupo de la página actual siempre abre.
 - En el rail de tablet no hay títulos: los grupos se ven completos.
 
+## Mensajes y confirmaciones
+
+- La app no usa los diálogos del navegador (`confirm`, `alert`, `prompt`). Lo que no tiene vuelta
+  atrás (cancelar un pedido, eliminar un registro, desactivar un usuario) pide confirmación en un
+  popup con la marca (`componentes/confirmacion.html`): basta con poner `data-confirmar`,
+  `data-confirmar-titulo` y `data-confirmar-boton` en el formulario. El foco arranca en «Volver»;
+  Esc o clic fuera no hacen nada.
+- Los campos obligatorios o con formato inválido no muestran el globo del navegador: el campo se
+  marca en rojo con el mensaje debajo, igual que los errores del servidor.
+
 ## Usuarios y roles
 
 Cada usuario entra con su **número de documento** (solo números; se aceptan puntos o espacios al
