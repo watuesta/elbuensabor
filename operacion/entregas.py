@@ -309,12 +309,13 @@ def _validar_medio(medio):
         raise ValidationError("Elige cómo se cobró: efectivo o transferencia.")
 
 
-def _marcar_cobrado(credito, medio, usuario):
+def _marcar_cobrado(credito, medio, usuario, cobrado_en=None, motivo="Pago del cliente"):
     credito.pagado = True
     credito.pagado_en = timezone.now()
     credito.pagado_por = usuario
     credito.medio_pago = medio
-    return _guardar(credito, usuario, "Pago del cliente")
+    credito.cobrado_en = cobrado_en
+    return _guardar(credito, usuario, motivo)
 
 
 @transaction.atomic
@@ -399,6 +400,39 @@ def deshacer_cobro(credito, usuario):
 # ───────── Paso 3: cerrar la cuenta ─────────
 
 
+def creditos_para_cobrar_en_entrega(vendedor, excluir_cuentas=()):
+    """Créditos sin pagar del vendedor, de días cuya cuenta ya se recibió, que puede traer cobrados.
+
+    Los de días que aún no se reciben no salen: se arreglan en su propia cuenta.
+    """
+    return (
+        Credito.objects.filter(vendedor=vendedor, pagado=False, cuenta__estado=CuentaDia.Estado.RECIBIDA)
+        .exclude(cuenta__in=list(excluir_cuentas))
+        .select_related("cliente", "cuenta__despacho")
+        .prefetch_related("items__item__producto")
+        .order_by("fecha", "pk")
+    )
+
+
+def _creditos_a_cobrar(ids, vendedor, cuentas):
+    """Bloquea y valida los créditos anteriores que el repartidor trae cobrados en esta entrega."""
+    ids = {pk for pk in ids if pk}
+    if not ids:
+        return []
+    creditos = list(Credito.objects.select_for_update().filter(pk__in=ids).select_related("cliente", "cuenta"))
+    if len(creditos) != len(ids):
+        raise ValidationError("Uno de los créditos anteriores ya no existe. Recarga la página.")
+    recibiendo = {c.pk for c in cuentas}
+    for credito in creditos:
+        if credito.vendedor_id != vendedor.pk:
+            raise ValidationError(f"El crédito de {credito.cliente} es de otro repartidor.")
+        if credito.pagado:
+            raise ValidationError(f"El crédito de {credito.cliente} ya estaba cobrado. Recarga la página.")
+        if credito.cuenta_id in recibiendo or credito.cuenta.estado != CuentaDia.Estado.RECIBIDA:
+            raise ValidationError(f"El crédito de {credito.cliente} es de una cuenta que todavía no se ha recibido.")
+    return creditos
+
+
 def repartir_ganancia_de_hoy(calculadas, modo):
     """{cuenta_id: ganancia pagada hoy}. Con «Pagar hoy» se queda su ganancia de todo lo cobrado.
 
@@ -418,11 +452,15 @@ def repartir_ganancia_de_hoy(calculadas, modo):
 
 
 @transaction.atomic
-def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferencia=0):
+def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferencia=0, creditos=()):
     """Cierra una o varias cuentas del mismo vendedor con una sola recepción de dinero.
 
     Guarda en cada cuenta la foto de sus totales y del porcentaje aplicado, causa la comisión en el
     libro del vendedor y, si se paga hoy, registra también el pago.
+
+    `creditos`: ids de créditos de días anteriores (cuentas ya recibidas) que el repartidor trae
+    cobrados. Solo su valor se suma a lo que debe entregar (sin comisión: ya se causó el día de la
+    venta) y quedan pagados con esta entrega; los que no vengan aquí siguen pendientes.
     """
     if not cuentas:
         raise ValidationError("Elige al menos una cuenta para recibir.")
@@ -461,7 +499,9 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
                 f"Cuenta del {cuenta.fecha:%d/%m/%Y}: los créditos ({formato_cop(t.creditos)}) superan lo vendido ({formato_cop(t.vendido)}). Revisa devoluciones y créditos."
             )
     pagos = repartir_ganancia_de_hoy(calculadas, modo)
-    esperado = sum(t.cobrado - pagos[cuenta.pk] for cuenta, t in calculadas)
+    anteriores = _creditos_a_cobrar(creditos, vendedor, bloqueadas)
+    cobrados = sum(c.valor for c in anteriores)
+    esperado = sum(t.cobrado - pagos[cuenta.pk] for cuenta, t in calculadas) + cobrados
 
     recepcion = Recepcion(
         vendedor=vendedor,
@@ -471,8 +511,12 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
         monto_transferencia=transferencia,
         dinero_esperado=esperado,
         diferencia=calculos.diferencia(monto, esperado),
+        total_creditos_cobrados=cobrados,
     )
     _guardar(recepcion, usuario)
+    medio_credito = medio if medio in Credito.Medio.values else ""  # mixto: no se sabe cuál
+    for credito in anteriores:
+        _marcar_cobrado(credito, medio_credito, usuario, cobrado_en=recepcion, motivo="Cobrado en la entrega del repartidor")
 
     for cuenta, t in calculadas:
         cuenta.estado = CuentaDia.Estado.RECIBIDA

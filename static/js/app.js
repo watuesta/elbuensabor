@@ -222,6 +222,9 @@ document.addEventListener("alpine:init", () => {
     medio: datos.medio,
     efectivo: datos.efectivo,
     transferencia: datos.transferencia,
+    // Créditos de días anteriores que el repartidor trae cobrados: solo su valor, sin comisión.
+    anteriores: datos.anteriores || [],
+    cobrar: (datos.cobrar || []).map(String),
 
     vendidoItem(item) {
       const n = Math.max(0, Math.round((numero(item.cantidad) - numero(item.devuelto)) * 100) / 100);
@@ -250,7 +253,11 @@ document.addEventListener("alpine:init", () => {
     // Con «Pagar hoy» se queda su ganancia de todo lo cobrado (varios días juntos: del total), hasta
     // donde alcance; el resto se acumula. El servidor reparte igual (entregas.repartir_ganancia_de_hoy).
     get pagadaHoy() { return this.modo === "PAGAR_HOY" ? Math.max(0, Math.min(this.comision, this.cobrado)) : 0; },
-    get aRecibir() { return this.cobrado - this.pagadaHoy; },
+    get cobrosAnteriores() {
+      return this.anteriores.filter((c) => this.cobrar.includes(String(c.id))).reduce((s, c) => s + c.valor, 0);
+    },
+    get nCobros() { return this.anteriores.filter((c) => this.cobrar.includes(String(c.id))).length; },
+    get aRecibir() { return this.cobrado - this.pagadaHoy + this.cobrosAnteriores; },
     get acumulada() { return this.comision - this.pagadaHoy; },
     get hayMonto() { return String(this.monto ?? "").trim() !== ""; },
     get diferencia() { return aNumero(this.monto) - this.aRecibir; },

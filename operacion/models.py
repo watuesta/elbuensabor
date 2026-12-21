@@ -150,8 +150,10 @@ class Recepcion(Auditable):
     medio_pago = models.CharField("medio de pago", max_length=13, choices=Medio.choices)
     monto_efectivo = models.PositiveIntegerField("en efectivo", default=0)
     monto_transferencia = models.PositiveIntegerField("por transferencia", default=0)
-    dinero_esperado = models.IntegerField("dinero a recibir")
+    dinero_esperado = models.IntegerField("dinero a recibir")  # incluye los créditos anteriores que trajo
     diferencia = models.IntegerField("diferencia")  # recibido − esperado: positiva sobra, negativa falta
+    # Créditos de días anteriores que el repartidor trajo cobrados en esta entrega (solo su valor, sin comisión).
+    total_creditos_cobrados = models.PositiveIntegerField("créditos anteriores cobrados", default=0)
 
     class Meta:
         verbose_name = "recepción de cuentas"
@@ -235,6 +237,10 @@ class Credito(Auditable):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
     medio_pago = models.CharField("medio del cobro", max_length=13, choices=Medio.choices, blank=True)
+    # Si el repartidor trajo el pago al entregar otra cuenta: en qué entrega se cobró.
+    cobrado_en = models.ForeignKey(
+        "Recepcion", on_delete=models.PROTECT, null=True, blank=True, related_name="creditos_cobrados", verbose_name="cobrado en la entrega"
+    )
     history = HistoricalRecords(verbose_name="historial del crédito")
 
     class Meta:

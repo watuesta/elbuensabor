@@ -29,6 +29,29 @@
     </p>
   </div>
 
+  {# Créditos de días ya recibidos que trae cobrados: solo su valor (sin comisión). Al recibir, solo los marcados quedan pagados. #}
+  {% if creditos_anteriores %}
+    <details class="cobros-anteriores"{% if cobrar %} open{% endif %}>
+      <summary class="cobros-anteriores__titulo">¿Trae pago de créditos anteriores? <span class="cobros-anteriores__n">{{ creditos_anteriores|length }}</span></summary>
+      <p class="cobros-anteriores__ayuda">Marca solo los que trajo cobrados: se suma su valor, sin porcentaje, y quedan pagados al recibir. Los demás siguen pendientes.</p>
+      <ul class="cobros-anteriores__lista">
+        {% for c in creditos_anteriores %}
+          <li>
+            <label class="cobro-anterior">
+              <input type="checkbox" name="cobrar_credito" value="{{ c.pk }}" x-model="cobrar"{% if c.pk in cobrar %} checked{% endif %}>
+              <span class="cobro-anterior__datos">
+                <b>{{ c.cliente.nombre_completo }}</b>
+                <span>{{ c.cuenta.despacho.fecha|date:"D j b"|capfirst }}{% if c.descripcion %} · {{ c.descripcion }}{% endif %}</span>
+              </span>
+              <b class="cobro-anterior__valor">{{ c.valor|cop }}</b>
+            </label>
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+    <div class="cierre__linea cierre__linea--suma" x-show="cobrosAnteriores > 0" x-cloak><span>Créditos anteriores que trae (<span x-text="nCobros"></span>)</span><b x-text="'+' + pesos(cobrosAnteriores)"></b></div>
+  {% endif %}
+
   <div class="cierre__total"><span>Debe entregar</span><b x-text="pesos(aRecibir)"></b></div>
 </div>
 

@@ -1225,6 +1225,30 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .ganancia-cierre__linea b { color: var(--texto); white-space: nowrap; }
 .ganancia-cierre__nota { margin: 0; font-size: 13px; line-height: 1.45; color: var(--texto-suave); }
 .cierre__modo .segmentado__opcion span { height: 48px; font-size: 15px; }
+.cobros-anteriores { border: 1px dashed var(--borde-fuerte); border-radius: var(--radio-lg); background: #FFFDF8; }
+.cobros-anteriores__titulo {
+  display: flex; align-items: center; gap: 8px; padding: 14px 16px; cursor: pointer; list-style: none;
+  font-size: 14px; font-weight: 700; color: var(--vinotinto);
+}
+.cobros-anteriores__titulo::-webkit-details-marker { display: none; }
+.cobros-anteriores__titulo::after { content: "▾"; margin-left: auto; transition: transform .15s; }
+.cobros-anteriores[open] .cobros-anteriores__titulo::after { transform: rotate(180deg); }
+.cobros-anteriores__titulo:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; border-radius: var(--radio-lg); }
+.cobros-anteriores__n { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--crema); color: var(--vinotinto-900); font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.cobros-anteriores__ayuda { margin: 0; padding: 0 16px 10px; font-size: 12px; line-height: 1.45; color: var(--texto-suave); }
+.cobros-anteriores__lista { list-style: none; margin: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }
+.cobro-anterior { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-radius: var(--radio); cursor: pointer; }
+.cobro-anterior:hover { background: var(--fondo); }
+.cobro-anterior:has(input:checked) { background: var(--crema); }
+.cobro-anterior input { width: 18px; height: 18px; flex: none; accent-color: var(--vinotinto); }
+.cobro-anterior__datos { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.cobro-anterior__datos span { font-size: 12px; color: var(--texto-suave); overflow-wrap: anywhere; }
+.cobro-anterior__valor { color: var(--vinotinto); white-space: nowrap; }
+.cierre__linea--suma { color: var(--exito); font-weight: 600; }
+.cierre__linea--suma b { color: var(--exito); }
+.cobros-trajo { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--radio); background: var(--fondo); }
+.cobros-trajo ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.cobros-trajo li { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--texto-suave); }
 .cierre__total {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px;
   border-radius: var(--radio-lg); background: var(--crema); font-size: 16px; font-weight: 700; color: var(--vinotinto-900);
