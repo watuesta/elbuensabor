@@ -3,12 +3,12 @@ from datetime import date, timedelta
 from decimal import Decimal
 from urllib.parse import urlencode
 
-from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 
+from core.paginacion import paginar
 from core.permisos import requiere_permiso
 from operacion.views_entregas import url_entregas
 
@@ -119,9 +119,9 @@ def reportes_vista(request):
         return descargar_xlsx(reporte, tipo.clave, desde, hasta, request.user)
     # En pantalla, de a FILAS_POR_PAGINA; para imprimir (?imprimir=1), todo el reporte.
     imprimir = request.GET.get("imprimir") == "1"
-    pagina = None
+    pagina, rango_paginas = None, []
     if not imprimir:
-        pagina = Paginator(reporte.filas, FILAS_POR_PAGINA).get_page(request.GET.get("pagina"))
+        pagina, rango_paginas = paginar(reporte.filas, request.GET.get("pagina"), FILAS_POR_PAGINA)
     grupos = {}
     for r in disponibles:
         grupos.setdefault(r.grupo, []).append(r)
@@ -141,8 +141,7 @@ def reportes_vista(request):
             "ahora": timezone.localtime(),
             "filas": pagina.object_list if pagina else reporte.filas,
             "pagina": pagina,
-            # Números alrededor de la página actual: 1 … 14 15 16 … 20.
-            "rango_paginas": list(pagina.paginator.get_elided_page_range(pagina.number, on_each_side=1, on_ends=1)) if pagina else [],
+            "rango_paginas": rango_paginas,
             "imprimir": imprimir,
             "consulta_qs": urlencode(consulta),
             "url_csv": f"?{urlencode({**consulta, 'formato': 'csv'})}",

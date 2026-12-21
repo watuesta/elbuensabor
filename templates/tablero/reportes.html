@@ -73,18 +73,7 @@
       </div>
       {% if reporte.nota %}<p class="tenue texto-chico">{{ reporte.nota }}</p>{% endif %}
       {% if pagina and pagina.paginator.num_pages > 1 %}
-        <nav class="paginacion no-imprimir" aria-label="Páginas del reporte">
-          <span class="paginacion__resumen">Filas {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }} · los totales son de todo el periodo</span>
-          <div class="paginacion__botones">
-            {% if pagina.has_previous %}<a class="paginacion__boton" href="?{{ consulta_qs }}&pagina={{ pagina.previous_page_number }}" aria-label="Página anterior">{% icono "izquierda" %}</a>{% else %}<span class="paginacion__boton paginacion__boton--inactivo" aria-hidden="true">{% icono "izquierda" %}</span>{% endif %}
-            {% for numero in rango_paginas %}
-              {% if numero == pagina.paginator.ELLIPSIS %}<span class="paginacion__puntos">…</span>
-              {% elif numero == pagina.number %}<span class="paginacion__boton paginacion__boton--actual" aria-current="page">{{ numero }}</span>
-              {% else %}<a class="paginacion__boton" href="?{{ consulta_qs }}&pagina={{ numero }}">{{ numero }}</a>{% endif %}
-            {% endfor %}
-            {% if pagina.has_next %}<a class="paginacion__boton" href="?{{ consulta_qs }}&pagina={{ pagina.next_page_number }}" aria-label="Página siguiente">{% icono "derecha" %}</a>{% else %}<span class="paginacion__boton paginacion__boton--inactivo" aria-hidden="true">{% icono "derecha" %}</span>{% endif %}
-          </div>
-        </nav>
+        {% include "componentes/paginacion.html" with rango=rango_paginas nota="los totales son de todo el periodo" etiqueta="Páginas del reporte" %}
         {# Ctrl+P en la vista paginada: que el papel diga que faltan filas. #}
         <p class="tenue texto-chico solo-impresion">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} (filas {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}); los totales son de todo el periodo. Para imprimir todo usa «Imprimir o PDF».</p>
       {% else %}

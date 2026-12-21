@@ -1,0 +1,25 @@
+{% comment %}
+Barra de páginas. Parámetros:
+  pagina         página de Django (core/paginacion.py::paginar)
+  rango          números de la barra (el segundo valor de paginar)
+  consulta_qs    filtros que se conservan al cambiar de página, ya codificados
+  nombre         qué se cuenta: «filas», «pedidos»…
+  nota           texto opcional después del resumen
+  etiqueta       para lectores de pantalla
+Solo se muestra si hay más de una página.
+{% endcomment %}
+{% load formato %}
+{% if pagina.paginator.num_pages > 1 %}
+  <nav class="paginacion no-imprimir" aria-label="{{ etiqueta|default:'Páginas' }}">
+    <span class="paginacion__resumen">{{ nombre|default:"Filas"|capfirst }} {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}{% if nota %} · {{ nota }}{% endif %}</span>
+    <div class="paginacion__botones">
+      {% if pagina.has_previous %}<a class="paginacion__boton" href="?{{ consulta_qs }}&pagina={{ pagina.previous_page_number }}" aria-label="Página anterior">{% icono "izquierda" %}</a>{% else %}<span class="paginacion__boton paginacion__boton--inactivo" aria-hidden="true">{% icono "izquierda" %}</span>{% endif %}
+      {% for numero in rango %}
+        {% if numero == pagina.paginator.ELLIPSIS %}<span class="paginacion__puntos">…</span>
+        {% elif numero == pagina.number %}<span class="paginacion__boton paginacion__boton--actual" aria-current="page">{{ numero }}</span>
+        {% else %}<a class="paginacion__boton" href="?{{ consulta_qs }}&pagina={{ numero }}">{{ numero }}</a>{% endif %}
+      {% endfor %}
+      {% if pagina.has_next %}<a class="paginacion__boton" href="?{{ consulta_qs }}&pagina={{ pagina.next_page_number }}" aria-label="Página siguiente">{% icono "derecha" %}</a>{% else %}<span class="paginacion__boton paginacion__boton--inactivo" aria-hidden="true">{% icono "derecha" %}</span>{% endif %}
+    </div>
+  </nav>
+{% endif %}
