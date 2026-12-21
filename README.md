@@ -227,6 +227,14 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
   porcentaje del empleado no altera lo cerrado. Una cuenta recibida bloquea su despacho.
 - **Ganancia acumulada:** libro por vendedor (causada − pagada). Se paga en Entregas, todo o una
   parte, desde el popup «Estado de cuenta».
+- **Créditos anteriores que trae el repartidor:** en «Recibir el dinero», el bloque «¿Trae pago de
+  créditos anteriores?» lista sus créditos sin pagar de días ya recibidos. Al marcar uno se suma
+  **solo su valor** a «Debe entregar», sin porcentaje (la ganancia ya se causó el día de la venta) y
+  sin usarlo para pagar su ganancia de hoy. Al recibir la cuenta, **solo los marcados** quedan
+  pagados («cobrado en la entrega del …»); los demás siguen pendientes y vuelven a salir en su
+  próxima entrega. Ejemplo: cobró $10.000 hoy, ganancia $3.980 → $6.020; trae $9.000 de un crédito
+  del día anterior → debe entregar $15.020. La recepción guarda el total de créditos cobrados
+  (columna en el reporte «Cuentas recibidas»).
 - **Cobro de créditos:** cada crédito por cobrar enlaza al día de la deuda, donde Gestión o Admin
   registran el pago en un popup con el medio (efectivo o transferencia). También se puede marcar
   cobrado antes de recibir la cuenta (desde aquí o desde En reparto).
