@@ -1,0 +1,329 @@
+from decimal import Decimal
+
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+from simple_history.models import HistoricalRecords
+
+from catalogo.models import Producto
+from core.models import Auditable
+from personas.models import Cliente, Empleado
+
+
+class Pedido(Auditable):
+    """Pedido programado en el Calendario: un producto para entregar a un cliente en fecha y hora."""
+
+    class Estado(models.TextChoices):
+        ACTIVO = "ACTIVO", "Activo"
+        ENTREGADO = "ENTREGADO", "Entregado"
+        CANCELADO = "CANCELADO", "Cancelado"
+
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="pedidos")
+    cantidad = models.DecimalField(
+        "cantidad", max_digits=9, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    fecha_entrega = models.DateField("fecha de entrega")
+    hora_entrega = models.TimeField("hora de entrega")
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="pedidos")
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="pedidos")
+    estado = models.CharField("estado", max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
+    entregado_en = models.DateTimeField("entregado al empleado en", null=True, blank=True)
+    entregado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    history = HistoricalRecords(verbose_name="historial del pedido")
+
+    class Meta:
+        verbose_name = "pedido"
+        verbose_name_plural = "pedidos"
+        ordering = ["fecha_entrega", "hora_entrega", "pk"]
+        indexes = [models.Index(fields=["fecha_entrega", "estado"])]
+
+    def __str__(self):
+        return f"#{self.pk} {self.producto} × {self.cantidad}"
+
+    @property
+    def activo(self):
+        return self.estado == self.Estado.ACTIVO
+
+    @property
+    def valor(self):
+        """Lo que vale el pedido: el valor despachado si ya se entregó; si no, cantidad × costo actual."""
+        item = getattr(self, "item_despacho", None)
+        if item is not None:
+            return item.total
+        if self.producto.costo_unitario is None:
+            return None
+        from .calculos import valor_linea
+
+        return valor_linea(self.cantidad, self.producto.costo_unitario)
+
+
+class Despacho(Auditable):
+    """Lo que sale con un empleado en un día. Un solo despacho por empleado y día."""
+
+    class Estado(models.TextChoices):
+        ABIERTO = "ABIERTO", "Por despachar"
+        EN_REPARTO = "EN_REPARTO", "En reparto"
+
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="despachos")
+    fecha = models.DateField("fecha")
+    estado = models.CharField("estado", max_length=12, choices=Estado.choices, default=Estado.ABIERTO)
+    despachado_en = models.DateTimeField("despachado en", null=True, blank=True)
+    despachado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    history = HistoricalRecords(verbose_name="historial del despacho")
+
+    class Meta:
+        verbose_name = "despacho"
+        verbose_name_plural = "despachos"
+        ordering = ["-fecha", "empleado_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["empleado", "fecha"],
+                name="despacho_unico_por_empleado_y_dia",
+                violation_error_message="Ese empleado ya tiene un despacho ese día.",
+            )
+        ]
+        indexes = [models.Index(fields=["fecha"])]
+
+    def __str__(self):
+        return f"{self.empleado} · {self.fecha:%Y-%m-%d}"
+
+    @property
+    def abierto(self):
+        return self.estado == self.Estado.ABIERTO
+
+    @property
+    def total(self):
+        return sum(item.total for item in self.items.all())
+
+    @property
+    def cuenta_recibida(self):
+        """La cuenta del día si ya se recibió en Entregas (desde ahí el despacho no se cambia); si no, None."""
+        cuenta = getattr(self, "cuenta", None)
+        return cuenta if cuenta is not None and cuenta.recibida else None
+
+
+class DespachoItem(Auditable):
+    class Origen(models.TextChoices):
+        MANUAL = "MANUAL", "Manual"
+        CALENDARIO = "CALENDARIO", "Calendario"
+
+    despacho = models.ForeignKey(Despacho, on_delete=models.CASCADE, related_name="items")
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="items_despacho")
+    cantidad = models.DecimalField(
+        "cantidad", max_digits=9, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    # Precio copiado del producto al registrar la línea: cambiar el costo no altera lo ya despachado.
+    precio_unitario = models.PositiveIntegerField("precio unitario")
+    total = models.PositiveIntegerField("total")
+    # Lo que el repartidor trajo de vuelta (Entregas, paso 1). Nunca más de lo entregado.
+    devuelto = models.DecimalField("devuelto", max_digits=9, decimal_places=2, default=Decimal("0"))
+    origen = models.CharField("origen", max_length=12, choices=Origen.choices, default=Origen.MANUAL)
+    # Si vino del calendario («Entregar al empleado»), el pedido que lo originó.
+    pedido = models.OneToOneField(
+        Pedido, on_delete=models.SET_NULL, null=True, blank=True, related_name="item_despacho"
+    )
+    history = HistoricalRecords(verbose_name="historial del ítem")
+
+    class Meta:
+        verbose_name = "ítem del despacho"
+        verbose_name_plural = "ítems del despacho"
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"{self.producto} × {self.cantidad}"
+
+
+class Recepcion(Auditable):
+    """Dinero que entrega un repartidor al cerrar una o varias cuentas del día («Recibir los 3 días juntos»)."""
+
+    class Medio(models.TextChoices):
+        EFECTIVO = "EFECTIVO", "Efectivo"
+        TRANSFERENCIA = "TRANSFERENCIA", "Transferencia"
+        MIXTO = "MIXTO", "Mixto"
+
+    vendedor = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="recepciones")
+    monto_recibido = models.PositiveIntegerField("monto recibido")
+    medio_pago = models.CharField("medio de pago", max_length=13, choices=Medio.choices)
+    monto_efectivo = models.PositiveIntegerField("en efectivo", default=0)
+    monto_transferencia = models.PositiveIntegerField("por transferencia", default=0)
+    dinero_esperado = models.IntegerField("dinero a recibir")
+    diferencia = models.IntegerField("diferencia")  # recibido − esperado: positiva sobra, negativa falta
+
+    class Meta:
+        verbose_name = "recepción de cuentas"
+        verbose_name_plural = "recepciones de cuentas"
+        ordering = ["-creado_en"]
+
+    def __str__(self):
+        return f"{self.vendedor} · {self.monto_recibido}"
+
+
+class CuentaDia(Auditable):
+    """La cuenta de un repartidor por un día despachado (vista Entregas). Se crea al despachar."""
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "PENDIENTE", "Pendiente"
+        EN_PROCESO = "EN_PROCESO", "En proceso"
+        RECIBIDA = "RECIBIDA", "Recibida"
+
+    class ModoComision(models.TextChoices):
+        PAGAR_HOY = "PAGAR_HOY", "Pagar hoy"
+        ACUMULAR = "ACUMULAR", "Acumular"
+
+    despacho = models.OneToOneField(Despacho, on_delete=models.PROTECT, related_name="cuenta")
+    estado = models.CharField("estado", max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
+    # Foto al recibir la cuenta: cambiar después el porcentaje o los precios no altera lo cerrado.
+    porcentaje_aplicado = models.DecimalField("porcentaje aplicado", max_digits=5, decimal_places=2, null=True, blank=True)
+    total_entregado = models.PositiveIntegerField("total entregado", null=True, blank=True)
+    total_devuelto = models.PositiveIntegerField("total devuelto", null=True, blank=True)
+    total_vendido = models.PositiveIntegerField("total vendido", null=True, blank=True)
+    total_creditos = models.PositiveIntegerField("ventas a crédito", null=True, blank=True)
+    comision = models.PositiveIntegerField("ganancia del vendedor", null=True, blank=True)
+    comision_modo = models.CharField("ganancia", max_length=9, choices=ModoComision.choices, blank=True)
+    dinero_esperado = models.IntegerField("dinero a recibir", null=True, blank=True)
+    recepcion = models.ForeignKey(Recepcion, on_delete=models.PROTECT, null=True, blank=True, related_name="cuentas")
+    history = HistoricalRecords(verbose_name="historial de la cuenta")
+
+    class Meta:
+        verbose_name = "cuenta del día"
+        verbose_name_plural = "cuentas del día"
+        ordering = ["despacho__fecha", "pk"]
+        indexes = [models.Index(fields=["estado"])]
+
+    def __str__(self):
+        return f"Cuenta {self.despacho}"
+
+    @property
+    def recibida(self):
+        return self.estado == self.Estado.RECIBIDA
+
+    @property
+    def empleado(self):
+        return self.despacho.empleado
+
+    @property
+    def fecha(self):
+        return self.despacho.fecha
+
+
+class Credito(Auditable):
+    """Venta a crédito: lo que un cliente quedó debiendo. Queda a nombre del cliente y del vendedor.
+
+    Cuenta como vendido (la comisión se calcula sobre todo lo vendido) pero no llega en el dinero
+    del día. Cuando el cliente paga, Gestión o Admin lo marcan pagado desde el día de la deuda.
+    """
+
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="creditos")
+    vendedor = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="creditos")
+    cuenta = models.ForeignKey(CuentaDia, on_delete=models.PROTECT, related_name="creditos")
+    valor = models.PositiveIntegerField("valor de la deuda")
+    fecha = models.DateField("fecha")
+    detalle = models.CharField("detalle", max_length=200, blank=True)
+    pagado = models.BooleanField("pagado", default=False)
+    pagado_en = models.DateTimeField("pagado en", null=True, blank=True)
+    pagado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    history = HistoricalRecords(verbose_name="historial del crédito")
+
+    class Meta:
+        verbose_name = "crédito"
+        verbose_name_plural = "créditos"
+        ordering = ["fecha", "pk"]
+        indexes = [models.Index(fields=["pagado", "cliente"])]
+
+    def __str__(self):
+        return f"{self.cliente} · {self.valor}"
+
+
+class Venta(Auditable):
+    """Venta genérica de contado, por fuera de un despacho («venta extra»).
+
+    La registran Super admin, Admin o Gestión. Si la hizo un repartidor, su porcentaje (congelado
+    aquí) se suma a su ganancia acumulada; sin vendedor es una venta directa del negocio.
+    """
+
+    class Medio(models.TextChoices):
+        EFECTIVO = "EFECTIVO", "Efectivo"
+        TRANSFERENCIA = "TRANSFERENCIA", "Transferencia"
+
+    fecha = models.DateField("fecha")
+    vendedor = models.ForeignKey(
+        Empleado, on_delete=models.PROTECT, null=True, blank=True, related_name="ventas", verbose_name="vendedor"
+    )
+    cliente = models.ForeignKey(
+        Cliente, on_delete=models.PROTECT, null=True, blank=True, related_name="ventas", verbose_name="cliente"
+    )
+    medio_pago = models.CharField("medio de pago", max_length=13, choices=Medio.choices)
+    total = models.PositiveIntegerField("total")
+    porcentaje_aplicado = models.DecimalField("porcentaje aplicado", max_digits=5, decimal_places=2, null=True, blank=True)
+    comision = models.PositiveIntegerField("ganancia del vendedor", default=0)
+    nota = models.CharField("nota", max_length=200, blank=True)
+    # Anular = borrado lógico: deja de contar en ventas y en la ganancia, pero queda el registro.
+    activo = models.BooleanField("activa", default=True)
+    anulada_en = models.DateTimeField("anulada en", null=True, blank=True)
+    anulada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    motivo_anulacion = models.CharField("motivo de la anulación", max_length=100, blank=True)
+    history = HistoricalRecords(verbose_name="historial de la venta")
+
+    class Meta:
+        verbose_name = "venta"
+        verbose_name_plural = "ventas"
+        ordering = ["-fecha", "-pk"]
+        indexes = [models.Index(fields=["fecha", "activo"])]
+
+    def __str__(self):
+        return f"Venta #{self.pk} · {self.total}"
+
+
+class VentaItem(models.Model):
+    venta = models.ForeignKey(Venta, on_delete=models.CASCADE, related_name="items")
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="items_venta")
+    cantidad = models.DecimalField(
+        "cantidad", max_digits=9, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    # Precio copiado del producto al vender, como en los despachos.
+    precio_unitario = models.PositiveIntegerField("precio unitario")
+    total = models.PositiveIntegerField("total")
+
+    class Meta:
+        verbose_name = "ítem de la venta"
+        verbose_name_plural = "ítems de la venta"
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"{self.producto} × {self.cantidad}"
+
+
+class ComisionMovimiento(Auditable):
+    """Libro de la ganancia del vendedor. Saldo por pagar = Σ causadas − Σ reversadas − Σ pagadas.
+
+    Nunca se borra un movimiento: anular una venta genérica agrega uno REVERSADA, así los periodos
+    ya cerrados conservan sus números.
+    """
+
+    class Tipo(models.TextChoices):
+        CAUSADA = "CAUSADA", "Causada"
+        REVERSADA = "REVERSADA", "Reversada"  # al anular la venta genérica que la causó
+        PAGADA = "PAGADA", "Pagada"
+
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="comisiones")
+    cuenta = models.ForeignKey(CuentaDia, on_delete=models.PROTECT, null=True, blank=True, related_name="comisiones")
+    # Ganancia de una venta genérica (no sale de una cuenta del día).
+    venta = models.ForeignKey(Venta, on_delete=models.PROTECT, null=True, blank=True, related_name="comisiones")
+    tipo = models.CharField("tipo", max_length=9, choices=Tipo.choices)
+    valor = models.PositiveIntegerField("valor")
+
+    class Meta:
+        verbose_name = "movimiento de comisión"
+        verbose_name_plural = "movimientos de comisión"
+        ordering = ["creado_en", "pk"]
+
+    def __str__(self):
+        return f"{self.empleado} · {self.get_tipo_display()} {self.valor}"

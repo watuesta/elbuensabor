@@ -1,0 +1,2 @@
+{% load formato %}{# Estado de un despacho que ya salió: en reparto, o con las cuentas ya entregadas en Entregas. #}
+{% with cuenta=despacho.cuenta_recibida %}{% if cuenta %}<span class="pastilla pastilla--recibida" title="Cuentas recibidas el {{ cuenta.recepcion.creado_en|date:'j b Y' }}">{% icono "check" %}Cuentas entregadas</span>{% else %}<span class="pastilla pastilla--reparto">{% icono "en_reparto" %}En reparto</span>{% endif %}{% endwith %}

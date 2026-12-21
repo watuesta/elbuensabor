@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load formato %}
+
+{% block acciones %}
+  <a class="boton boton--primario" href="{{ url_xlsx }}" download>{% icono "descargar" %}Excel</a>
+  <a class="boton boton--borde" href="{{ url_csv }}" download>{% icono "descargar" %}CSV</a>
+  {% if imprimir %}
+    <button type="button" class="boton boton--borde" onclick="window.print()">{% icono "imprimir" %}Imprimir o PDF</button>
+  {% else %}
+    <a class="boton boton--borde" href="{{ url_imprimir }}">{% icono "imprimir" %}Imprimir o PDF</a>
+  {% endif %}
+{% endblock %}
+
+{% block contenido %}
+<div class="reportes">
+  <nav class="reportes__menu" aria-label="Reportes">
+    {% for grupo, lista in grupos.items %}
+      <p class="reportes__grupo">{{ grupo }}</p>
+      <ul>
+        {% for r in lista %}
+          <li><a class="reportes__opcion" href="?reporte={{ r.clave }}&{{ periodo_qs }}"{% if r.clave == tipo.clave %} aria-current="page"{% endif %}>{{ r.nombre }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+  </nav>
+
+  <section class="tarjeta reportes__hoja" aria-labelledby="titulo-reporte">
+    {% if imprimir %}
+      <div class="alerta alerta--info no-imprimir" role="status">
+        <p>Vista para imprimir con todas las filas. En el diálogo de impresión puedes elegir «Guardar como PDF». <a href="?{{ consulta_qs }}">Volver al reporte</a></p>
+      </div>
+      <script>window.addEventListener("load", () => window.print());</script>
+    {% endif %}
+    {% if reporte.usa_periodo %}
+      <form method="get" class="reportes__periodo">
+        <input type="hidden" name="reporte" value="{{ tipo.clave }}">
+        <div class="chips-opcion" role="group" aria-label="Periodo">
+          {% for clave, nombre in atajos.items %}
+            <label><input type="radio" name="atajo" value="{{ clave }}" onchange="this.form.desde.disabled = this.form.hasta.disabled = true; this.form.requestSubmit()"{% if atajo == clave %} checked{% endif %}><span>{{ nombre }}</span></label>
+          {% endfor %}
+        </div>
+        <div class="reportes__fechas">
+          <label class="filtro-fecha__campo"><span class="filtro-fecha__etiqueta">Desde</span><input type="date" name="desde" oninput="this.form.querySelectorAll('[name=atajo]').forEach(r => r.checked = false)" value="{{ desde|date:'Y-m-d' }}" max="{{ hoy|date:'Y-m-d' }}"></label>
+          <label class="filtro-fecha__campo"><span class="filtro-fecha__etiqueta">Hasta</span><input type="date" name="hasta" oninput="this.form.querySelectorAll('[name=atajo]').forEach(r => r.checked = false)" value="{{ hasta|date:'Y-m-d' }}"></label>
+          <button type="submit" class="boton boton--primario">Ver</button>
+        </div>
+      </form>
+    {% endif %}
+
+    <header class="reportes__cabeza">
+      <p class="reportes__marca solo-impresion">Arepas El Buen Sabor del Tolima</p>
+      <h2 id="titulo-reporte" class="reportes__titulo">{{ reporte.titulo }}</h2>
+      <p class="tenue">
+        {% if reporte.usa_periodo %}{% if desde == hasta %}{{ desde|date:"j \d\e F \d\e Y" }}{% else %}Del {{ desde|date:"j \d\e F" }} al {{ hasta|date:"j \d\e F \d\e Y" }}{% endif %}{% else %}A hoy, {{ hoy|date:"j \d\e F \d\e Y" }}{% endif %}
+        · {{ reporte.descripcion }}
+      </p>
+      <p class="tenue texto-chico solo-impresion">Generado el {{ ahora|date:"j b Y, g:i a" }} por {{ request.user }}</p>
+    </header>
+
+    {% if reporte.filas %}
+      <div class="tabla-contenedor">
+        <table class="tabla tabla--reporte">
+          <thead><tr>{% for c in reporte.columnas %}<th scope="col"{% if c.tipo == "pesos" or c.tipo == "numero" %} class="num"{% endif %}>{{ c.titulo }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for fila in filas %}
+              <tr>{% for valor in fila %}{% celda_reporte valor reporte.columnas forloop.counter0 %}{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+          {% if reporte.totales %}
+            <tfoot><tr>{% for valor in reporte.totales %}{% celda_reporte valor reporte.columnas forloop.counter0 True %}{% endfor %}</tr></tfoot>
+          {% endif %}
+        </table>
+      </div>
+      {% if reporte.nota %}<p class="tenue texto-chico">{{ reporte.nota }}</p>{% endif %}
+      {% if pagina and pagina.paginator.num_pages > 1 %}
+        {% include "componentes/paginacion.html" with rango=rango_paginas nota="los totales son de todo el periodo" etiqueta="Páginas del reporte" %}
+        {# Ctrl+P en la vista paginada: que el papel diga que faltan filas. #}
+        <p class="tenue texto-chico solo-impresion">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} (filas {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}); los totales son de todo el periodo. Para imprimir todo usa «Imprimir o PDF».</p>
+      {% else %}
+        <p class="tenue texto-chico no-imprimir">{{ reporte.filas|length }} fila{{ reporte.filas|length|pluralize }}.</p>
+      {% endif %}
+    {% else %}
+      <div class="lista-vacia"><p class="lista-vacia__texto">No hay datos para este reporte en el periodo elegido.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

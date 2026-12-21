@@ -1,0 +1,370 @@
+from datetime import date, time, timedelta
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from catalogo.models import Producto
+from core.tests.utils import crear_usuario
+from operacion import servicios
+from operacion.models import Despacho, DespachoItem, Pedido
+from personas.models import Cliente
+from usuarios.models import Usuario
+
+from .utils import crear_empleado, crear_producto
+
+R = Usuario.Rol
+
+
+class BaseCalendario(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.gestion = crear_usuario(R.GESTION)
+        cls.info = crear_usuario(R.INFO)
+        cls.carlos = crear_empleado(cls.gestion)
+        cls.paquete = crear_producto(cls.gestion)
+        cls.masa = crear_producto(cls.gestion, "MASA AMARILLA SIN SAL KG", Producto.Tipo.MASA, 1800)
+        cls.cliente = Cliente(primer_nombre="Marta", primer_apellido="Prueba", nombre_negocio="Tienda Ejemplo")
+        cls.cliente.registrar_autor(cls.gestion)
+        cls.cliente.save()
+        cls.hoy = timezone.localdate()
+
+    def pedido(self, producto=None, cantidad="5", dias=4, **campos):
+        pedido = Pedido(
+            producto=producto or self.masa,
+            cantidad=Decimal(cantidad),
+            fecha_entrega=self.hoy + timedelta(days=dias),
+            hora_entrega=time(8, 0),
+            cliente=self.cliente,
+            empleado=self.carlos,
+            **campos,
+        )
+        pedido.registrar_autor(self.gestion)
+        pedido.save()
+        return pedido
+
+
+class ServiciosCalendarioTests(BaseCalendario):
+    def test_caso_carlos_del_mockup(self):
+        # Carlos tenía 50 paquetes + 10 kg; con el pedido #1 (5 kg) quedó con 50 paquetes + 15 kg.
+        servicios.agregar_item(self.carlos, self.hoy, self.paquete, Decimal("50"), self.gestion)
+        servicios.agregar_item(self.carlos, self.hoy, self.masa, Decimal("10"), self.gestion)
+        pedido = self.pedido()
+        item = servicios.entregar_al_empleado(pedido, self.gestion)
+        despacho = Despacho.objects.get(empleado=self.carlos, fecha=self.hoy)
+        kg = sum(i.cantidad for i in despacho.items.all() if i.producto == self.masa)
+        self.assertEqual(kg, Decimal("15"))
+        self.assertEqual(despacho.total, 127000)
+        self.assertEqual((item.origen, item.pedido, item.total), (DespachoItem.Origen.CALENDARIO, pedido, 9000))
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, Pedido.Estado.ENTREGADO)
+        self.assertEqual(pedido.entregado_por, self.gestion)
+        self.assertEqual(pedido.valor, 9000)
+
+    def test_entregar_crea_el_despacho_si_no_existe(self):
+        servicios.entregar_al_empleado(self.pedido(), self.gestion)
+        self.assertEqual(Despacho.objects.get().fecha, self.hoy)  # cuentas de hoy, no del día de entrega
+
+    def test_entregar_suma_aunque_el_despacho_ya_salio(self):
+        item = servicios.agregar_item(self.carlos, self.hoy, self.paquete, Decimal("50"), self.gestion)
+        servicios.despachar(item.despacho, self.gestion)
+        servicios.entregar_al_empleado(self.pedido(), self.gestion)
+        self.assertEqual(item.despacho.items.count(), 2)
+
+    def test_transiciones_invalidas(self):
+        entregado = self.pedido()
+        servicios.entregar_al_empleado(entregado, self.gestion)
+        cancelado = self.pedido()
+        servicios.cancelar_pedido(cancelado, self.gestion)
+        for accion in (servicios.entregar_al_empleado, servicios.cancelar_pedido):
+            for pedido in (entregado, cancelado):
+                with self.subTest(accion=accion.__name__, estado=pedido.estado), self.assertRaises(ValidationError):
+                    accion(pedido, self.gestion)
+        self.assertEqual(DespachoItem.objects.count(), 1)  # el cancelado no se asignó a nadie
+
+    def test_producto_sin_costo_no_se_entrega(self):
+        sin_costo = crear_producto(self.gestion, "MASA BLANCA POR KG", Producto.Tipo.MASA, None)
+        pedido = self.pedido(producto=sin_costo)
+        with self.assertRaisesMessage(ValidationError, "no tiene costo"):
+            servicios.entregar_al_empleado(pedido, self.gestion)
+        pedido.refresh_from_db()
+        self.assertTrue(pedido.activo)
+
+
+class VistasCalendarioTests(BaseCalendario):
+    def datos(self, **cambios):
+        return {
+            "producto": self.masa.pk,
+            "cantidad": "8",
+            "fecha_entrega": (self.hoy + timedelta(days=7)).isoformat(),
+            "hora_entrega": "09:00",
+            "cliente": self.cliente.pk,
+            "empleado": self.carlos.pk,
+            **cambios,
+        }
+
+    def test_programar_pedido(self):
+        self.client.force_login(self.gestion)
+        respuesta = self.client.post(reverse("pedido_programar"), self.datos(), HTTP_HX_REQUEST="true")
+        self.assertEqual(respuesta["HX-Redirect"], reverse("calendario"))
+        pedido = Pedido.objects.get()
+        self.assertEqual((pedido.estado, pedido.cantidad, pedido.creado_por), (Pedido.Estado.ACTIVO, Decimal("8"), self.gestion))
+        self.assertEqual(pedido.valor, 14400)  # 8 kg × $1.800 (mockup)
+
+    def test_programar_valida(self):
+        self.client.force_login(self.gestion)
+        ayer = (self.hoy - timedelta(days=1)).isoformat()
+        respuesta = self.client.post(
+            reverse("pedido_programar"), self.datos(fecha_entrega=ayer, cliente="", cantidad="0"), HTTP_HX_REQUEST="true"
+        )
+        self.assertContains(respuesta, "anterior a hoy")
+        self.assertContains(respuesta, "Elige un cliente")
+        self.assertContains(respuesta, "mayor que cero")
+        self.assertFalse(Pedido.objects.exists())
+
+    def test_info_programa_pero_no_entrega_ni_ve_montos(self):
+        pedido = self.pedido()
+        self.client.force_login(self.info)
+        respuesta = self.client.post(reverse("pedido_programar"), self.datos())
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(Pedido.objects.latest("pk").creado_por, self.info)
+        pagina = self.client.get(reverse("calendario"), {"mes": pedido.fecha_entrega.strftime("%Y-%m")})
+        self.assertContains(pagina, "MASA AMARILLA SIN SAL KG")
+        self.assertNotContains(pagina, "$9.000")
+        self.assertNotContains(pagina, reverse("pedido_entregar", args=[pedido.pk]))
+        popup = self.client.get(reverse("pedido_programar"))
+        self.assertNotContains(popup, "Valor estimado")
+        self.assertNotContains(popup, "Crear cliente")
+        for url in ("pedido_entregar", "pedido_cancelar"):
+            self.assertEqual(self.client.post(reverse(url, args=[pedido.pk])).status_code, 403)
+        self.assertEqual(self.client.get(reverse("pedido_editar", args=[pedido.pk])).status_code, 403)
+
+    def test_entregar_y_cancelar_desde_la_lista(self):
+        uno, dos = self.pedido(), self.pedido(dias=5)
+        self.client.force_login(self.gestion)
+        self.client.post(reverse("pedido_entregar", args=[uno.pk]))
+        self.client.post(reverse("pedido_cancelar", args=[dos.pk]))
+        uno.refresh_from_db()
+        dos.refresh_from_db()
+        self.assertEqual((uno.estado, dos.estado), (Pedido.Estado.ENTREGADO, Pedido.Estado.CANCELADO))
+        # Un pedido entregado o cancelado ya no se edita.
+        self.assertEqual(self.client.get(reverse("pedido_editar", args=[dos.pk])).status_code, 403)
+
+    def test_calendario_marca_festivos_y_pestana_despachados(self):
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("calendario"), {"mes": "2026-12"})
+        self.assertContains(pagina, "Festivo · Navidad")
+        self.assertContains(pagina, "Inmaculada")
+        self.assertContains(pagina, "Año Nuevo")  # 1 ene aparece en la última semana
+        entregado = self.pedido()
+        servicios.entregar_al_empleado(entregado, self.gestion)
+        self.pedido(dias=6)  # activo: no va en Despachados
+        despachados = self.client.get(reverse("calendario"), {"vista": "despachados"})
+        self.assertEqual(list(despachados.context["despachados"]), [entregado])
+
+    def test_filtros_de_la_lista(self):
+        juan = crear_empleado(self.gestion, "Juan")
+        uno = self.pedido()
+        otro = Pedido(producto=self.paquete, cantidad=1, fecha_entrega=uno.fecha_entrega, hora_entrega=time(7, 30),
+                      cliente=self.cliente, empleado=juan)
+        otro.registrar_autor(self.gestion)
+        otro.save()
+        servicios.cancelar_pedido(otro, self.gestion)
+        self.client.force_login(self.gestion)
+        mes = uno.fecha_entrega.strftime("%Y-%m")
+        # «Todos» deja fuera los cancelados: el de Juan solo sale en su filtro.
+        pagina = self.client.get(reverse("calendario"), {"mes": mes, "empleado": juan.pk})
+        self.assertEqual(list(pagina.context["pedidos"]), [])
+        pagina = self.client.get(reverse("calendario"), {"mes": mes, "empleado": juan.pk, "estado": "cancelados"})
+        self.assertEqual(list(pagina.context["pedidos"]), [otro])
+        pagina = self.client.get(reverse("calendario"), {"mes": mes, "estado": "activos"})
+        self.assertEqual(list(pagina.context["pedidos"]), [uno])
+        self.assertEqual((pagina.context["conteos"]["todos"], pagina.context["conteos"]["cancelados"]), (1, 1))
+        self.assertEqual(self.client.get(reverse("calendario"), {"mes": "basura", "empleado": "x"}).status_code, 200)
+
+
+class CorreccionesCalendarioTests(BaseCalendario):
+    def test_linea_del_calendario_no_se_cambia_ni_se_quita(self):
+        item = servicios.entregar_al_empleado(self.pedido(), self.gestion)
+        with self.assertRaisesMessage(ValidationError, "viene del pedido"):
+            servicios.quitar_item(item, self.gestion)
+        with self.assertRaisesMessage(ValidationError, "viene del pedido"):
+            servicios.cambiar_cantidad(item, Decimal("1"), self.gestion)
+        despacho = item.despacho
+        for filas in ([], [(item.pk, self.paquete, Decimal("5"))], [(item.pk, self.masa, Decimal("2"))]):
+            with self.subTest(filas=filas), self.assertRaises(ValidationError):
+                servicios.editar_despacho(despacho, self.carlos, self.hoy, filas, "", self.gestion)
+        juan = crear_empleado(self.gestion, "Juan")
+        with self.assertRaisesMessage(ValidationError, "otro empleado"):
+            servicios.editar_despacho(despacho, juan, self.hoy, [(item.pk, self.masa, Decimal("5"))], "", self.gestion)
+        # Sí se pueden agregar otros productos dejando la línea del calendario igual.
+        servicios.editar_despacho(
+            despacho, self.carlos, self.hoy, [(item.pk, self.masa, Decimal("5")), (None, self.paquete, Decimal("2"))], "", self.gestion
+        )
+        self.assertEqual(despacho.items.count(), 2)
+
+    def test_editar_no_deshace_una_entrega(self):
+        pedido = self.pedido()
+        self.client.force_login(self.gestion)
+        url = reverse("pedido_editar", args=[pedido.pk])
+        self.client.get(url)
+        servicios.entregar_al_empleado(pedido, self.gestion)  # otro usuario lo entrega mientras tanto
+        datos = {"producto": self.masa.pk, "cantidad": "9", "fecha_entrega": pedido.fecha_entrega.isoformat(),
+                 "hora_entrega": "10:00", "cliente": self.cliente.pk, "empleado": self.carlos.pk}
+        self.assertEqual(self.client.post(url, datos).status_code, 403)
+        pedido.refresh_from_db()
+        self.assertEqual((pedido.estado, pedido.cantidad), (Pedido.Estado.ENTREGADO, Decimal("5")))
+
+    def test_editar_con_cliente_desactivado(self):
+        pedido = self.pedido()
+        self.cliente.activo = False
+        self.cliente.save()
+        self.client.force_login(self.gestion)
+        datos = {"producto": self.masa.pk, "cantidad": "5", "fecha_entrega": pedido.fecha_entrega.isoformat(),
+                 "hora_entrega": "11:30", "cliente": self.cliente.pk, "empleado": self.carlos.pk}
+        self.client.post(reverse("pedido_editar", args=[pedido.pk]), datos)
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.hora_entrega, time(11, 30))
+
+    def test_no_se_programa_producto_sin_costo(self):
+        sin_costo = crear_producto(self.gestion, "MASA BLANCA POR KG", Producto.Tipo.MASA, None)
+        self.client.force_login(self.gestion)
+        datos = {"producto": sin_costo.pk, "cantidad": "1", "fecha_entrega": (self.hoy + timedelta(days=2)).isoformat(),
+                 "hora_entrega": "08:00", "cliente": self.cliente.pk, "empleado": self.carlos.pk}
+        self.assertContains(self.client.post(reverse("pedido_programar"), datos), "debe tener costo")
+        self.assertFalse(Pedido.objects.exists())
+
+    def test_info_no_recibe_el_costo_al_volver_con_errores(self):
+        self.client.force_login(self.info)
+        datos = {"producto": self.masa.pk, "cantidad": "1'+alert(1)+'", "fecha_entrega": "", "hora_entrega": "",
+                 "cliente": self.cliente.pk, "empleado": self.carlos.pk}
+        respuesta = self.client.post(reverse("pedido_programar"), datos)
+        self.assertContains(respuesta, "costo: null")
+        self.assertNotContains(respuesta, "1800")
+        self.assertContains(respuesta, "\\u0027")  # la comilla escapada para JavaScript
+
+    def test_meses_extremos(self):
+        self.client.force_login(self.gestion)
+        for mes in ("9999-12", "1-1", "0-0", "2026-13"):
+            self.assertEqual(self.client.get(reverse("calendario"), {"mes": mes}).status_code, 200)
+
+
+class OrdenPedidosProgramadosTests(BaseCalendario):
+    def test_lo_mas_reciente_arriba_en_cada_estado(self):
+        # Tres pedidos del mismo mes: el día 20 a las 7:00 y a las 9:00, y el día 10.
+        primero = self.hoy.replace(day=1)
+        pedidos = []
+        for dia, hora in ((10, time(8, 0)), (20, time(7, 0)), (20, time(9, 0))):
+            pedido = Pedido(producto=self.masa, cantidad=Decimal("1"), fecha_entrega=primero.replace(day=dia),
+                            hora_entrega=hora, cliente=self.cliente, empleado=self.carlos)
+            pedido.registrar_autor(self.gestion)
+            pedido.save()
+            pedidos.append(pedido)
+        dia10, dia20_temprano, dia20_tarde = pedidos
+        servicios.cancelar_pedido(dia10, self.gestion)
+        self.client.force_login(self.gestion)
+        mes = f"{primero:%Y-%m}"
+        for estado, esperado in (
+            ("todos", [dia20_tarde, dia20_temprano]),  # sin los cancelados
+            ("activos", [dia20_tarde, dia20_temprano]),
+            ("cancelados", [dia10]),
+        ):
+            with self.subTest(estado=estado):
+                pagina = self.client.get(reverse("calendario"), {"mes": mes, "estado": estado})
+                self.assertEqual(list(pagina.context["pedidos"]), esperado)
+
+    def test_lista_con_encabezado_de_columnas(self):
+        self.pedido()
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("calendario"), {"mes": f"{self.hoy + timedelta(days=4):%Y-%m}"})
+        self.assertContains(pagina, 'class="pedidos__cabeza')
+
+
+class PaginacionYDobleClicTests(BaseCalendario):
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def test_pedidos_programados_de_a_diez(self):
+        pedidos = [self.pedido(cantidad=str(n + 1)) for n in range(12)]  # mismo día y hora: manda el más nuevo
+        mes = f"{pedidos[0].fecha_entrega:%Y-%m}"
+        primera = self.client.get(reverse("calendario"), {"mes": mes})
+        self.assertEqual(len(primera.context["pedidos"]), 10)
+        self.assertContains(primera, "Pedidos 1–10 de 12")
+        self.assertContains(primera, f"?mes={mes}&amp;estado=todos&pagina=2")
+        segunda = self.client.get(reverse("calendario"), {"mes": mes, "pagina": "2", "empleado": self.carlos.pk})
+        self.assertEqual(len(segunda.context["pedidos"]), 2)
+        self.assertContains(segunda, f"empleado={self.carlos.pk}&pagina=1")  # conserva el filtro
+        # Lo más reciente arriba también entre páginas.
+        self.assertEqual(primera.context["pedidos"][0], pedidos[-1])
+
+    def test_doble_clic_en_dias_de_hoy_en_adelante(self):
+        pagina = self.client.get(reverse("calendario"))
+        self.assertContains(pagina, f"?fecha={self.hoy:%Y-%m-%d}&volver=")
+        self.assertContains(pagina, "dblclick[!event.target.closest('.chip-dia, .dia__puntos')]")
+        ayer = self.hoy - timedelta(days=1)
+        if ayer.month == self.hoy.month:
+            self.assertNotContains(pagina, f"?fecha={ayer:%Y-%m-%d}&volver=")
+
+    def test_popup_llega_con_la_fecha(self):
+        manana = self.hoy + timedelta(days=1)
+        popup = self.client.get(reverse("pedido_programar"), {"fecha": manana.isoformat()}, HTTP_HX_REQUEST="true")
+        self.assertContains(popup, f'value="{manana:%Y-%m-%d}"')
+        pasado = self.client.get(reverse("pedido_programar"), {"fecha": "2001-01-01"}, HTTP_HX_REQUEST="true")
+        self.assertNotContains(pasado, 'value="2001-01-01"')
+
+    def test_info_tambien_programa_con_doble_clic(self):
+        self.client.force_login(self.info)
+        self.assertContains(self.client.get(reverse("calendario")), "dia--programable")
+
+    def test_programar_vuelve_a_la_primera_pagina(self):
+        volver = reverse("calendario") + "?mes=2026-12&estado=todos&pagina=3"
+        datos = {"producto": self.masa.pk, "cantidad": "2", "fecha_entrega": (self.hoy + timedelta(days=1)).isoformat(),
+                 "hora_entrega": "08:00", "cliente": self.cliente.pk, "empleado": self.carlos.pk, "volver": volver}
+        respuesta = self.client.post(reverse("pedido_programar"), datos, HTTP_HX_REQUEST="true")
+        self.assertEqual(respuesta["HX-Redirect"], reverse("calendario") + "?mes=2026-12&estado=todos")
+
+
+class CanceladosYMasPedidosTests(BaseCalendario):
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def test_cancelados_fuera_de_todos_y_del_calendario(self):
+        vigente = self.pedido()
+        cancelado = self.pedido()
+        servicios.cancelar_pedido(cancelado, self.gestion)
+        mes = f"{vigente.fecha_entrega:%Y-%m}"
+        pagina = self.client.get(reverse("calendario"), {"mes": mes})
+        self.assertEqual(list(pagina.context["pedidos"]), [vigente])
+        self.assertEqual((pagina.context["conteos"]["todos"], pagina.context["conteos"]["cancelados"]), (1, 1))
+        chips = [p for semana in pagina.context["semanas"] for dia in semana for p in dia["pedidos"]]
+        self.assertEqual(chips, [vigente])
+        self.assertNotContains(pagina, "leyenda__color--cancelado")
+        cancelados = self.client.get(reverse("calendario"), {"mes": mes, "estado": "cancelados"})
+        self.assertEqual(list(cancelados.context["pedidos"]), [cancelado])
+
+    def test_mas_de_tres_pedidos_en_un_dia(self):
+        pedidos = [self.pedido(cantidad=str(n + 1)) for n in range(5)]
+        dia = pedidos[0].fecha_entrega
+        pagina = self.client.get(reverse("calendario"), {"mes": f"{dia:%Y-%m}"})
+        casilla = next(d for semana in pagina.context["semanas"] for d in semana if d["fecha"] == dia)
+        cupo = 2 if casilla["festivo"] else 3
+        self.assertEqual(len(casilla["visibles"]), cupo - 1)
+        self.assertEqual(casilla["mas"], 5 - (cupo - 1))
+        self.assertContains(pagina, f"+{casilla['mas']} más")
+        popup = self.client.get(reverse("pedidos_dia", args=[dia.isoformat()]), HTTP_HX_REQUEST="true")
+        for pedido in pedidos:
+            self.assertContains(popup, f"#{pedido.pk} ")
+        self.assertContains(popup, "Programar otro este día")
+
+    def test_hasta_tres_caben_sin_mas(self):
+        from operacion.views_calendario import chips_del_dia
+
+        self.assertEqual(chips_del_dia([1, 2, 3], None), ([1, 2, 3], 0))
+        self.assertEqual(chips_del_dia([1, 2, 3, 4], None), ([1, 2], 2))
+        self.assertEqual(chips_del_dia([1, 2, 3], "Navidad"), ([1], 2))  # el festivo ocupa un lugar
+
+    def test_dia_invalido(self):
+        self.assertEqual(self.client.get(reverse("pedidos_dia", args=["2026-13-01"])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("pedidos_dia", args=["x"])).status_code, 404)

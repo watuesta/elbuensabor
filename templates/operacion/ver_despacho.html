@@ -1,0 +1,34 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}Detalle del despacho{% endblock %}
+{% block modal_subtitulo %}{{ despacho.fecha|date:"l j \d\e F \d\e Y"|capfirst }}{% endblock %}
+{% block modal_cuerpo %}
+  <dl class="datos">
+    <div><dt>EMPLEADO</dt><dd>{{ despacho.empleado.nombre_completo }}</dd></div>
+    <div><dt>ESTADO</dt><dd>{% if despacho.abierto %}<span class="pastilla">Por despachar</span>{% elif despacho.cuenta_recibida %}<span class="pastilla pastilla--recibida">{% icono "check" %}Cuentas entregadas el {{ despacho.cuenta_recibida.recepcion.creado_en|date:"j b Y" }}</span>{% else %}<span class="pastilla pastilla--activo">✓ Entregado</span>{% endif %}</dd></div>
+    <div><dt>FECHA DE DESPACHO</dt><dd>{{ despacho.fecha|date:"Y-m-d" }}</dd></div>
+    <div><dt>DESPACHADO POR</dt><dd>{{ despacho.despachado_por|default:"—" }}</dd></div>
+  </dl>
+  <h3 class="seccion__titulo seccion__titulo--chico">Productos entregados ({{ n_items }})</h3>
+  <ul class="lineas">
+    {% for item in items %}
+      <li class="linea">
+        <div>
+          <b>{{ item.producto.nombre }}</b>
+          <span class="linea__meta">Asignado {{ item.creado_en|date:"Y-m-d" }} · por {% if item.origen == "CALENDARIO" %}calendario{% else %}{{ item.creado_por }}{% endif %}</span>
+        </div>
+        <div class="linea__valores"><span class="tenue">{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }}</span><b>{{ item.total|cop }}</b></div>
+      </li>
+    {% endfor %}
+  </ul>
+  <div class="totales">
+    <div class="totales__fila"><span>Total entregado</span><b>{{ total|cop }}</b></div>
+    <div class="totales__fila totales__fila--fuerte"><span>A pagar al empleado ({{ porcentaje|porcentaje }})</span><b>{{ a_pagar|cop }}</b></div>
+  </div>
+{% endblock %}
+{% block modal_pie %}
+  <button type="button" class="boton boton--borde" @click="cerrar()">Cerrar</button>
+  {% if not despacho.cuenta_recibida %}
+    <button type="button" class="boton boton--primario" hx-get="{% url 'despacho_editar' despacho.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar despacho</button>
+  {% endif %}
+{% endblock %}

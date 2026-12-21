@@ -19,7 +19,7 @@ No inventes la respuesta a estas preguntas. Pregúntale a Will o deja la decisi�
 - [ ] Vista Usuarios: agregar el rol **Info** (el mockup solo muestra Super admin, Admin y Gestión).
 - [ ] Login, recuperar contraseña y el enlace de "crear contraseña" para usuarios nuevos.
 - [ ] Cobro posterior de créditos de clientes.
-- [ ] Exportar (botón en Despachos): formato por definir (CSV/Excel/PDF).
+- [x] Exportar (botón en Despachos): abre el reporte de Despachos del día; CSV para Excel + imprimir/PDF (decidido 2026-12-20).
 
 ## Técnicos
 

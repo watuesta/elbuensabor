@@ -1,0 +1,15 @@
+{% load formato %}
+<div class="acciones">
+  {% if puede_editar %}
+    <a class="boton-icono boton-icono--editar" href="{% url url_editar item.pk %}{{ consulta_lista }}" aria-label="Editar {{ item }}" title="Editar">{% icono "editar" %}</a>
+  {% endif %}
+  {% if puede_eliminar and url_eliminar %}
+    <form method="post" action="{% url url_eliminar item.pk %}"
+          data-confirmar-titulo="Eliminar"
+          data-confirmar="«{{ item }}» deja de aparecer en listas y buscadores. Lo que ya se registró con él no cambia."
+          data-confirmar-boton="Sí, eliminar">
+      {% csrf_token %}
+      <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Eliminar {{ item }}" title="Eliminar">{% icono "eliminar" %}</button>
+    </form>
+  {% endif %}
+</div>

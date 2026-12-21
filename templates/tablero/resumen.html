@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% load formato %}
+
+{% block subtitulo %}
+  <p id="en-vivo" class="en-vivo"><span class="en-vivo__punto" aria-hidden="true"></span>En vivo · {{ hoy|date:"l j b Y"|lower }} · actualizado {{ ahora|time:"g:i a" }}</p>
+{% endblock %}
+
+{% block acciones %}
+  <nav class="pestanas" aria-label="Periodo">
+    <a class="pestanas__opcion" href="?periodo=hoy"{% if periodo == "hoy" %} aria-current="page"{% endif %}>Hoy</a>
+    <a class="pestanas__opcion" href="?periodo=semana"{% if periodo == "semana" %} aria-current="page"{% endif %}>Semana</a>
+    <a class="pestanas__opcion" href="?periodo=mes"{% if periodo == "mes" %} aria-current="page"{% endif %}>Mes</a>
+  </nav>
+{% endblock %}
+
+{% block contenido %}
+{# Se refresca solo cada minuto («en vivo»). #}
+<div id="trabajo" class="resumen" hx-get="{{ request.get_full_path }}" hx-trigger="every 60s" hx-select="#trabajo" hx-target="this" hx-swap="outerHTML" hx-select-oob="#en-vivo">
+  {% with k=kpis %}
+  <div class="resumen__kpis">
+    <div class="kpi kpi--destacado">
+      <span class="kpi__etiqueta">DESPACHADO {{ periodo_texto|upper }}</span>
+      <span class="kpi__valor">{{ k.despachado|cop }}</span>
+      <span class="kpi__detalle">{{ k.vendedores_en_reparto }} vendedor{{ k.vendedores_en_reparto|pluralize:"es" }} en reparto</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi__etiqueta">RECIBIDO {{ periodo_texto|upper }}</span>
+      <span class="kpi__valor">{{ k.recibido|cop }}</span>
+      <span class="kpi__detalle">{{ k.cuentas_cerradas }} cuenta{{ k.cuentas_cerradas|pluralize }} cerrada{{ k.cuentas_cerradas|pluralize }}{% if k.ventas_genericas %} · {{ k.ventas_genericas }} venta{{ k.ventas_genericas|pluralize }}{% endif %}{% if k.medio_recibido %} · {{ k.medio_recibido }}{% endif %}</span>
+    </div>
+    <a class="kpi kpi--enlace" href="{% url 'entregas' %}">
+      <span class="kpi__etiqueta">POR RECIBIR DE VENDEDORES</span>
+      <span class="kpi__valor">{{ k.por_recibir|cop }}</span>
+      <span class="kpi__detalle">{{ k.cuentas_por_recibir }} cuenta{{ k.cuentas_por_recibir|pluralize }}{% if k.dias_mas_vieja %} · la más vieja de hace {{ k.dias_mas_vieja }} día{{ k.dias_mas_vieja|pluralize }}{% endif %}</span>
+    </a>
+    <div class="kpi">
+      <span class="kpi__etiqueta">CRÉDITOS POR COBRAR</span>
+      <span class="kpi__valor">{{ k.creditos|cop }}</span>
+      <span class="kpi__detalle">{{ k.clientes_con_credito }} cliente{{ k.clientes_con_credito|pluralize }}</span>
+    </div>
+    <div class="kpi resumen__kpi-ganancia">
+      <span class="kpi__etiqueta">GANANCIA VENDEDORES {{ periodo_texto|upper }}</span>
+      <span class="kpi__valor">{{ k.ganancia|cop }}</span>
+      <span class="kpi__detalle">De cuentas cerradas y ventas · {{ k.ganancia_pagada|cop }} pagada · {{ k.ganancia_por_pagar|cop }} por pagar</span>
+    </div>
+  </div>
+  {% endwith %}
+
+  <div class="resumen__grilla">
+    <section class="tarjeta resumen__grafica" aria-labelledby="titulo-grafica">
+      <div class="resumen__cabeza">
+        <h2 id="titulo-grafica" class="seccion__titulo">Ventas por día · {% if periodo == "semana" %}esta semana{% else %}{{ rango.0|date:"F"|lower }}{% endif %}</h2>
+        <span class="tenue texto-chico">Promedio diario <b class="texto-fuerte">{{ grafica.promedio|cop }}</b></span>
+      </div>
+      <div class="grafica">
+        <div class="grafica__area">
+          {% for guia in grafica.guias %}
+            <div class="grafica__guia" style="bottom: {{ guia.alto|stringformat:'s' }}%"><span>{{ guia.texto }}</span></div>
+          {% endfor %}
+          <ol class="grafica__barras">
+            {% for barra in grafica.barras %}
+              <li class="grafica__col{% if barra.es_hoy %} grafica__col--hoy{% elif barra.festivo %} grafica__col--festivo{% endif %}"
+                  title="{{ barra.fecha|date:'j b' }}{% if barra.festivo %} · {{ barra.festivo }}{% endif %}: {{ barra.valor|cop }}">
+                {% if barra.es_hoy and barra.valor %}<span class="grafica__valor">{{ barra.valor|cop }}</span>{% endif %}
+                <span class="grafica__barra{% if barra.valor %} grafica__barra--con-valor{% endif %}" style="height: {{ barra.alto|stringformat:'s' }}%"></span>
+                <span class="visualmente-oculto">{{ barra.fecha|date:"j b" }}: {{ barra.valor|cop }}</span>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+        <div class="grafica__dias" aria-hidden="true">
+          {% for barra in grafica.barras %}<span class="{% if barra.es_hoy %}grafica__dia--hoy{% elif barra.festivo %}grafica__dia--festivo{% endif %}">{% if periodo == "semana" %}{{ barra.fecha|date:"D j" }}{% else %}{{ barra.fecha|date:"j" }}{% endif %}</span>{% endfor %}
+        </div>
+      </div>
+      <p class="leyenda">
+        <span><i class="leyenda__muestra leyenda__muestra--hoy"></i>Hoy ({{ hoy|date:"l j"|lower }})</span>
+        {% for fecha, nombre in grafica.festivos.items %}<span><i class="leyenda__muestra leyenda__muestra--festivo"></i>Festivo ({{ fecha|date:"j b" }})</span>{% endfor %}
+      </p>
+    </section>
+
+    <section class="tarjeta resumen__numeros" aria-labelledby="titulo-numeros">
+      <h2 id="titulo-numeros" class="seccion__titulo">{% if periodo == "semana" %}La semana{% else %}{{ rango.0|date:"F"|capfirst }}{% endif %} en números</h2>
+      {% with n=numeros %}
+      <dl class="numeros">
+        <div><dt>Ventas {% if periodo == "semana" %}de la semana{% else %}del mes{% endif %}</dt><dd>{{ n.ventas|cop }}</dd></div>
+        <div><dt>Ganancia vendedores{% if n.porcentaje is not None %} ({{ n.porcentaje|porcentaje }}){% endif %}</dt><dd>− {{ n.ganancia|cop }}</dd></div>
+        <div><dt><a href="{% url 'compras' %}">Compras de insumos</a></dt><dd>− {{ n.compras|cop }}</dd></div>
+        <div><dt><a href="{% url 'nomina' %}">Nómina pagada</a></dt><dd>− {{ n.nomina|cop }}</dd></div>
+        <div><dt><a href="{% url 'gastos' %}">Gastos</a></dt><dd>− {{ n.gastos|cop }}</dd></div>
+      </dl>
+      <div class="utilidad"><span>Utilidad estimada</span><b>{{ n.utilidad|cop }}</b></div>
+      {% endwith %}
+      <p class="campo__ayuda">Del {{ rango.0|date:"j" }} al {{ rango.1|date:"j b" }} · ventas = vendido menos devoluciones, más ventas genéricas.</p>
+    </section>
+
+    <section class="tarjeta resumen__vendedores" aria-labelledby="titulo-vendedores">
+      <h2 id="titulo-vendedores" class="seccion__titulo">Ventas por vendedor · {% if periodo == "semana" %}semana{% else %}{{ rango.0|date:"F"|lower }}{% endif %}</h2>
+      {% for fila in vendedores %}
+        <div class="vendedor-barra">
+          <div class="vendedor-barra__cabeza">
+            {% if fila.empleado %}
+              <span class="avatar avatar--vino" aria-hidden="true">{{ fila.empleado.iniciales }}</span>
+              <b>{{ fila.empleado.nombre_pila }}</b>
+            {% else %}
+              <span class="avatar avatar--vino" aria-hidden="true">{% icono "ventas" %}</span>
+              <b>Ventas directas</b>
+            {% endif %}
+            <b class="vendedor-barra__valor">{{ fila.vendido|cop }}</b>
+          </div>
+          <div class="vendedor-barra__pista"><span style="width: {{ fila.ancho|stringformat:'s' }}%"></span></div>
+          <span class="tenue texto-chico">{% if fila.por_recibir %}{{ fila.por_recibir|cop }} por recibir{% if fila.dias_por_recibir > 1 %} · {{ fila.dias_por_recibir }} días{% endif %}{% elif fila.empleado %}Al día{% else %}De contado, sin vendedor{% endif %}</span>
+        </div>
+      {% empty %}
+        <p class="paso__vacio">Todavía no hay ventas en este periodo.</p>
+      {% endfor %}
+    </section>
+
+    <section class="tarjeta resumen__vende" aria-labelledby="titulo-vende">
+      <h2 id="titulo-vende" class="seccion__titulo">Qué se vende · {% if periodo == "semana" %}semana{% else %}{{ rango.0|date:"F"|lower }}{% endif %}</h2>
+      {% with q=que_se_vende %}
+      {% if q.total %}
+        <div class="apilada" aria-hidden="true">
+          {% for t in q.tipos %}{% if t.porcentaje %}<span class="apilada__{{ t.clave|lower }}" style="width: {{ t.porcentaje }}%"></span>{% endif %}{% endfor %}
+        </div>
+        <div class="apilada__leyenda">
+          {% for t in q.tipos %}
+            <div><b><i class="leyenda__muestra leyenda__muestra--{{ t.clave|lower }}"></i>{{ t.tipo }} {{ t.porcentaje }}%</b><span class="tenue">{{ t.valor|cop }}</span></div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="paso__vacio">Todavía no hay ventas en este periodo.</p>
+      {% endif %}
+      <dl class="numeros numeros--chico">
+        <div><dt>Devoluciones</dt><dd>{{ q.devoluciones|floatformat:"-1" }}% del despachado</dd></div>
+        <div><dt>Producto más vendido</dt><dd>{{ q.mas_vendido.nombre|default:"—" }}</dd></div>
+      </dl>
+      {% endwith %}
+    </section>
+
+    <section class="tarjeta resumen__atender" aria-labelledby="titulo-atender">
+      <div class="resumen__cabeza">
+        <h2 id="titulo-atender" class="seccion__titulo">Para atender</h2>
+        {% if alertas %}<span class="contador contador--vino">{{ alertas|length }}</span>{% endif %}
+      </div>
+      {% for alerta in alertas %}
+        <a class="atender atender--{{ alerta.nivel }}" href="{{ alerta.url }}">
+          {% if alerta.nivel == "critica" %}{% icono "alerta" %}{% else %}{% icono "info" %}{% endif %}
+          <span><b>{{ alerta.titulo }}</b><span class="atender__detalle">{{ alerta.detalle }}</span></span>
+        </a>
+      {% empty %}
+        <p class="paso__vacio">{% icono "check" %} Nada pendiente.</p>
+      {% endfor %}
+    </section>
+
+    <section class="tarjeta resumen__proximos" aria-labelledby="titulo-proximos">
+      <div class="resumen__cabeza">
+        <h2 id="titulo-proximos" class="seccion__titulo">Próximos pedidos</h2>
+        <a class="enlace" href="{% url 'calendario' %}">Ver calendario</a>
+      </div>
+      <ul class="proximos">
+        {% for evento in proximos %}
+          <li>
+            {% if evento.pedido %}
+              {% with p=evento.pedido %}
+              <div>
+                <span class="tenue texto-chico">{{ p.fecha_entrega|date:"D j b"|capfirst }} · {{ p.hora_entrega|time:"g:i a" }}</span>
+                <b>{{ p.producto.nombre }} · {{ p.cantidad|cantidad }} {{ p.producto.unidad_corta }}</b>
+                <span class="tenue texto-chico">{{ p.cliente.nombre_completo }} → {{ p.empleado.nombre_pila }}</span>
+              </div>
+              <span class="pastilla pastilla--arepas">ACTIVO</span>
+              {% endwith %}
+            {% else %}
+              <div>
+                <span class="tenue texto-chico">{{ evento.fecha|date:"D j b"|capfirst }}</span>
+                <b>Festivo · {{ evento.festivo }}</b>
+                {% if evento.sin_pedidos %}<span class="tenue texto-chico">Sin pedidos programados</span>{% endif %}
+              </div>
+              <span class="pastilla pastilla--festivo">FESTIVO</span>
+            {% endif %}
+          </li>
+        {% empty %}
+          <li class="paso__vacio">No hay pedidos programados.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

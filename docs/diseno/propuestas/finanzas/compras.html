@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compras · Propuesta · El Buen Sabor</title>
+  <link rel="icon" href="../../../../static/img/chef-icono.png">
+  <link rel="stylesheet" href="../../../../static/css/tokens.css">
+  <link rel="stylesheet" href="../../../../static/css/app.css">
+  <script src="../../../../static/js/app.js" defer></script>
+  
+  <script src="../../../../static/vendor/alpine-3.17.6.min.js" defer></script>
+<style>
+/* Solo para la propuesta: estilos nuevos que irían a app.css */
+.mes-nav { display: flex; align-items: center; gap: 8px; }
+.mes-nav__mes { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; min-width: 170px; justify-content: center;
+  background: #fff; border: 1px solid var(--borde-fuerte); border-radius: var(--radio); font-weight: 700; text-transform: capitalize; }
+.resumen-mes { display: flex; flex-direction: column; gap: 12px; }
+.resumen-mes__fila { display: flex; flex-direction: column; gap: 6px; }
+.resumen-mes__cabeza { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.resumen-mes__cabeza b:last-child { margin-left: auto; }
+.resumen-mes__pista { height: 8px; border-radius: 999px; background: var(--fondo); overflow: hidden; }
+.resumen-mes__pista span { display: block; height: 100%; background: var(--serie-1); border-radius: 999px; }
+.chips-opcion { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips-opcion label { position: relative; }
+.chips-opcion input { position: absolute; opacity: 0; inset: 0; }
+.chips-opcion span { display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--borde-fuerte); background: #fff; font-size: 13px; font-weight: 600; color: var(--vinotinto-700); cursor: pointer; }
+.chips-opcion input:checked + span { background: var(--vinotinto); border-color: var(--vinotinto); color: #fff; }
+.tabla tfoot th, .tabla tfoot td { background: #FDF7E6; font-weight: 700; }
+.campos-par .campo input { min-width: 0; }
+.tabla .persona__datos b { white-space: nowrap; }
+.kpi__valor--texto { font-size: 19px; line-height: 1.25; }
+.propuesta { margin: 0; padding: 10px 14px; border-radius: var(--radio); border: 1.5px dashed var(--dorado); background: #fff; font-size: 13px; color: var(--vinotinto-900); }
+</style>
+</head>
+<body x-data="{ menuAbierto: false }" @keydown.escape.window="menuAbierto = false">
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="app">
+    
+    <header class="barra-movil">
+      <button type="button" class="barra-movil__menu" aria-label="Abrir menú"
+              aria-controls="navegacion" :aria-expanded="menuAbierto" @click="menuAbierto = true">
+        <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <span class="barra-movil__titulo">Compras</span>
+      <img class="chef" src="../../../../static/img/chef-icono.png" alt="El Buen Sabor del Tolima" width="46" height="46">
+    </header>
+
+    <div class="velo" x-show="menuAbierto" x-transition.opacity @click="menuAbierto = false" x-cloak></div>
+
+    
+    <aside id="navegacion" class="lateral" :class="{ 'lateral--abierta': menuAbierto }" aria-label="Menú principal">
+      <button type="button" class="lateral__cerrar" aria-label="Cerrar menú" @click="menuAbierto = false">
+        <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <a class="lateral__marca" href="#/">
+        <img class="lateral__logo" src="../../../../static/img/logo-sello.png" alt="Arepas El Buen Sabor del Tolima" width="148" height="148">
+        <img class="lateral__chef chef" src="../../../../static/img/chef-icono.png" alt="Arepas El Buen Sabor del Tolima" width="60" height="60">
+      </a>
+      <nav class="nav">
+        
+          <div class="nav__grupo nav__grupo--inicio">
+            <span class="nav__titulo">INICIO</span>
+            
+              <a href="#/resumen/" title="Resumen del negocio"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/></svg><span class="nav__texto">Resumen del negocio</span>
+              </a>
+            
+          </div>
+        
+          <div class="nav__grupo nav__grupo--operacion">
+            <span class="nav__titulo">OPERACIÓN</span>
+            
+              <a href="#/despachos/" title="Despachos"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg><span class="nav__texto">Despachos</span>
+              </a>
+            
+              <a href="#/en-reparto/" title="En reparto"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="nav__texto">En reparto</span>
+              </a>
+            
+              <a href="#/calendario/" title="Calendario de pedidos"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="nav__texto">Calendario de pedidos</span>
+              </a>
+            
+              <a href="#/entregas/" title="Entregas"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/><path d="M12 3v8M9 8l3 3 3-3"/></svg><span class="nav__texto">Entregas</span>
+              </a>
+            
+          </div>
+        
+          <div class="nav__grupo nav__grupo--gestion">
+            <span class="nav__titulo">GESTIÓN</span>
+            
+              <a href="#/productos/" title="Productos"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span class="nav__texto">Productos</span>
+              </a>
+            
+              <a href="#/empleados/" title="Empleados">
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c.8-1.6 2.2-2.5 4-2.5s3.2.9 4 2.5"/></svg><span class="nav__texto">Empleados</span>
+              </a>
+            
+              <a href="#/clientes/" title="Clientes"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18"/><path d="M9 20v-6h6v6"/></svg><span class="nav__texto">Clientes</span>
+              </a>
+            
+          </div>
+        
+          <div class="nav__grupo nav__grupo--finanzas">
+            <span class="nav__titulo">FINANZAS</span>
+            
+              <a href="#/compras/" aria-current="page" title="Compras"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12L22 7H6"/></svg><span class="nav__texto">Compras</span>
+              </a>
+            
+              <a href="#/nomina/" title="Nómina"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6"/></svg><span class="nav__texto">Nómina</span>
+              </a>
+            
+              <a href="#/gastos/" title="Gastos"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span class="nav__texto">Gastos</span>
+              </a>
+            
+          </div>
+        
+          <div class="nav__grupo nav__grupo--sistema">
+            <span class="nav__titulo">SISTEMA</span>
+            
+              <a href="#/usuarios/" title="Usuarios"
+                 >
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.3.6 3.5 2.8 3.5 6"/></svg><span class="nav__texto">Usuarios</span>
+              </a>
+            
+          </div>
+        
+      </nav>
+      <div class="tarjeta-usuario">
+        <span class="avatar" aria-hidden="true">W</span>
+        <span class="tarjeta-usuario__datos">
+          <span class="tarjeta-usuario__nombre">Will</span>
+          <span class="tarjeta-usuario__rol">Super admin</span>
+        </span>
+        <form method="post" action="/cuenta/salir/">
+          
+          <button type="submit" class="tarjeta-usuario__salir" aria-label="Cerrar sesión" title="Cerrar sesión"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
+        </form>
+      </div>
+    </aside>
+
+    <main id="contenido" class="contenido">
+  <header class="encabezado">
+    <div><span class="miga">Finanzas / Compras</span><h1 class="titulo-vista">Compras</h1></div>
+    <div class="encabezado__acciones">
+      <nav class="mes-nav" aria-label="Mes"><a class="navegador-dia__flecha" href="#" aria-label="Mes anterior"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><span class="mes-nav__mes">diciembre 2026</span><a class="navegador-dia__flecha" href="#" aria-label="Mes siguiente"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></nav>
+      <button type="button" class="boton boton--accion boton--nuevo" @click="$dispatch('abrir-formulario')"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nueva compra</button>
+    </div>
+  </header>
+  <div class="catalogo" x-data="{ formAbierto: false }" @abrir-formulario.window="formAbierto = true" @keydown.escape.window="formAbierto = false">
+    <div class="catalogo__principal">
+      <p class="propuesta">Propuesta de diseño para aprobar · datos inventados. Solo Admin y Super admin ven esta vista.</p>
+      <div class="kpis"><div class="kpi kpi--destacado"><span class="kpi__etiqueta">COMPRAS DE DICIEMBRE</span><span class="kpi__valor">$1.450.000</span><span class="kpi__detalle">6 compras</span></div><div class="kpi"><span class="kpi__etiqueta">PROVEEDOR PRINCIPAL</span><span class="kpi__valor kpi__valor--texto">Molinos del Tolima</span><span class="kpi__detalle">$1.140.000</span></div><div class="kpi"><span class="kpi__etiqueta">PROMEDIO POR COMPRA</span><span class="kpi__valor">$241.666</span></div></div>
+      
+      <section class="tarjeta lista" aria-label="Lista">
+        <div class="lista__buscador"><div class="lista__buscar"><div class="combobox"><div class="combobox__campo"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="text" placeholder="Buscar en compras…" aria-label="Buscar"></div></div></div></div>
+        <div class="tabla-contenedor solo-amplio"><table class="tabla">
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Proveedor</th><th scope="col">Qué se compró</th><th scope="col">Medio</th><th scope="col" class="num">Valor</th><th scope="col" class="num">Acciones</th></tr></thead><tbody><tr><td>18 dic</td><td><b>Molinos del Tolima</b></td><td>Maíz amarillo · 10 bultos</td><td><span class="pastilla pastilla--borde">Transferencia</span></td><td class="num"><b>$420.000</b></td><td class="num"><div class="acciones"><a class="boton-icono boton-icono--editar" href="#" title="Editar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a><button type="button" class="boton-icono boton-icono--eliminar" title="Eliminar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></td></tr><tr><td>15 dic</td><td><b>Empaques El Llano</b></td><td>Bolsas para paquete × 1.000</td><td><span class="pastilla pastilla--borde">Efectivo</span></td><td class="num"><b>$85.000</b></td><td class="num"><div class="acciones"><a class="boton-icono boton-icono--editar" href="#" title="Editar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a><button type="button" class="boton-icono boton-icono--eliminar" title="Eliminar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></td></tr><tr><td>12 dic</td><td><b>Molinos del Tolima</b></td><td>Maíz blanco · 8 bultos</td><td><span class="pastilla pastilla--borde">Transferencia</span></td><td class="num"><b>$400.000</b></td><td class="num"><div class="acciones"><a class="boton-icono boton-icono--editar" href="#" title="Editar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a><button type="button" class="boton-icono boton-icono--eliminar" title="Eliminar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></td></tr><tr><td>10 dic</td><td><b>GasCentro</b></td><td>Pipeta de gas 100 lb</td><td><span class="pastilla pastilla--borde">Efectivo</span></td><td class="num"><b>$180.000</b></td><td class="num"><div class="acciones"><a class="boton-icono boton-icono--editar" href="#" title="Editar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a><button type="button" class="boton-icono boton-icono--eliminar" title="Eliminar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></td></tr><tr><td>6 dic</td><td><b>Salsamentaria Don Jorge</b></td><td>Sal · 50 kg</td><td><span class="pastilla pastilla--borde">Efectivo</span></td><td class="num"><b>$45.000</b></td><td class="num"><div class="acciones"><a class="boton-icono boton-icono--editar" href="#" title="Editar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a><button type="button" class="boton-icono boton-icono--eliminar" title="Eliminar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></td></tr><tr><td>3 dic</td><td><b>Molinos del Tolima</b></td><td>Maíz amarillo · 8 bultos</td><td><span class="pastilla pastilla--borde">Transferencia</span></td><td class="num"><b>$320.000</b></td><td class="num"><div class="acciones"><a class="boton-icono boton-icono--editar" href="#" title="Editar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a><button type="button" class="boton-icono boton-icono--eliminar" title="Eliminar"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></td></tr></tbody>
+          <tfoot><tr><th scope="row" colspan="4">Total del mes</th><td class="num">$1.450.000</td><td></td></tr></tfoot>
+        </table></div>
+        <h2 class="tarjetas__titulo solo-movil">6 registros · $1.450.000</h2>
+        <ul class="tarjetas solo-movil"><li class="tarjeta-item"><div class="tarjeta-item__datos"><b class="tarjeta-item__titulo">Molinos del Tolima</b><span class="tarjeta-item__meta">18 dic · Maíz amarillo · 10 bultos · Transferencia</span><span class="tarjeta-item__monto">$420.000</span></div><div class="acciones"><a class="boton-icono boton-icono--editar" href="#"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a></div></li><li class="tarjeta-item"><div class="tarjeta-item__datos"><b class="tarjeta-item__titulo">Empaques El Llano</b><span class="tarjeta-item__meta">15 dic · Bolsas para paquete × 1.000 · Efectivo</span><span class="tarjeta-item__monto">$85.000</span></div><div class="acciones"><a class="boton-icono boton-icono--editar" href="#"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a></div></li><li class="tarjeta-item"><div class="tarjeta-item__datos"><b class="tarjeta-item__titulo">Molinos del Tolima</b><span class="tarjeta-item__meta">12 dic · Maíz blanco · 8 bultos · Transferencia</span><span class="tarjeta-item__monto">$400.000</span></div><div class="acciones"><a class="boton-icono boton-icono--editar" href="#"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a></div></li><li class="tarjeta-item"><div class="tarjeta-item__datos"><b class="tarjeta-item__titulo">GasCentro</b><span class="tarjeta-item__meta">10 dic · Pipeta de gas 100 lb · Efectivo</span><span class="tarjeta-item__monto">$180.000</span></div><div class="acciones"><a class="boton-icono boton-icono--editar" href="#"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a></div></li><li class="tarjeta-item"><div class="tarjeta-item__datos"><b class="tarjeta-item__titulo">Salsamentaria Don Jorge</b><span class="tarjeta-item__meta">6 dic · Sal · 50 kg · Efectivo</span><span class="tarjeta-item__monto">$45.000</span></div><div class="acciones"><a class="boton-icono boton-icono--editar" href="#"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a></div></li><li class="tarjeta-item"><div class="tarjeta-item__datos"><b class="tarjeta-item__titulo">Molinos del Tolima</b><span class="tarjeta-item__meta">3 dic · Maíz amarillo · 8 bultos · Transferencia</span><span class="tarjeta-item__monto">$320.000</span></div><div class="acciones"><a class="boton-icono boton-icono--editar" href="#"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a></div></li></ul>
+      </section>
+    </div>
+    <div class="catalogo__lateral">
+      <div class="velo-form" x-show="formAbierto" x-cloak @click="formAbierto = false"></div>
+      <section id="formulario" class="formulario" :class="{ 'formulario--abierto': formAbierto }" aria-labelledby="titulo-formulario">
+        <header class="formulario__cabeza"><h2 id="titulo-formulario" class="formulario__titulo">Nueva compra</h2><span class="formulario__nota">* obligatorio</span>
+          <button type="button" class="formulario__cerrar" aria-label="Cerrar" @click="formAbierto = false"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+        <form class="formulario__cuerpo" onsubmit="return false">
+          <div class="campo"><label class="campo__etiqueta">Fecha<span class="obligatorio" aria-hidden="true">*</span></label><input type="date" value="2026-12-19"><p class="campo__ayuda">Por defecto, hoy.</p></div><div class="campo"><label class="campo__etiqueta">Proveedor<span class="obligatorio" aria-hidden="true">*</span></label><input type="text" placeholder="Ej.: Molinos del Tolima" list="proveedores"><p class="campo__ayuda">Sugiere los proveedores ya usados.</p></div><div class="campo"><label class="campo__etiqueta">Qué se compró<span class="obligatorio" aria-hidden="true">*</span></label><input type="text" placeholder="Ej.: Maíz amarillo · 10 bultos"></div><div class="campo"><label class="campo__etiqueta">Valor (COP)<span class="obligatorio" aria-hidden="true">*</span></label><span class="campo__grupo"><span class="campo__afijo">$</span><input inputmode="numeric" placeholder="420.000"></span></div><div class="campo"><label class="campo__etiqueta">Medio de pago<span class="obligatorio" aria-hidden="true">*</span></label><div class="segmentado"><label class="segmentado__opcion"><input type="radio" name="medio" checked><span>Efectivo</span></label><label class="segmentado__opcion"><input type="radio" name="medio"><span>Transferencia</span></label></div></div><div class="campo"><label class="campo__etiqueta">Nota <span class="opcional">(opcional)</span></label><input type="text" placeholder="Ej.: factura 1234"></div>
+          <p class="autoria"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Quedará registrado por <b>Will</b> · Super admin</span></p>
+          <div class="formulario__botones"><button type="reset" class="boton boton--borde" @click="formAbierto = false">Cancelar</button><button type="submit" class="boton boton--primario">Guardar</button></div>
+        </form>
+      </section>
+      <section class="tarjeta resumen-mes"><h2 class="seccion__titulo seccion__titulo--chico">Por proveedor · diciembre</h2><div class="resumen-mes__fila"><div class="resumen-mes__cabeza">Molinos del Tolima<b>$1.140.000</b></div><div class="resumen-mes__pista"><span style="width:100%"></span></div></div><div class="resumen-mes__fila"><div class="resumen-mes__cabeza">GasCentro<b>$180.000</b></div><div class="resumen-mes__pista"><span style="width:16%"></span></div></div><div class="resumen-mes__fila"><div class="resumen-mes__cabeza">Empaques El Llano<b>$85.000</b></div><div class="resumen-mes__pista"><span style="width:7%"></span></div></div><div class="resumen-mes__fila"><div class="resumen-mes__cabeza">Salsamentaria Don Jorge<b>$45.000</b></div><div class="resumen-mes__pista"><span style="width:4%"></span></div></div></section>
+    </div>
+    <button type="button" class="boton boton--accion fab" @click="$dispatch('abrir-formulario')"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nueva compra</button>
+  </div>
+</main></div></body></html>

@@ -1,0 +1,19 @@
+{% load formato %}
+<div class="acciones">
+  <a class="boton-icono boton-icono--editar" href="{% url 'usuario_editar' item.pk %}" aria-label="Editar {{ item }}" title="Editar">{% icono "editar" %}</a>
+  {% if item.is_active %}
+    <form method="post" action="{% url 'usuario_enlace' item.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="boton-icono boton-icono--editar" aria-label="Generar enlace de contraseña para {{ item }}" title="Generar enlace de contraseña">{% icono "enlace" %}</button>
+    </form>
+    {% if item != user %}
+      <form method="post" action="{% url 'usuario_desactivar' item.pk %}"
+            data-confirmar-titulo="Desactivar usuario"
+            data-confirmar="{{ item }} ya no podrá entrar a la app. Su historial queda igual y se puede volver a activar desde Editar."
+            data-confirmar-boton="Sí, desactivar">
+        {% csrf_token %}
+        <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Desactivar {{ item }}" title="Desactivar">{% icono "desactivar" %}</button>
+      </form>
+    {% endif %}
+  {% endif %}
+</div>

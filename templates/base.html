@@ -5,9 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}{{ entrada_actual.etiqueta|default:"El Buen Sabor" }}{% endblock %} · El Buen Sabor</title>
   <link rel="icon" href="{% static 'img/chef-icono.png' %}">
-  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {# Grupos del menú plegados (se recuerdan en el navegador). Va antes del CSS para que no parpadee. #}
+  {# El grupo de la página actual siempre se muestra abierto. #}
+  <script>
+    try {
+      const plegados = JSON.parse(localStorage.getItem("menu-plegados") || "[]").filter((g) => g !== "{{ entrada_actual.grupo|slugify }}");
+      document.documentElement.dataset.menuPlegados = plegados.join(" ");
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="{% estatico 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% estatico 'css/app.css' %}">
   <script src="{% static 'vendor/htmx-2.0.11.min.js' %}" defer></script>
+  {# combobox.js va antes de Alpine: registra sus componentes en el evento alpine:init #}
+  <script src="{% estatico 'js/app.js' %}" defer></script>
+  <script src="{% estatico 'js/combobox.js' %}" defer></script>
   <script src="{% static 'vendor/alpine-3.17.6.min.js' %}" defer></script>
 </head>
 <body x-data="{ menuAbierto: false }" @keydown.escape.window="menuAbierto = false">
@@ -36,15 +47,30 @@
       </a>
       <nav class="nav">
         {% for grupo, entradas in menu %}
-          <div class="nav__grupo nav__grupo--{{ grupo|slugify }}">
-            <span class="nav__titulo">{{ grupo }}</span>
-            {% for entrada in entradas %}
-              <a href="{% url entrada.url_name %}" title="{{ entrada.etiqueta }}"
-                 {% if entrada.vista == vista_actual %}aria-current="page"{% endif %}>
-                {% icono entrada.vista %}<span class="nav__texto">{{ entrada.etiqueta }}</span>
-              </a>
-            {% endfor %}
+          {% with clave=grupo|slugify %}
+          <div class="nav__grupo nav__grupo--{{ clave }}{% if grupo in grupos_plegables %} nav__grupo--plegable{% endif %}">
+            {% if grupo in grupos_plegables %}
+              <button type="button" class="nav__titulo nav__plegar" data-plegar="{{ clave }}" aria-expanded="true" aria-controls="menu-{{ clave }}">
+                <span>{{ grupo }}</span>
+                {% if grupo == entrada_actual.grupo %}<span class="nav__punto" title="Aquí está la página actual"></span>{% endif %}
+                <span class="nav__cantidad">{{ entradas|length }}</span>
+                {% icono "chevron" %}
+              </button>
+            {% else %}
+              <span class="nav__titulo">{{ grupo }}</span>
+            {% endif %}
+            <div class="nav__items" id="menu-{{ clave }}">
+              <div class="nav__items-dentro">
+                {% for entrada in entradas %}
+                  <a href="{% url entrada.url_name %}" title="{{ entrada.etiqueta }}"
+                     {% if entrada.vista == vista_actual %}aria-current="page"{% endif %}>
+                    {% icono entrada.vista %}<span class="nav__texto">{{ entrada.etiqueta }}</span>
+                  </a>
+                {% endfor %}
+              </div>
+            </div>
           </div>
+          {% endwith %}
         {% endfor %}
       </nav>
       <div class="tarjeta-usuario">
@@ -66,17 +92,18 @@
           <div>
             {% if entrada_actual %}<span class="miga">{{ entrada_actual.miga }} / {{ entrada_actual.etiqueta }}</span>{% endif %}
             <h1 class="titulo-vista">{% block titulo_vista %}{{ entrada_actual.etiqueta }}{% endblock %}</h1>
+            {% block subtitulo %}{% endblock %}
           </div>
           <div class="encabezado__acciones">{% block acciones %}{% endblock %}</div>
         </header>
       {% endblock %}
-      {% if messages %}
-        <div class="mensajes" role="status">
-          {% for mensaje in messages %}<p class="alerta alerta--{{ mensaje.tags }}">{{ mensaje }}</p>{% endfor %}
-        </div>
-      {% endif %}
+      {# Sin espacios por dentro: así :empty lo oculta cuando no hay mensajes #}
+      <div id="mensajes" class="mensajes" role="status" aria-live="polite">{% for mensaje in messages %}<p class="alerta alerta--{{ mensaje.tags }}">{{ mensaje }}</p>{% endfor %}</div>
       {% block contenido %}{% endblock %}
     </main>
   </div>
+  {# Los popups (Ver despacho, Editar despacho…) se cargan aquí con HTMX #}
+  <div id="modal"></div>
+  {% include "componentes/confirmacion.html" %}
 </body>
 </html>

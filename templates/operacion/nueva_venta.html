@@ -1,0 +1,76 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}Nueva venta{% endblock %}
+{% block modal_subtitulo %}Venta de contado por fuera de un despacho{% endblock %}
+{% block contenido_modal %}
+<form method="post" action="{% url 'venta_nueva' %}" class="modal__form" novalidate
+      hx-post="{% url 'venta_nueva' %}" hx-target="#modal" hx-swap="innerHTML"
+      x-data="nuevaVenta(JSON.parse(document.getElementById('filas-venta').textContent), {{ porcentaje_sel|stringformat:'s' }})">
+  {{ filas_js|json_script:"filas-venta" }}
+  {% csrf_token %}
+  <div class="modal__cuerpo">
+    {% if errores %}<div class="alerta alerta--error" role="alert">{% for e in errores %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    <div class="campos-par">
+      <div class="campo" @combobox-elegido="porcentaje = Number($event.detail.porcentaje || 0)" @input="porcentaje = 0">
+        <span class="campo__etiqueta">Vendedor <span class="opcional">(opcional)</span></span>
+        {% url 'buscar_empleados' as url_empleados %}
+        {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="vendedor" nombre_texto="vendedor_texto" modo="valor" texto=vendedor_sel.nombre_completo valor=vendedor_sel.pk etiqueta="Vendedor" placeholder="Venta directa" %}
+        <p class="campo__ayuda">Si la hizo un repartidor, su porcentaje se suma a su ganancia acumulada.</p>
+      </div>
+      <label class="campo">
+        <span class="campo__etiqueta">Fecha</span>
+        <input type="date" name="fecha" value="{{ fecha_sel }}" max="{{ hoy|date:'Y-m-d' }}" required>
+      </label>
+    </div>
+
+    <h3 class="seccion__titulo seccion__titulo--chico">Productos (<span x-text="filas.length"></span>)</h3>
+    <ul class="filas-edicion">
+      <template x-for="(fila, i) in filas" :key="fila.clave">
+        <li class="fila-edicion" @combobox-elegido="fila.producto = $event.detail.id; fila.costo = $event.detail.costo; fila.unidad = $event.detail.unidad === 'KG' ? 'kg' : 'und'">
+          <div class="fila-edicion__producto">
+            {% url 'buscar_productos' as url_productos %}
+            {% include "componentes/combobox.html" with url=url_productos nombre="producto" modo="valor" init_js="texto: fila.texto, valor: fila.producto" etiqueta="Producto" placeholder="Busca el producto…" %}
+          </div>
+          {% include "componentes/stepper.html" with modelo="fila.cantidad" nombre="cantidad" unidad_js="fila.unidad" %}
+          <b class="fila-edicion__valor" x-text="pesos(valorFila(fila))"></b>
+          <button type="button" class="boton-icono boton-icono--eliminar" aria-label="Quitar producto" @click="filas.splice(i, 1)" x-show="filas.length > 1">{% icono "eliminar" %}</button>
+        </li>
+      </template>
+    </ul>
+    <button type="button" class="agregar-fila" @click="agregarFila()">+ Agregar producto</button>
+
+    <div class="totales">
+      <div class="totales__fila totales__fila--fuerte"><span>Total de la venta</span><b x-text="pesos(total)">$0</b></div>
+      <div class="totales__fila" x-show="porcentaje > 0" x-cloak><span>Ganancia del vendedor (<span x-text="porcentaje.toLocaleString('es-CO') + '%'"></span>) · se acumula</span><b x-text="pesos(total * porcentaje / 100)"></b></div>
+    </div>
+
+    <fieldset class="campo">
+      <legend class="campo__etiqueta">Medio de pago</legend>
+      <div class="segmentado">
+        {% for valor, etiqueta in medios %}
+          <label class="segmentado__opcion">
+            <input type="radio" name="medio_pago" value="{{ valor }}"{% if medio_sel == valor %} checked{% endif %}>
+            <span>{{ etiqueta }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div class="campo">
+      <span class="campo__etiqueta">Cliente <span class="opcional">(opcional)</span></span>
+      {% url 'buscar_clientes' as url_clientes %}
+      {% if puede_crear_cliente %}{% url 'cliente_rapido' as url_crear_cliente %}{% endif %}
+      {% include "componentes/combobox.html" with url=url_clientes nombre="cliente" nombre_texto="cliente_texto" modo="valor" texto=cliente_sel.nombre_completo valor=cliente_sel.pk etiqueta="Cliente" placeholder="Busca por nombre o negocio…" crear_url=url_crear_cliente %}
+    </div>
+
+    <label class="campo">
+      <span class="campo__etiqueta">Nota <span class="opcional">(opcional)</span></span>
+      <input type="text" name="nota" maxlength="{{ largo_nota }}" value="{{ nota }}" placeholder="Ej.: venta en la fábrica">
+    </label>
+  </div>
+  <footer class="modal__pie">
+    <button type="button" class="boton boton--borde" @click="cerrar()">Cancelar</button>
+    <button type="submit" class="boton boton--accion">{% icono "check" %}Registrar venta</button>
+  </footer>
+</form>
+{% endblock %}

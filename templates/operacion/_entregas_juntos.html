@@ -1,0 +1,51 @@
+{% load formato entregas %}
+{# Recibir varios días del mismo vendedor con una sola entrega de dinero. #}
+{{ cierre_js|json_script:"datos-cierre" }}
+{% with primera=juntas.0.0 %}
+<div class="cuenta-dia" x-data="cierreCuenta(JSON.parse(document.getElementById('datos-cierre').textContent))">
+  <header class="cuenta-dia__cabeza">
+    <span class="avatar avatar--grande" aria-hidden="true">{{ primera.empleado.iniciales }}</span>
+    <div class="cuenta-dia__quien">
+      <h2 class="cuenta-dia__titulo">{{ primera.empleado.nombre_completo }} · {{ juntas|length }} días juntos</h2>
+      <span class="cuenta-dia__meta">Una sola entrega de dinero para todos estos días</span>
+    </div>
+    <a class="boton boton--borde boton--chico" href="{% entregas_url nav juntos=0 %}">Recibir uno a uno</a>
+  </header>
+
+  <section class="paso" aria-labelledby="paso-dias">
+    <h3 id="paso-dias" class="paso__titulo"><span class="paso__numero" aria-hidden="true">1</span>Revisa cada día</h3>
+    <p class="paso__ayuda">Las devoluciones y los créditos se registran en cada día. Ábrelo con «Revisar» antes de recibir.</p>
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead><tr>
+          <th scope="col">Día</th><th scope="col" class="num">Vendido</th><th scope="col" class="num">Créditos</th>
+          <th scope="col" class="num">Ganancia</th><th scope="col" class="num">A recibir</th><th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+        </tr></thead>
+        <tbody>
+          {% for c, t in juntas %}
+            <tr>
+              <td><b>{{ c.fecha|date:"D j b"|capfirst }}</b> <span class="tenue texto-chico">{{ c.get_estado_display|lower }}</span></td>
+              <td class="num">{{ t.vendido|cop }}</td>
+              <td class="num">{% if t.creditos %}<span class="vino">{{ t.creditos|cop }}</span>{% else %}—{% endif %}</td>
+              <td class="num">{{ t.comision|cop }} <span class="tenue texto-chico">({{ t.porcentaje|porcentaje }})</span></td>
+              <td class="num"><b x-text="pesos(aRecibirDe(cuentas[{{ forloop.counter0 }}]))"></b></td>
+              <td class="num"><a class="boton boton--borde boton--chico" href="{% entregas_url nav cuenta=c.pk juntos=0 %}">Revisar</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="paso" aria-labelledby="paso-cierre">
+    <h3 id="paso-cierre" class="paso__titulo"><span class="paso__numero" aria-hidden="true">2</span>Cerrar las cuentas</h3>
+    {% if puede_recibir %}
+      <form method="post" action="{% url 'entrega_recibir' %}?{{ consulta }}" class="cierre" novalidate>
+        {% csrf_token %}
+        {% for c, t in juntas %}<input type="hidden" name="cuentas" value="{{ c.pk }}">{% endfor %}
+        {% include "operacion/_entregas_cierre.html" with etiqueta_boton=etiqueta_juntos n_creditos=juntas_creditos_n porcentaje_texto=juntas_porcentajes_texto %}
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endwith %}

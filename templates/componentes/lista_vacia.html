@@ -1,0 +1,4 @@
+<div class="lista-vacia">
+  <p class="lista-vacia__texto">{% if q %}No hay resultados para «{{ q }}».{% else %}{{ texto }}{% endif %}</p>
+  {% if puede_crear and not q %}<button type="button" class="boton boton--borde" @click="$dispatch('abrir-formulario')">Crear el primero</button>{% endif %}
+</div>

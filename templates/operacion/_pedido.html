@@ -1,0 +1,49 @@
+{% load formato %}
+{# Un pedido en la lista: fila en desktop, tarjeta en móvil. Info no ve valores en dinero. #}
+<li class="pedido pedido--{{ pedido.estado|lower }}">
+  <span class="pedido__id">#{{ pedido.pk }}</span>
+  <div class="pedido__producto">
+    <b{% if pedido.estado == "CANCELADO" %} class="tachado"{% endif %}>{{ pedido.producto.nombre }}</b>
+    <span class="pedido__meta">{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }}{% if ver_montos %} · {{ pedido.valor|cop }}{% endif %}</span>
+    {% if pedido.estado == "ENTREGADO" and pedido.entregado_en %}
+      <span class="pedido__nota">Sumado a las cuentas de {{ pedido.empleado.primer_nombre }} del {{ pedido.entregado_en|date:"j b" }}</span>
+    {% endif %}
+  </div>
+  <span class="pedido__entrega"><b>{{ pedido.fecha_entrega|date:"D j b"|capfirst }}</b><span class="pedido__hora">{{ pedido.hora_entrega|time:"g:i a" }}</span></span>
+  <span class="pedido__cliente">{{ pedido.cliente.nombre_completo }}</span>
+  <span class="pedido__empleado">{{ pedido.empleado.nombre_completo }}</span>
+  <span class="pedido__ruta solo-movil">{{ pedido.cliente.nombre_completo }} → {{ pedido.empleado.nombre_completo }}</span>
+  <span class="pedido__estado">
+    {% if pedido.estado == "ACTIVO" %}<span class="pastilla pastilla--arepas">ACTIVO</span>
+    {% elif pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ENTREGADO</span>
+    {% else %}<span class="pastilla pastilla--inactivo">CANCELADO</span>{% endif %}
+  </span>
+  <div class="pedido__acciones">
+    {% if pedido.estado == "ACTIVO" %}
+      {% if puede_entregar %}
+        <form method="post" action="{% url 'pedido_entregar' pedido.pk %}?volver={{ volver|urlencode }}">
+          {% csrf_token %}
+          <button type="submit" class="boton boton--primario boton--chico">{% icono "en_reparto" %}<span class="solo-amplio">Entregar</span><span class="solo-movil">Entregar al empleado</span></button>
+        </form>
+      {% endif %}
+      {% if puede_editar %}
+        <button type="button" class="boton-icono boton-icono--editar" aria-label="Editar pedido #{{ pedido.pk }}" title="Editar"
+                hx-get="{% url 'pedido_editar' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}</button>
+      {% endif %}
+      {% if puede_cancelar %}
+        <form method="post" action="{% url 'pedido_cancelar' pedido.pk %}?volver={{ volver|urlencode }}"
+              data-confirmar-titulo="Cancelar pedido #{{ pedido.pk }}"
+              data-confirmar="{{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} para {{ pedido.cliente.nombre_completo }}, el {{ pedido.fecha_entrega|date:'j b' }}. Un pedido cancelado no tiene vuelta atrás: sale del calendario y queda solo en el filtro «Cancelados»."
+              data-confirmar-boton="Sí, cancelar pedido">
+          {% csrf_token %}
+          <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Cancelar pedido #{{ pedido.pk }}" title="Cancelar">{% icono "cerrar" %}</button>
+        </form>
+      {% endif %}
+    {% elif pedido.estado == "ENTREGADO" %}
+      <button type="button" class="boton-icono boton-icono--editar" aria-label="Ver pedido #{{ pedido.pk }}" title="Ver"
+              hx-get="{% url 'pedido_ver' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "ver" %}</button>
+    {% else %}
+      <span class="tenue texto-chico">Descartado</span>
+    {% endif %}
+  </div>
+</li>

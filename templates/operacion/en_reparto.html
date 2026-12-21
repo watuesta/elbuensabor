@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load formato %}
+
+{% block acciones %}
+  <form method="get" class="filtros-reparto">
+    <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+    <div class="filtros-reparto__empleado">
+      {% url 'buscar_empleados' as url_empleados %}
+      {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo valor=empleado.pk etiqueta="Empleado" placeholder="Todos" %}
+    </div>
+    {% if empleado %}<a class="filtros-reparto__limpiar" href="?fecha={{ fecha|date:'Y-m-d' }}">Ver todos</a>{% endif %}
+  </form>
+  {% include "componentes/navegador_dia.html" %}
+{% endblock %}
+
+{% block contenido %}
+  <div class="kpis kpis--reparto">
+    <div class="kpi"><span class="kpi__etiqueta">PEDIDOS EN REPARTO</span><span class="kpi__valor">{{ despachos|length }}</span></div>
+    <div class="kpi kpi--destacado"><span class="kpi__etiqueta">TOTAL DESPACHADO {% if es_hoy %}HOY{% else %}{{ fecha|date:"j M"|upper }}{% endif %}</span><span class="kpi__valor">{{ total_dia|cop }}</span></div>
+  </div>
+
+  {% if despachos %}
+    <div class="repartos">
+      {% for despacho in despachos %}
+        {% with items=despacho.items.all %}
+        <article class="reparto">
+          <header class="reparto__cabeza">
+            <span class="avatar avatar--grande" aria-hidden="true">{{ despacho.empleado.iniciales }}</span>
+            <div class="reparto__quien">
+              <h2 class="reparto__nombre">{{ despacho.empleado.nombre_completo }}</h2>
+              <span class="reparto__meta">Despachado {{ despacho.despachado_en|date:"j b Y" }} · por {{ despacho.despachado_por }}{% if despacho.cuenta_recibida %} · cuentas entregadas el {{ despacho.cuenta_recibida.recepcion.creado_en|date:"j b Y" }}{% endif %}</span>
+            </div>
+            {% include "operacion/_pastilla_despacho.html" %}
+          </header>
+          {# Esta vista no muestra el porcentaje de comisión (regla del negocio). #}
+          <div class="reparto__cuerpo">
+            <span class="kpi__etiqueta">PRODUCTOS ({{ items|length }})</span>
+            <ul class="lineas lineas--simple">
+              {% for item in items %}
+                <li class="linea">
+                  <div>
+                    <b>{{ item.producto.nombre }}</b>
+                    <span class="linea__meta">{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }}{% if item.origen == "CALENDARIO" %} <span class="pastilla">calendario</span>{% endif %}</span>
+                  </div>
+                  <b>{{ item.total|cop }}</b>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+          {# Con las cuentas ya entregadas el despacho no se cambia: no se ofrece editarlo. #}
+          {% if puede_ver_detalle or puede_editar and not despacho.cuenta_recibida %}
+          <div class="reparto__acciones">
+            {# El detalle muestra el porcentaje y lo que se le paga: Info no lo ve. #}
+            {% if puede_ver_detalle %}
+              <button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'despacho_ver' despacho.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Ver detalle</button>
+            {% endif %}
+            {% if puede_editar and not despacho.cuenta_recibida %}
+              <button type="button" class="boton boton--primario boton--chico" hx-get="{% url 'despacho_editar' despacho.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar despacho</button>
+            {% endif %}
+          </div>
+          {% endif %}
+          <footer class="reparto__total"><span>TOTAL ENTREGADO</span><b>{{ despacho.total|cop }}</b></footer>
+        </article>
+        {% endwith %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="tarjeta vacio">
+      <p class="vacio__titulo">{% if empleado %}{{ empleado.nombre_completo }} no tiene despachos en reparto{% else %}No hay despachos en reparto{% endif %} {% if es_hoy %}hoy{% else %}el {{ fecha|date:"j b Y" }}{% endif %}.</p>
+      <p class="vacio__texto">Los despachos aparecen aquí cuando se presiona «Despachar» en Despachos.</p>
+      {% if puede_ver_detalle %}<a class="boton boton--primario" href="{% url 'despachos' %}">Ir a Despachos</a>{% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,20 @@
+{% load static formato %}
+{% comment %}Popup (mockup 05): encabezado vinotinto con el chef, título en Lobster y cerrar. En móvil es una hoja inferior.{% endcomment %}
+<div class="modal" x-data="{ cerrar() { $root.remove() } }" @keydown.escape.window="cerrar()"
+     role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+  <div class="modal__velo" @click="cerrar()"></div>
+  <div class="modal__caja">
+    <header class="modal__cabeza">
+      <img class="chef" src="{% static 'img/chef-icono.png' %}" alt="" width="46" height="46">
+      <div class="modal__titulos">
+        <h2 id="modal-titulo" class="modal__titulo">{% block modal_titulo %}{% endblock %}</h2>
+        <span class="modal__subtitulo">{% block modal_subtitulo %}{% endblock %}</span>
+      </div>
+      <button type="button" class="modal__cerrar" aria-label="Cerrar" @click="cerrar()" x-init="$nextTick(() => $el.focus())">{% icono "cerrar" %}</button>
+    </header>
+    {% block contenido_modal %}
+      <div class="modal__cuerpo">{% block modal_cuerpo %}{% endblock %}</div>
+      <footer class="modal__pie">{% block modal_pie %}{% endblock %}</footer>
+    {% endblock %}
+  </div>
+</div>

@@ -1,0 +1,79 @@
+{% extends "componentes/catalogo.html" %}
+{% load formato %}
+
+{% block kpis %}
+  <div class="kpi"><span class="kpi__etiqueta">PRODUCTOS</span><span class="kpi__valor">{{ total }}</span></div>
+  <div class="kpi kpi--destacado"><span class="kpi__etiqueta">TIPOS</span><span class="kpi__valor">{{ tipos }}</span></div>
+{% endblock %}
+
+{% block lista %}
+  {% if objetos %}
+  <div class="tabla-contenedor solo-amplio">
+  <table class="tabla">
+    <thead><tr>
+      <th scope="col" class="col-id">ID</th><th scope="col">Producto</th><th scope="col">Tipo</th>
+      <th scope="col">Unidad</th><th scope="col" class="num">Costo unitario</th>
+      {% if puede_editar or puede_eliminar %}<th scope="col" class="num">Acciones</th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {% for item in objetos %}
+        <tr{% if item == objeto %} class="fila-activa"{% endif %}>
+          <td class="col-id">#{{ item.pk }}</td>
+          <td><b>{{ item.nombre }}</b></td>
+          <td><span class="pastilla pastilla--{{ item.tipo|lower }}">{{ item.get_tipo_display }}</span></td>
+          <td>{{ item.unidad }}</td>
+          <td class="num">{% if item.costo_unitario is None %}<span class="sin-dato" title="Sin costo">Sin costo</span>{% else %}<b>{{ item.costo_unitario|cop }}</b>{% endif %}</td>
+          {% if puede_editar or puede_eliminar %}<td class="num">{% include "componentes/acciones_fila.html" %}</td>{% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <h2 class="tarjetas__titulo solo-movil">{{ objetos|length }} producto{{ objetos|length|pluralize }}</h2>
+  <ul class="tarjetas solo-movil">
+    {% for item in objetos %}
+      <li class="tarjeta-item">
+        <div class="tarjeta-item__datos">
+          <b class="tarjeta-item__titulo">{{ item.nombre }}</b>
+          <span class="tarjeta-item__meta">#{{ item.pk }} · {{ item.get_tipo_display }} · {{ item.unidad }}</span>
+          <span class="tarjeta-item__monto">{% if item.costo_unitario is None %}Sin costo{% else %}{{ item.costo_unitario|cop }}{% endif %}</span>
+        </div>
+        {% include "componentes/acciones_fila.html" %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    {% include "componentes/lista_vacia.html" with texto="Todavía no hay productos." %}
+  {% endif %}
+{% endblock %}
+
+{% block campos %}
+  <div class="campo">
+    <span class="campo__etiqueta">ID</span>
+    <input class="campo__fijo" value="{% if objeto %}#{{ objeto.pk }}{% else %}Automático{% endif %}" disabled aria-label="ID">
+  </div>
+  {% include "componentes/campo.html" with campo=form.nombre %}
+  <div class="campos-grupo" x-data="{ tipo: '{{ form.tipo.value|default:""|escapejs }}', unidades: {{ unidad_por_tipo_json }} }">
+    <fieldset class="campo campo--sin-borde{% if form.tipo.errors %} campo--error{% endif %}">
+      <legend class="campo__etiqueta">Tipo<span class="obligatorio" aria-hidden="true">*</span></legend>
+      <div class="segmentado">
+        {% for radio in form.tipo %}
+          <label class="segmentado__opcion">
+            <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" x-model="tipo"
+                   {% if radio.data.selected %}checked{% endif %}>
+            <span>{{ radio.choice_label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      {% for error in form.tipo.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </fieldset>
+    <div class="campo">
+      <span class="campo__etiqueta">Unidad de medida</span>
+      <input class="campo__fijo campo__fijo--fuerte" :value="unidades[tipo] || '—'" value="{{ objeto.unidad|default:"—" }}" disabled aria-label="Unidad de medida">
+      <p class="campo__ayuda">Se asigna sola: Masa → KG · Arepas → PAQUETE.</p>
+    </div>
+  </div>
+  {% include "componentes/campo.html" with campo=form.costo_unitario prefijo="$" %}
+{% endblock %}
+
+{% block autoria %}{% if objeto %}{{ block.super }}{% endif %}{% endblock %}

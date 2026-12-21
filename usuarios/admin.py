@@ -7,15 +7,15 @@ from .models import Usuario
 @admin.register(Usuario)
 class UsuarioAdmin(UserAdmin):
     ordering = ["nombre"]
-    list_display = ["nombre", "email", "rol", "is_active"]
+    list_display = ["nombre", "documento", "rol", "is_active"]
     list_filter = ["rol", "is_active"]
-    search_fields = ["nombre", "email"]
+    search_fields = ["nombre", "documento", "email"]
     fieldsets = [
-        (None, {"fields": ["email", "password"]}),
-        ("Datos", {"fields": ["nombre", "rol", "is_active"]}),
+        (None, {"fields": ["documento", "password"]}),
+        ("Datos", {"fields": ["nombre", "email", "rol", "is_active"]}),
         ("Admin de Django", {"fields": ["is_staff", "is_superuser"]}),
         ("Fechas", {"fields": ["last_login", "date_joined"]}),
     ]
     add_fieldsets = [
-        (None, {"classes": ["wide"], "fields": ["email", "nombre", "rol", "password1", "password2"]}),
+        (None, {"classes": ["wide"], "fields": ["documento", "nombre", "rol", "password1", "password2"]}),
     ]

@@ -1,0 +1,6 @@
+{% load formato %}
+<nav class="mes-nav" aria-label="Mes">
+  <a class="navegador-dia__flecha" href="{{ url_lista }}?mes={{ mes_anterior|date:'Y-m' }}" aria-label="Mes anterior">{% icono "izquierda" %}</a>
+  <span class="mes-nav__mes">{{ mes|date:"F Y"|lower }}</span>
+  <a class="navegador-dia__flecha" href="{{ url_lista }}?mes={{ mes_siguiente|date:'Y-m' }}" aria-label="Mes siguiente">{% icono "derecha" %}</a>
+</nav>

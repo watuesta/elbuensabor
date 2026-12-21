@@ -1,0 +1,48 @@
+{% extends "componentes/catalogo.html" %}
+{% load formato %}
+
+{% block kpis %}
+  <div class="kpi kpi--destacado"><span class="kpi__etiqueta">PROVEEDORES</span><span class="kpi__valor">{{ total }}</span></div>
+{% endblock %}
+
+{% block lista %}
+  {% if objetos %}
+  <div class="tabla-contenedor solo-amplio">
+  <table class="tabla">
+    <thead><tr><th scope="col">Proveedor</th><th scope="col">Teléfono</th><th scope="col">Qué vende</th><th scope="col" class="num">Compras</th>{% if puede_editar or puede_eliminar %}<th scope="col" class="num">Acciones</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for item in objetos %}
+        <tr{% if item == objeto %} class="fila-activa"{% endif %}>
+          <td><div class="persona"><span class="avatar avatar--vino" aria-hidden="true">{{ item.iniciales }}</span><span class="persona__datos"><b>{{ item.nombre }}</b><span class="persona__meta">#{{ item.pk }} · Registrado por {{ item.creado_por.firma }}</span></span></div></td>
+          <td class="nowrap">{{ item.telefono|default:"—" }}</td>
+          <td>{{ item.nota|default:"—" }}</td>
+          <td class="num nowrap"><b>{{ item.total_compras|default:0|cop }}</b><span class="persona__meta">{{ item.n_compras }} compra{{ item.n_compras|pluralize }}</span></td>
+          {% if puede_editar or puede_eliminar %}<td class="num">{% include "componentes/acciones_fila.html" %}</td>{% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <ul class="tarjetas solo-movil">
+    {% for item in objetos %}
+      <li class="tarjeta-item">
+        <span class="avatar avatar--vino" aria-hidden="true">{{ item.iniciales }}</span>
+        <div class="tarjeta-item__datos">
+          <b class="tarjeta-item__titulo">{{ item.nombre }}</b>
+          <span class="tarjeta-item__meta">{{ item.telefono|default:"Sin teléfono" }}{% if item.nota %} · {{ item.nota }}{% endif %}</span>
+          <span class="tarjeta-item__monto">{{ item.total_compras|default:0|cop }} en compras</span>
+        </div>
+        {% include "componentes/acciones_fila.html" %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    {% include "componentes/lista_vacia.html" with texto="Todavía no hay proveedores." %}
+  {% endif %}
+{% endblock %}
+
+{% block campos %}
+  {% include "componentes/campo.html" with campo=form.nombre %}
+  {% include "componentes/campo.html" with campo=form.telefono %}
+  {% include "componentes/campo.html" with campo=form.nota %}
+{% endblock %}

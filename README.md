@@ -10,12 +10,13 @@ El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 · Base | Usuario con rol, permisos por rol, menú responsive, ingreso y contraseñas | Lista |
-| 2 · Catálogos | Productos, Empleados, Clientes, Usuarios y buscadores con autocompletar | Pendiente |
-| 3 · Despachos | Despachos y En reparto | Pendiente |
-| 4 · Calendario | Calendario de pedidos con festivos | Pendiente |
-| 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Pendiente |
-| 6 · Resumen | KPIs del negocio | Pendiente |
-| 7 · Finanzas | Compras, Nómina y Gastos | Pendiente |
+| 2 · Catálogos | Productos, Empleados, Clientes, Usuarios y buscadores con autocompletar | Lista |
+| 3 · Despachos | Despachos y En reparto | Lista |
+| 4 · Calendario | Calendario de pedidos con festivos | Lista |
+| 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Lista |
+| 6 · Resumen | KPIs del negocio | Lista |
+| 7 · Finanzas | Compras, Nómina, Gastos y Proveedores | Lista |
+| — · Ventas y Reportes | Venta genérica de contado y reportes descargables | Lista |
 | 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | Pendiente |
 
 Las secciones que aún no existen muestran una página de "todavía no está lista".
@@ -23,7 +24,7 @@ Las secciones que aún no existen muestran una página de "todavía no está lis
 ## Stack
 
 Django 5.2 (LTS) · PostgreSQL 17 · plantillas Django con HTMX y Alpine.js (archivos en
-`static/vendor/`, sin npm) · Docker.
+`static/vendor/`, sin npm) · django-simple-history (historial de despachos) · openpyxl (reportes en Excel) · Docker.
 
 ## Desarrollo
 
@@ -33,7 +34,7 @@ Requisitos: Docker con Docker Compose.
 cp .env.example .env          # y llena DJANGO_SECRET_KEY y POSTGRES_PASSWORD
 docker compose up -d          # app en http://localhost:8000
 docker compose exec web python manage.py migrate
-docker compose exec web python manage.py createsuperuser   # queda con rol Super admin
+docker compose exec web python manage.py createsuperuser   # pide número de documento; queda con rol Super admin
 ```
 
 `docker-compose.yml` es solo para desarrollo y siempre corre con `DEBUG=True`. Una clave secreta se genera con:
@@ -44,31 +45,224 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 
 Los datos de PostgreSQL viven en el volumen de Docker `pgdata`, nunca dentro del repo.
 
+### Datos de ejemplo
+
+```bash
+docker compose exec web python manage.py seed_demo --clave 'una-clave-local'
+```
+
+Carga los productos, empleados, clientes, usuarios, despachos, pedidos y cuentas por recibir del
+mockup (con nombres inventados), incluida la cuenta del caso B de Entregas. Entra con el
+documento `10000001` (Will, Super admin) o `10000002` (usuario x, Gestión) y la clave que pusiste. Sin
+`--clave`, los usuarios quedan sin contraseña. Es solo para desarrollo.
+
 ### Tests
 
 ```bash
 docker compose exec web python manage.py test
 ```
 
+## Menú
+
+- Sidebar en escritorio, rail de íconos en tablet y cajón en móvil (`templates/base.html`).
+- **Operación, Gestión y Finanzas se pliegan** con su título para ahorrar espacio (`GRUPOS_PLEGABLES`
+  en `core/permisos.py`). Plegado muestra cuántas vistas guarda y un punto si ahí está la página
+  actual. El navegador recuerda lo plegado, y el grupo de la página actual siempre abre.
+- En el rail de tablet no hay títulos: los grupos se ven completos.
+
+## Mensajes y confirmaciones
+
+- La app no usa los diálogos del navegador (`confirm`, `alert`, `prompt`). Lo que no tiene vuelta
+  atrás (cancelar un pedido, eliminar un registro, desactivar un usuario) pide confirmación en un
+  popup con la marca (`componentes/confirmacion.html`): basta con poner `data-confirmar`,
+  `data-confirmar-titulo` y `data-confirmar-boton` en el formulario. El foco arranca en «Volver»;
+  Esc o clic fuera no hacen nada.
+- Los campos obligatorios o con formato inválido no muestran el globo del navegador: el campo se
+  marca en rojo con el mensaje debajo, igual que los errores del servidor.
+
 ## Usuarios y roles
 
-Cada usuario entra con su **correo** y tiene un solo rol: Super admin, Admin, Gestión o Info.
+Cada usuario entra con su **número de documento** (solo números; se aceptan puntos o espacios al
+escribirlo) y su contraseña, y tiene un solo rol: Super admin, Admin, Gestión o Info. El correo es
+un dato de contacto opcional y no sirve para entrar. Los usuarios creados antes de este cambio
+quedan con un documento provisional (su id con 5 dígitos, p. ej. `00001`): el Super admin lo
+cambia por el real en **Usuarios**.
 La matriz de permisos está en un solo lugar, `core/permisos.py` (copiada de
 `docs/diseno/docs/03-roles-y-permisos.md`). De ahí salen el menú de cada rol y el bloqueo en el
 servidor: entrar por URL a una vista ajena devuelve 403 "Sin permiso".
 
-No hay envío de correos. Para que un usuario cree su contraseña (o la recupere), el Super admin
-genera un **enlace de un solo uso** y se lo manda (por ejemplo, por WhatsApp). El enlace vence en
-3 días y deja de servir apenas se usa. La pantalla para generarlo llega con la vista Usuarios
-(Fase 2); mientras tanto se puede generar desde la consola con
-`usuarios.enlaces.enlace_crear_contrasena`.
+No hay envío de correos. Al crear un usuario en **Usuarios**, el Super admin ve un **enlace de un
+solo uso** para copiar y mandárselo (por ejemplo, por WhatsApp). Si alguien olvida la contraseña,
+el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El enlace vence en
+3 días y deja de servir apenas se usa.
+
+## Catálogos
+
+- **Eliminar es un borrado lógico:** el registro deja de aparecer en listas y buscadores, pero lo
+  ya registrado (despachos, cuentas) no cambia.
+- **Buscadores:** todo campo para elegir empleado, producto o cliente es un combobox con
+  autocompletar (`templates/componentes/combobox.html` + `static/js/combobox.js`). Busca sin
+  importar tildes ni mayúsculas (extensión `unaccent` de PostgreSQL) en
+  `/buscar/productos/`, `/buscar/empleados/` y `/buscar/clientes/`.
+- **Tipo de empleado:** *Repartidor* (sale con despachos, gana comisión y se le paga en Entregas)
+  o *Producción* (trabaja en la fábrica y se le paga por Nómina). Despachos, pedidos y Entregas
+  solo buscan repartidores.
+- **Porcentaje de ganancia:** cada repartidor tiene el suyo y se escribe al crearlo (quien lo
+  registre, incluida Gestión). Después solo lo cambian Admin y Super admin. Producción queda en 0.
+- **Auditoría:** cada registro guarda quién lo creó y quién lo editó por última vez.
+
+## Despachos y En reparto
+
+- **Despachos:** se elige el empleado y se agregan productos (Enter para agregar; el foco vuelve
+  al buscador; chips de frecuentes; stepper de cantidad). Hay un despacho por empleado y día, y la
+  fecha es la de hoy salvo que se elija otra arriba. **Despachar** lo pasa a En reparto.
+- **Precio guardado en la línea:** cada ítem guarda el costo del producto al registrarlo, así que
+  cambiar un costo no altera lo ya despachado.
+- **Después de despachar** se cambia con el popup «Editar despacho» (productos, cantidades,
+  empleado y fecha). El motivo del cambio queda en el historial (`django-simple-history`), junto con
+  quién lo hizo.
+- **A pagar** se calcula en el servidor con `operacion/calculos.py::comision`, la única función que
+  decide la comisión.
+- **En reparto** muestra lo que cada empleado tiene en la calle, sin el porcentaje de comisión.
+  Se navega por días como Entregas (‹ fecha › Hoy) y conserva el filtro de empleado.
+- **Cuentas entregadas:** cuando la cuenta del día se recibe en Entregas, el despacho muestra
+  «Cuentas entregadas» (en En reparto, en Despachos y en el detalle) y ya no ofrece «Editar
+  despacho»; el servidor también lo rechaza. Para venderle algo más a ese repartidor se usa **Ventas**.
+- **Exportar** abre el reporte de Despachos del día (verlo, descargarlo en CSV o imprimirlo).
+
+## Calendario de pedidos
+
+- **Calendario mensual** con los pedidos activos y entregados (los cancelados no se ven) y los
+  **festivos de Colombia automáticos** (librería `holidays`, con Ley Emiliani).
+- **Casillas de tamaño fijo:** cada día muestra hasta 3 filas (el festivo ocupa una). Si hay más
+  pedidos, se ven los primeros y un botón **«+N más»** que abre todos los pedidos del día, con
+  «Programar otro este día». En móvil, los puntos (máximo 3 y «+N») abren el mismo listado.
+- **Programar pedido:** producto, cantidad, fecha y hora de entrega, cliente y empleado. Si el
+  cliente no existe se crea desde el mismo buscador («+ Crear cliente «…»»), con nombre, apellido,
+  teléfono y negocio (estos dos opcionales).
+- **Doble clic en un día** (de hoy en adelante) abre «Programar pedido» con esa fecha. Los días
+  pasados no, porque no se programan pedidos en el pasado; los chips de pedido siguen abriendo su detalle.
+- **Pedidos programados:** de a **10 por página**, lo más reciente arriba. **Todos** son los activos
+  y entregados; los cancelados solo salen en su filtro **Cancelados**; la página conserva el mes,
+  el estado y los filtros de empleado y cliente (`core/paginacion.py`, el mismo componente de Reportes).
+- **Entregar al empleado:** pasa el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de **hoy**
+  de ese empleado (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).
+  Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.
+- **Despachados:** solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
+- **Rol Info:** ve el calendario y agrega pedidos, sin valores en dinero y sin entregar, editar ni
+  cancelar. También ve **En reparto** (con los valores en pesos) pero no el botón «Ver detalle»,
+  porque ahí aparece el porcentaje y lo que se le paga a cada repartidor.
+- Pendiente: avisar al programar en un festivo (`TODO(decidir)`).
+
+## Entregas
+
+Cierre de la cuenta de cada repartidor por día despachado (`operacion/entregas.py`). Al despachar
+se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) → *Recibida*.
+
+- **Navegación:** día por día, tira de 5 días con sus pendientes, pestañas *Este día* / *Todo
+  pendiente*, buscador de vendedor y alerta cuando alguien lleva varios días sin entregar.
+- **1 · Devoluciones** por producto (nunca más de lo entregado).
+- **2 · Ventas a crédito:** cliente (con creación al vuelo), valor, fecha y detalle. Queda a nombre
+  del cliente y del vendedor; se edita o quita mientras la cuenta no esté recibida.
+- **3 · Cerrar la cuenta:** la ganancia se **paga hoy** o se **acumula**; se registran el monto
+  recibido y el medio de pago (efectivo, transferencia o mixto) y queda la diferencia.
+- **Fórmulas** (`operacion/calculos.py`): vendido = entregado − devuelto; comisión = vendido × %;
+  dinero a recibir = vendido − créditos − comisión pagada hoy. La comisión incluye lo vendido a
+  crédito: la venta se hizo aunque esté por cobrar.
+- **Recibir varios días juntos** con una sola entrega de dinero.
+- **Foto al recibir:** la cuenta guarda sus totales y el porcentaje aplicado; cambiar después el
+  porcentaje del empleado no altera lo cerrado. Una cuenta recibida bloquea su despacho.
+- **Ganancia acumulada:** libro por vendedor (causada − pagada). Se paga en Entregas, todo o una
+  parte, desde el estado de cuenta.
+- **Cobro posterior de créditos:** cada crédito por cobrar enlaza al día de la deuda, donde Gestión
+  o Admin registran el pago.
+
+## Ventas
+
+Venta genérica de contado, por fuera de un despacho. La registran Super admin, Admin y Gestión
+(Info no). Reglas en `operacion/ventas.py`.
+
+- La lista es del día elegido, con el mismo navegador de días de Entregas (no deja ir a días futuros).
+- **Nueva venta** (popup): productos con cantidad (el precio es el costo actual y queda guardado en
+  la venta), fecha, medio de pago (efectivo o transferencia), cliente y nota opcionales.
+- **Vendedor opcional:** si es un repartidor (por ejemplo, una venta extra después de entregar
+  cuentas), su porcentaje de esa venta se congela en la venta y **se suma a su ganancia
+  acumulada**, que se le paga en Entregas. Sin vendedor es una **venta directa**: no hay comisión y
+  queda quién la registró.
+- **Anular** pide motivo (queda en el historial). La venta deja de contar y su ganancia sale del
+  saldo del vendedor con un movimiento «reversada» (el libro nunca borra, así los periodos ya
+  cerrados no cambian); si ya se le pagó y el saldo no alcanza, no se puede anular.
+- Un nombre escrito en Vendedor o Cliente sin elegirlo de la lista no se guarda: se pide elegirlo,
+  para que una venta de un repartidor no quede como directa por error.
+- Las ventas suman en el Resumen: ventas, recibido, ganancia de vendedores, utilidad, ventas por
+  vendedor («Ventas directas»), qué se vende y barras por día.
+
+## Reportes
+
+Super admin, Admin y Gestión; los de Finanzas solo Admin y Super admin (`tablero/reportes.py`).
+Se elige el periodo (Hoy, Esta semana, Este mes, Mes pasado o desde/hasta, máximo 400 días) y el
+reporte, que se ve en pantalla de a **10 filas por página** (los totales siempre son de todo el
+periodo). Las descargas y la impresión traen el reporte completo.
+
+- **Ventas:** por día, por vendedor, por producto y el listado de ventas genéricas.
+- **Operación:** despachos (producto por producto, con devoluciones), cuentas recibidas (con la
+  diferencia), créditos pendientes (a hoy) y ganancia de repartidores (causada, pagada y saldo).
+- **Finanzas:** estado de resultados (utilidad estimada) y compras, nómina y gastos.
+- **Excel (.xlsx)** con la marca (`tablero/excel.py`, con `openpyxl`): banda vinotinto con el
+  nombre del negocio, título, periodo y quién lo generó; encabezados crema con línea dorada, filas
+  alternas, totales, negativos en rojo, fechas y pesos como números (se pueden sumar y filtrar),
+  filtros y encabezado fijo, y lista para imprimir en una página de ancho. Ningún texto se vuelve
+  fórmula.
+- **CSV:** abre en Excel con tildes (UTF-8 con BOM), columnas separadas por `;`, pesos
+  como números enteros y coma decimal en las cantidades. Un texto que empiece por `=`, `+`, `-` o
+  `@` se escribe con `'` delante para que Excel no lo ejecute como fórmula.
+- **Imprimir o PDF:** abre la versión con todas las filas (sin menú ni filtros) y el diálogo de
+  impresión del navegador, que también permite guardarla como PDF.
+
+## Resumen del negocio
+
+Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola cada minuto.
+
+- **Hoy / Semana / Mes** cambian la fila de KPIs: despachado, recibido, por recibir (con la cuenta
+  más vieja), créditos por cobrar y ganancia de vendedores de las cuentas cerradas (pagada y por pagar).
+- **Ventas por día** del mes (o de la semana) con hoy resaltado, festivos y promedio diario.
+- **En números:** utilidad estimada = ventas − ganancia vendedores − compras − nómina − gastos.
+  Compras, nómina y gastos salen de Finanzas.
+- **Ventas por vendedor**, **qué se vende** (Arepas vs Masa, devoluciones y producto más vendido),
+  **para atender** (cada alerta lleva a donde se resuelve) y **próximos pedidos** con festivos.
+- Ventas = vendido (entregado − devuelto) por fecha de despacho, más las ventas genéricas activas
+  por su fecha. Las cuentas cerradas y las ventas usan el porcentaje que se les aplicó.
+
+## Finanzas
+
+Solo Admin y Super admin. Diseño aprobado en `docs/diseno/propuestas/finanzas/`. Las tres vistas
+muestran el mes elegido (‹ mes ›), con KPIs, lista con total, formulario lateral y barras del mes.
+Eliminar es borrado lógico y cada registro guarda su historial.
+
+- **Compras** de insumos: fecha, proveedor (combobox con «Crear proveedor…»), qué se compró,
+  valor, medio de pago (efectivo o transferencia) y nota.
+- **Proveedores:** catálogo propio con teléfono y qué vende.
+- **Nómina:** solo para empleados de **producción** (a los repartidores se les paga en Entregas).
+  Conceptos: salario, horas extra, bonificación, anticipo u otro. **Un anticipo se descuenta solo
+  del siguiente pago** del empleado (`finanzas/servicios.py`); la nómina del mes suma lo que salió
+  de caja, sin contar dos veces el anticipo.
+- **Gastos** por categoría: servicios públicos, arriendo, transporte, mantenimiento, combustible u
+  otro.
+- Los totales del mes alimentan la **utilidad estimada** del Resumen (`finanzas/totales.py`).
+- Por ahora no se guardan fotos de facturas.
 
 ## Estructura
 
 ```
 config/      settings y urls
-core/        permisos por rol, Auditable (creado_por/actualizado_por), festivos, formato COP, íconos
-usuarios/    modelo Usuario (correo + rol), ingreso y enlace para crear contraseña
+core/        permisos por rol, Auditable, vista base de catálogos, búsqueda sin tildes, festivos, formato COP
+usuarios/    modelo Usuario (documento + rol; correo opcional), ingreso, enlace para crear contraseña y vista Usuarios
+catalogo/    Producto
+personas/    Empleado y Cliente (y el comando seed_demo)
+finanzas/    Proveedor, Compra, PagoNomina y Gasto; regla de anticipos y totales para el Resumen
+tablero/     consultas de los KPIs del Resumen del negocio y reportes (reportes.py)
+operacion/   Despacho, Pedido, CuentaDia, Crédito, Recepción, Venta y comisiones; reglas (servicios.py,
+             entregas.py, ventas.py) y cálculos de dinero
 templates/   base.html (sidebar / rail / barra móvil), páginas de cuenta y 403
 static/      tokens.css (del paquete de diseño), app.css, logos y librerías JS
 docs/diseno/ paquete de diseño aprobado

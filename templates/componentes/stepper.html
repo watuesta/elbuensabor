@@ -1,0 +1,12 @@
+{% comment %}
+Stepper de cantidad: − [valor] +. Parámetros:
+  modelo  expresión de Alpine donde vive la cantidad (p. ej. "cantidad" o "fila.cantidad")
+  nombre  name del campo · etiqueta (lectores de pantalla) · unidad (texto o expresión con unidad_js)
+{% endcomment %}
+<div class="stepper{% if clase %} {{ clase }}{% endif %}">
+  <button type="button" class="stepper__boton" aria-label="Quitar uno" @click="{{ modelo }} = pasoCantidad({{ modelo }}, -1)">−</button>
+  <input class="stepper__valor" type="text" inputmode="decimal" name="{{ nombre }}" x-model="{{ modelo }}"
+         aria-label="{{ etiqueta|default:'Cantidad' }}" autocomplete="off" required>
+  {% if unidad_js %}<span class="stepper__unidad" x-text="{{ unidad_js }}"></span>{% elif unidad %}<span class="stepper__unidad">{{ unidad }}</span>{% endif %}
+  <button type="button" class="stepper__boton" aria-label="Sumar uno" @click="{{ modelo }} = pasoCantidad({{ modelo }}, 1)">+</button>
+</div>

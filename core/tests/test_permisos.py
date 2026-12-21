@@ -12,8 +12,8 @@ R = Usuario.Rol
 VISTAS_POR_ROL = {
     R.SUPER_ADMIN: {e.vista for e in MENU},
     R.ADMIN: {e.vista for e in MENU},
-    R.GESTION: {"despachos", "en_reparto", "calendario", "entregas", "productos", "empleados", "clientes"},
-    R.INFO: {"calendario"},
+    R.GESTION: {"reportes", "despachos", "en_reparto", "calendario", "entregas", "ventas", "productos", "empleados", "clientes"},
+    R.INFO: {"calendario", "en_reparto"},
 }
 
 

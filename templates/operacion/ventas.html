@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load formato %}
+
+{% block acciones %}
+  {% include "componentes/navegador_dia.html" with sin_futuro=True %}
+  {% if puede_crear %}
+    <button type="button" class="boton boton--accion" hx-get="{% url 'venta_nueva' %}?fecha={{ fecha|date:'Y-m-d' }}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}Nueva venta</button>
+  {% endif %}
+{% endblock %}
+
+{% block contenido %}
+  <div class="kpis">
+    <div class="kpi kpi--destacado"><span class="kpi__etiqueta">VENTAS {% if es_hoy %}DE HOY{% else %}DEL {{ fecha|date:"j M"|upper }}{% endif %}</span><span class="kpi__valor">{{ total_dia|cop }}</span><span class="kpi__detalle">{{ n_activas }} venta{{ n_activas|pluralize }}</span></div>
+    <div class="kpi"><span class="kpi__etiqueta">VENTAS DIRECTAS</span><span class="kpi__valor">{{ directas|cop }}</span><span class="kpi__detalle">Sin vendedor</span></div>
+    <div class="kpi"><span class="kpi__etiqueta">GANANCIA DE VENDEDORES</span><span class="kpi__valor">{{ ganancia_dia|cop }}</span><span class="kpi__detalle">Se acumula; se paga en Entregas</span></div>
+  </div>
+
+  {% if ventas %}
+    <section class="tarjeta">
+      <div class="tabla-contenedor solo-amplio">
+        <table class="tabla tabla--ventas">
+          <thead><tr><th scope="col">Venta</th><th scope="col">Vendedor</th><th scope="col">Productos</th><th scope="col" class="solo-ancho">Cliente</th><th scope="col">Medio</th><th scope="col" class="num">Total</th><th scope="col" class="num"><span class="visualmente-oculto">Acciones</span></th></tr></thead>
+          <tbody>
+            {% for venta in ventas %}
+              <tr{% if not venta.activo %} class="fila-anulada"{% endif %}>
+                <td class="nowrap"><b>#{{ venta.pk }}</b><span class="persona__meta">{{ venta.creado_en|time:"g:i a" }} · {{ venta.creado_por }}</span></td>
+                <td>{% if venta.vendedor %}<b>{{ venta.vendedor.nombre_completo }}</b><span class="persona__meta">Ganancia {{ venta.comision|cop }}</span>{% else %}<span class="pastilla pastilla--borde">Venta directa</span>{% endif %}</td>
+                <td>{% for item in venta.items.all %}{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }} {{ item.producto.nombre }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+                <td class="solo-ancho">{{ venta.cliente.nombre_completo|default:"—" }}</td>
+                <td>{% if venta.activo %}<span class="pastilla pastilla--borde">{{ venta.get_medio_pago_display }}</span>{% else %}<span class="pastilla pastilla--inactivo">Anulada</span>{% endif %}</td>
+                <td class="num nowrap"><b>{{ venta.total|cop }}</b></td>
+                <td class="num"><button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'venta_ver' venta.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" aria-label="Ver venta #{{ venta.pk }}">Ver</button></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><th scope="row" colspan="3">Total del día (sin anuladas)</th><td class="solo-ancho"></td><td></td><td class="num nowrap"><b>{{ total_dia|cop }}</b></td><td></td></tr></tfoot>
+        </table>
+      </div>
+      <ul class="tarjetas solo-movil">
+        {% for venta in ventas %}
+          <li class="tarjeta-item{% if not venta.activo %} fila-anulada{% endif %}">
+            <div class="tarjeta-item__datos">
+              <b class="tarjeta-item__titulo">#{{ venta.pk }} · {{ venta.vendedor.nombre_completo|default:"Venta directa" }}</b>
+              <span class="tarjeta-item__meta">{{ venta.creado_en|time:"g:i a" }} · {% if venta.activo %}{{ venta.get_medio_pago_display }}{% else %}Anulada{% endif %}{% if venta.cliente %} · {{ venta.cliente.nombre_completo }}{% endif %}</span>
+              <span class="tarjeta-item__monto">{{ venta.total|cop }}</span>
+            </div>
+            <button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'venta_ver' venta.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Ver</button>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% else %}
+    <section class="tarjeta vacio">
+      <p class="vacio__titulo">No hay ventas registradas {% if es_hoy %}hoy{% else %}el {{ fecha|date:"j b Y" }}{% endif %}.</p>
+      <p class="vacio__texto">Registra aquí las ventas de contado que no salen en un despacho: una venta en la fábrica o una venta extra de un repartidor que ya entregó cuentas.</p>
+      {% if puede_crear %}<button type="button" class="boton boton--primario" hx-get="{% url 'venta_nueva' %}?fecha={{ fecha|date:'Y-m-d' }}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}Registrar una venta</button>{% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

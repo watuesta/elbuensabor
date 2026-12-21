@@ -24,6 +24,8 @@ TODOS = frozenset({SA, AD, GE, IN})
 # vista -> acción -> roles que pueden hacerla. "ver" decide si la vista sale en el menú.
 PERMISOS = {
     "resumen": {"ver": ADMINS},
+    # Reportes por periodo (ver y descargar). Los de Finanzas, solo Admin y Super admin.
+    "reportes": {"ver": OPERACION, "finanzas": ADMINS},
     "despachos": {
         "ver": OPERACION,
         "crear": OPERACION,
@@ -31,7 +33,9 @@ PERMISOS = {
         "eliminar": OPERACION,
         "despachar": OPERACION,
     },
-    "en_reparto": {"ver": OPERACION},
+    # Info lo ve en la pantalla de la fábrica, pero no el detalle de cada despacho (porcentaje y
+    # lo que se le paga al repartidor): ese botón exige despachos.ver.
+    "en_reparto": {"ver": TODOS},
     "calendario": {
         "ver": TODOS,
         "crear": TODOS,
@@ -43,27 +47,32 @@ PERMISOS = {
     },
     "entregas": {
         "ver": OPERACION,
-        "recibir": OPERACION,
-        "eliminar": ADMINS,
+        "recibir": OPERACION,  # devoluciones y cerrar la cuenta
+        "pagar_comision": OPERACION,  # la ganancia acumulada del repartidor se paga en Entregas
     },
+    # Venta genérica de contado, por fuera de un despacho. Info no: mueve dinero y comisión.
+    "ventas": {"ver": OPERACION, "crear": OPERACION, "anular": OPERACION},
     "creditos": {
         "ver": OPERACION,
         "crear": OPERACION,
-        "editar": OPERACION,  # Gestión: solo antes de cerrar la cuenta (se valida en Entregas).
+        "editar": OPERACION,  # solo antes de recibir la cuenta (se valida en operacion/entregas.py)
         "eliminar": OPERACION,
+        "cobrar": OPERACION,  # el cliente paga después: Gestión o Admin, desde el día de la deuda
     },
     "productos": {
         "ver": OPERACION,
+        "buscar": TODOS,  # Info elige producto al programar un pedido (sin ver el costo).
         "crear": ADMINS,
         "editar": ADMINS,
         "eliminar": ADMINS,
     },
     "empleados": {
         "ver": OPERACION,
+        "buscar": TODOS,  # Info elige empleado al programar un pedido.
         "crear": OPERACION,
         "editar": OPERACION,
         "eliminar": ADMINS,  # TODO(decidir): ¿Gestión puede desactivar empleados?
-        "cambiar_porcentaje": ADMINS,
+        "cambiar_porcentaje": ADMINS,  # de un empleado ya creado; al crearlo, quien lo registra lo escribe
     },
     "clientes": {
         "ver": OPERACION,
@@ -75,6 +84,7 @@ PERMISOS = {
     "compras": {"ver": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS},
     "nomina": {"ver": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS},
     "gastos": {"ver": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS},
+    "proveedores": {"ver": ADMINS, "buscar": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS},
     "usuarios": {
         "ver": ADMINS,
         "crear": frozenset({SA}),
@@ -125,19 +135,25 @@ class EntradaMenu:
 # la vista real reemplaza a la de "en construcción".
 MENU = [
     EntradaMenu("resumen", "Resumen del negocio", "resumen", "INICIO", "Inicio"),
+    EntradaMenu("reportes", "Reportes", "reportes", "INICIO", "Inicio"),
     EntradaMenu("despachos", "Despachos", "despachos", "OPERACIÓN", "Operación"),
     EntradaMenu("en_reparto", "En reparto", "en_reparto", "OPERACIÓN", "Operación"),
     EntradaMenu("calendario", "Calendario de pedidos", "calendario", "OPERACIÓN", "Operación"),
     EntradaMenu("entregas", "Entregas", "entregas", "OPERACIÓN", "Operación"),
+    EntradaMenu("ventas", "Ventas", "ventas", "OPERACIÓN", "Operación"),
     EntradaMenu("productos", "Productos", "productos", "GESTIÓN", "Gestión"),
     EntradaMenu("empleados", "Empleados", "empleados", "GESTIÓN", "Gestión"),
     EntradaMenu("clientes", "Clientes", "clientes", "GESTIÓN", "Gestión"),
     EntradaMenu("compras", "Compras", "compras", "FINANZAS", "Finanzas"),
     EntradaMenu("nomina", "Nómina", "nomina", "FINANZAS", "Finanzas"),
     EntradaMenu("gastos", "Gastos", "gastos", "FINANZAS", "Finanzas"),
+    EntradaMenu("proveedores", "Proveedores", "proveedores", "FINANZAS", "Finanzas"),
     EntradaMenu("usuarios", "Usuarios", "usuarios", "SISTEMA", "Sistema"),
 ]
 MENU_POR_VISTA = {entrada.vista: entrada for entrada in MENU}
+
+# Grupos del menú que se pueden plegar para ahorrar espacio. Inicio y Sistema quedan siempre a la vista.
+GRUPOS_PLEGABLES = frozenset({"OPERACIÓN", "GESTIÓN", "FINANZAS"})
 
 # Pantalla de inicio de cada rol (03-roles-y-permisos.md).
 INICIO_POR_ROL = {SA: "resumen", AD: "resumen", GE: "despachos", IN: "calendario"}

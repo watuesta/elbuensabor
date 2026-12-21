@@ -1,0 +1,74 @@
+{% comment %}
+Combobox con autocompletar. Parámetros:
+  url        endpoint de búsqueda (devuelve {"resultados": [{id, texto, detalle, iniciales}]})
+  nombre     name del campo (en modo filtro es el texto; en modo valor, el id en un campo oculto)
+  modo       "valor" (por defecto) o "filtro"
+  enviar     en modo valor, envía el formulario al elegir (p. ej. elegir empleado)
+  init_js    valores iniciales como expresión JS (dentro de x-for): "texto: fila.texto, valor: fila.producto"
+  autofocus  enfoca el campo al cargar (Despachos: el foco vuelve al buscador después de agregar)
+  crear_url  si se pasa, ofrece «+ Crear cliente «…»» al final de la lista (cliente al vuelo)
+  crear_tipo "cliente" (por defecto) o "proveedor": qué se crea al vuelo y qué campos pide
+  nombre_texto  en modo valor, name para enviar también lo escrito (así el servidor nota un nombre
+             escrito pero no elegido de la lista)
+  etiqueta   texto para lectores de pantalla
+  placeholder, texto (valor visible inicial), valor (id inicial)
+{% endcomment %}
+{% load formato %}
+<div class="combobox" x-data="combobox({ url: '{{ url }}', modo: '{{ modo|default:"valor" }}', enviar: {{ enviar|yesno:"true,false" }}, crearUrl: '{{ crear_url|default:"" }}', crearTipo: '{{ crear_tipo|default:"cliente" }}', {% if init_js %}{{ init_js }}{% else %}texto: '{{ texto|default:""|escapejs }}', valor: '{{ valor|default:""|escapejs }}'{% endif %} })"
+     @click.outside="cerrar()" @keydown.escape="if (abierto) { $event.stopPropagation(); cerrar() }">
+  <div class="combobox__campo">
+    {% icono "buscar" %}
+    <input type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
+           {% if modo == "filtro" %}name="{{ nombre }}"{% elif nombre_texto %}name="{{ nombre_texto }}"{% endif %}
+           aria-label="{{ etiqueta }}" placeholder="{{ placeholder }}"{% if autofocus %} autofocus{% endif %}
+           :aria-expanded="abierto" :aria-controls="$id('combobox') + '-lista'" :aria-activedescendant="idActivo"
+           x-model="texto" @input="escribir()" @focus="abrir()" @click="abrir()"
+           @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)" @keydown.enter="enter($event)">
+    {% if modo != "filtro" %}<input type="hidden" name="{{ nombre }}" :value="valor">{% endif %}
+    <button type="button" class="combobox__abrir" tabindex="-1" aria-label="Mostrar opciones" @click="abierto ? cerrar() : buscar()">{% icono "chevron" %}</button>
+  </div>
+  <div class="combobox__panel" x-show="abierto" x-cloak>
+    <ul class="combobox__lista" role="listbox" :id="$id('combobox') + '-lista'" aria-label="{{ etiqueta }}">
+      <template x-for="(opcion, i) in opciones" :key="opcion.id">
+        <li role="option" class="combobox__opcion" :id="$id('combobox') + '-op-' + i"
+            :aria-selected="i === activo" @mousedown.prevent="elegir(opcion)" @mousemove="activo = i">
+          <span class="combobox__iniciales" x-show="opcion.iniciales" x-text="opcion.iniciales" aria-hidden="true"></span>
+          <span class="combobox__textos">
+            <span class="combobox__texto"><template x-for="parte in partes(opcion.texto)"><span :class="parte.m && 'combobox__coincide'" x-text="parte.t"></span></template></span>
+            <span class="combobox__detalle" x-show="opcion.detalle" x-text="opcion.detalle"></span>
+          </span>
+        </li>
+      </template>
+      <li class="combobox__vacio" x-show="!cargando && !opciones.length && !puedeCrear">No hay resultados para «<span x-text="texto"></span>».</li>
+      {% if crear_url %}
+      <li role="option" class="combobox__opcion combobox__opcion--crear" x-show="puedeCrear"
+          :id="$id('combobox') + '-op-' + opciones.length" :aria-selected="activo === opciones.length"
+          @mousedown.prevent="abrirCrear()" @mousemove="activo = opciones.length">
+        <span><span aria-hidden="true">+ </span>Crear {{ crear_tipo|default:"cliente" }} «<span x-text="texto.trim()"></span>»</span>
+      </li>
+      {% endif %}
+    </ul>
+    {% if crear_url %}
+    <div class="combobox__crear" x-show="creando" x-cloak @keydown.enter.prevent.stop="crear()">
+      <p class="combobox__crear-titulo">Nuevo {{ crear_tipo|default:"cliente" }}</p>
+      <div class="combobox__crear-campos">
+        {% if crear_tipo == "proveedor" %}
+          <input type="text" x-model="nuevo.nombre" placeholder="Nombre del proveedor" aria-label="Nombre del proveedor">
+          <input type="tel" x-model="nuevo.telefono" placeholder="Teléfono (opcional)" aria-label="Teléfono del proveedor">
+        {% else %}
+          <input type="text" x-model="nuevo.primer_nombre" placeholder="Nombre" aria-label="Nombre del cliente">
+          <input type="text" x-model="nuevo.primer_apellido" placeholder="Apellido" aria-label="Apellido del cliente">
+          <input type="tel" x-model="nuevo.telefono" placeholder="Teléfono (opcional)" aria-label="Teléfono del cliente">
+          <input type="text" x-model="nuevo.nombre_negocio" placeholder="Negocio (opcional)" aria-label="Nombre del negocio del cliente">
+        {% endif %}
+      </div>
+      <p class="campo__error" x-show="errorCrear" x-text="errorCrear"></p>
+      <div class="combobox__crear-botones">
+        <button type="button" class="boton boton--borde boton--chico" @click="creando = false">Cancelar</button>
+        <button type="button" class="boton boton--primario boton--chico" @click="crear()">Crear y elegir</button>
+      </div>
+    </div>
+    {% endif %}
+    <p class="combobox__ayuda" aria-hidden="true" x-show="!creando">↑↓ para elegir · Enter para seleccionar</p>
+  </div>
+</div>

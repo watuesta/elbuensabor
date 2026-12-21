@@ -1,0 +1,11 @@
+{% comment %}Campo de formulario: etiqueta con * si es obligatorio o "(opcional)", errores y ayuda.{% endcomment %}
+<div class="campo{% if campo.errors %} campo--error{% endif %}{% if clase %} {{ clase }}{% endif %}">
+  <label class="campo__etiqueta" for="{{ campo.id_for_label }}">
+    {{ etiqueta|default:campo.label }}{% if campo.field.required and not campo.field.disabled %}<span class="obligatorio" aria-hidden="true">*</span>{% elif not campo.field.disabled %} <span class="opcional">(opcional)</span>{% endif %}
+  </label>
+  {% if sufijo or prefijo %}
+    <span class="campo__grupo">{% if prefijo %}<span class="campo__afijo">{{ prefijo }}</span>{% endif %}{{ campo }}{% if sufijo %}<span class="campo__afijo">{{ sufijo }}</span>{% endif %}</span>
+  {% else %}{{ campo }}{% endif %}
+  {% for error in campo.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+  {% if ayuda %}<p class="campo__ayuda">{{ ayuda }}</p>{% endif %}
+</div>

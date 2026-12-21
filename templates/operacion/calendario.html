@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load formato %}
+
+{% block titulo_movil %}Calendario{% endblock %}
+
+{% block acciones %}
+  {% if puede_crear %}
+    <button type="button" class="boton boton--accion boton--nuevo" hx-get="{% url 'pedido_programar' %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}Programar pedido</button>
+  {% endif %}
+{% endblock %}
+
+{% block contenido %}
+<div class="calendario">
+  <nav class="pestanas" aria-label="Vistas del calendario">
+    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}" {% if pestana == "calendario" %}aria-current="page"{% endif %}>Calendario pedidos</a>
+    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&vista=despachados" {% if pestana == "despachados" %}aria-current="page"{% endif %}>Despachados <span class="contador">{{ total_despachados }}</span></a>
+  </nav>
+
+  {% if pestana == "despachados" %}
+    <section class="tarjeta lista-pedidos" aria-labelledby="titulo-despachados">
+      <h2 id="titulo-despachados" class="seccion__titulo">Pedidos del calendario entregados al empleado</h2>
+      <p class="tenue texto-chico">Solo los que entraron por el calendario. Lo despachado a cada empleado en total se ve en En reparto.</p>
+      {% if despachados %}
+        <ul class="pedidos">
+          {% for pedido in despachados %}{% include "operacion/_pedido.html" %}{% endfor %}
+        </ul>
+      {% else %}
+        <p class="lista-vacia__texto">Todavía no se ha entregado ningún pedido del calendario.</p>
+      {% endif %}
+    </section>
+  {% else %}
+    <section class="tarjeta mes" aria-labelledby="titulo-mes">
+      <header class="mes__cabeza">
+        <div class="mes__navegar">
+          <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ anterior|date:'Y-m' }}" aria-label="Mes anterior">‹</a>
+          <h2 id="titulo-mes" class="mes__titulo">{{ primero|date:"F Y"|capfirst }}</h2>
+          <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ siguiente|date:'Y-m' }}" aria-label="Mes siguiente">›</a>
+        </div>
+        <ul class="leyenda" aria-label="Leyenda">
+          <li><span class="leyenda__color leyenda__color--activo"></span>Activo</li>
+          <li><span class="leyenda__color leyenda__color--entregado"></span>Entregado</li>
+          <li><span class="leyenda__color leyenda__color--festivo"></span>Festivo (Colombia, automático)</li>
+        </ul>
+      </header>
+      <table class="mes__tabla">
+        <thead><tr>
+          {% for dia in "LMMJVSD" %}<th scope="col"><span class="solo-amplio">{% cycle "Lun" "Mar" "Mié" "Jue" "Vie" "Sáb" "Dom" %}</span><span class="solo-movil">{{ dia }}</span></th>{% endfor %}
+        </tr></thead>
+        <tbody>
+          {% for semana in semanas %}
+            <tr>
+              {% for dia in semana %}
+                {# Doble clic en un día (de hoy en adelante) abre «Programar pedido» con esa fecha. Los chips no lo disparan. #}
+                                <td class="dia{% if dia.otro_mes %} dia--otro{% endif %}{% if dia.festivo %} dia--festivo{% endif %}{% if dia.es_hoy %} dia--hoy{% endif %}{% if puede_crear and dia.fecha >= hoy %} dia--programable{% endif %}"
+                    {% if puede_crear and dia.fecha >= hoy %}hx-get="{% url 'pedido_programar' %}?fecha={{ dia.fecha|date:'Y-m-d' }}&volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" hx-trigger="dblclick[!event.target.closest('.chip-dia, .dia__puntos')]"{% endif %}
+                    title="{% if dia.festivo %}Festivo · {{ dia.festivo }}{% endif %}{% if puede_crear and dia.fecha >= hoy %}{% if dia.festivo %} · {% endif %}Doble clic para programar un pedido el {{ dia.fecha|date:'j b' }}{% endif %}">
+                  <span class="dia__numero"{% if dia.es_hoy %} aria-label="Hoy, {{ dia.fecha|date:'j' }}"{% endif %}>{{ dia.fecha|date:"j" }}</span>
+                  {% if dia.festivo %}
+                    <span class="chip-dia chip-dia--festivo solo-amplio" title="Festivo · {{ dia.festivo }}">★ Festivo · {{ dia.festivo }}</span>
+                    <span class="solo-movil dia__estrella" aria-label="Festivo">★</span>
+                  {% endif %}
+                  {% for pedido in dia.visibles %}
+                    <button type="button" class="chip-dia chip-dia--{{ pedido.estado|lower }} solo-amplio"
+                            title="#{{ pedido.pk }} {{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.empleado.nombre_pila }} · {{ pedido.hora_entrega|time:'g:i a' }}"
+                            hx-get="{% url 'pedido_ver' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">
+                      {% if pedido.estado == "ENTREGADO" %}✓ {% endif %}#{{ pedido.pk }} {{ pedido.producto.get_tipo_display }} {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.empleado.primer_nombre }}{% if pedido.activo %} · {{ pedido.hora_entrega|time:"G:i" }}{% endif %}
+                    </button>
+                  {% endfor %}
+                  {# Más de los que caben: la casilla no crece, se ven todos en un popup. #}
+                  {% if dia.mas %}
+                    <button type="button" class="chip-dia chip-dia--mas solo-amplio"
+                            hx-get="{% url 'pedidos_dia' dia.fecha|date:'Y-m-d' %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML"
+                            aria-label="Ver los {{ dia.pedidos|length }} pedidos del {{ dia.fecha|date:'j b' }}">+{{ dia.mas }} más</button>
+                  {% endif %}
+                  {# Móvil: puntos (máximo 3 y «+N»); al tocarlos se ven los pedidos del día. #}
+                  {% if dia.pedidos %}<button type="button" class="solo-movil dia__puntos" hx-get="{% url 'pedidos_dia' dia.fecha|date:'Y-m-d' %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" aria-label="Ver los pedidos del {{ dia.fecha|date:'j b' }}">{% for pedido in dia.pedidos|slice:":3" %}<i class="punto punto--{{ pedido.estado|lower }}"></i>{% endfor %}{% if dia.pedidos|length > 3 %}<span class="dia__mas">+{{ dia.pedidos|length|add:"-3" }}</span>{% endif %}</button>{% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    {% if festivos_mes %}
+      <section class="festivos solo-movil" aria-label="Festivos del mes">
+        <p class="festivos__titulo">★ FESTIVOS DE COLOMBIA (AUTOMÁTICO)</p>
+        {% for fecha, nombre in festivos_mes.items %}<p class="festivos__dia"><b>{{ fecha|date:"D j b"|capfirst }}</b> · {{ nombre }}</p>{% endfor %}
+      </section>
+    {% endif %}
+
+    <section class="tarjeta lista-pedidos" aria-labelledby="titulo-pedidos">
+      <div class="lista-pedidos__cabeza">
+        <h2 id="titulo-pedidos" class="seccion__titulo">Pedidos programados</h2>
+        <form method="get" class="lista-pedidos__filtros">
+          <input type="hidden" name="mes" value="{{ primero|date:'Y-m' }}">
+          <input type="hidden" name="estado" value="{{ estado }}">
+          {% if cliente %}<input type="hidden" name="cliente" value="{{ cliente.pk }}">{% endif %}
+          {% url 'buscar_empleados' as url_empleados %}
+          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo valor=empleado.pk etiqueta="Filtrar por empleado" placeholder="Empleado" %}
+        </form>
+        <form method="get" class="lista-pedidos__filtros">
+          <input type="hidden" name="mes" value="{{ primero|date:'Y-m' }}">
+          <input type="hidden" name="estado" value="{{ estado }}">
+          {% if empleado %}<input type="hidden" name="empleado" value="{{ empleado.pk }}">{% endif %}
+          {% url 'buscar_clientes' as url_clientes %}
+          {% include "componentes/combobox.html" with url=url_clientes nombre="cliente" modo="valor" enviar=True texto=cliente.nombre_completo valor=cliente.pk etiqueta="Filtrar por cliente" placeholder="Cliente" %}
+        </form>
+      </div>
+      {% if empleado or cliente %}<p class="lista__resultado">Filtrando por {% if empleado %}{{ empleado.nombre_completo }}{% endif %}{% if empleado and cliente %} y {% endif %}{% if cliente %}{{ cliente.nombre_completo }}{% endif %} · <a href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}">Quitar filtros</a></p>{% endif %}
+      <nav class="filtro-estados" aria-label="Filtrar por estado">
+        <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=todos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "todos" %}aria-current="true"{% endif %}>Todos ({{ conteos.todos }})</a>
+        <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=activos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "activos" %}aria-current="true"{% endif %}>Activos ({{ conteos.activos }})</a>
+        <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=entregados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "entregados" %}aria-current="true"{% endif %}>Entregados ({{ conteos.entregados }})</a>
+        <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=cancelados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "cancelados" %}aria-current="true"{% endif %}>Cancelados ({{ conteos.cancelados }})</a>
+      </nav>
+      {% if pedidos %}
+        <div class="pedidos__cabeza solo-amplio" aria-hidden="true">
+          <span>#</span><span>PRODUCTO</span><span>ENTREGA</span><span class="pedidos__cabeza__cliente">CLIENTE</span><span>EMPLEADO</span><span>ESTADO</span><span class="pedidos__cabeza__acciones derecha">ACCIONES</span>
+        </div>
+        <ul class="pedidos">
+          {% for pedido in pedidos %}{% include "operacion/_pedido.html" %}{% endfor %}
+        </ul>
+        {% include "componentes/paginacion.html" with rango=rango_paginas nombre="pedidos" etiqueta="Páginas de pedidos programados" %}
+      {% else %}
+        <p class="lista-vacia__texto">No hay pedidos {% if estado != "todos" %}{{ estado }} {% endif %}en {{ primero|date:"F"|lower }}.</p>
+      {% endif %}
+      {% if puede_entregar %}
+        <p class="alerta nota-pedidos">{% icono "en_reparto" %}<span><b>Entregar al empleado</b> cambia el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de hoy de ese empleado. Ej.: Carlos tenía 50 paquetes + 10 kg y con el pedido #1 quedó con 50 paquetes + 15 kg. Un pedido CANCELADO no se asigna a nadie.</span></p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if puede_crear %}
+    <button type="button" class="boton boton--accion fab" hx-get="{% url 'pedido_programar' %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}Programar pedido</button>
+  {% endif %}
+</div>
+{% endblock %}

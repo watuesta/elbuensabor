@@ -1,0 +1,28 @@
+{% load static formato %}
+{% comment %}
+Confirmación con la marca, en lugar del confirm() del navegador (static/js/app.js la abre).
+Se usa en un formulario con:
+  data-confirmar="Qué pasa si sigue"        (obligatorio)
+  data-confirmar-titulo="Cancelar pedido #4"
+  data-confirmar-boton="Sí, cancelar pedido"
+Esc, «Volver» o clic fuera no hacen nada; el foco arranca en «Volver».
+{% endcomment %}
+<dialog id="confirmacion" class="confirmacion" aria-labelledby="confirmacion-titulo" aria-describedby="confirmacion-texto">
+  <form method="dialog" class="modal__caja confirmacion__caja">
+    <header class="modal__cabeza">
+      <img class="chef" src="{% static 'img/chef-icono.png' %}" alt="" width="46" height="46">
+      <div class="modal__titulos">
+        <h2 id="confirmacion-titulo" class="modal__titulo">¿Seguro?</h2>
+      </div>
+      <button type="submit" value="no" class="modal__cerrar" aria-label="Cerrar">{% icono "cerrar" %}</button>
+    </header>
+    <div class="modal__cuerpo confirmacion__cuerpo">
+      <span class="confirmacion__icono" aria-hidden="true">{% icono "alerta" %}</span>
+      <p id="confirmacion-texto" class="confirmacion__texto"></p>
+    </div>
+    <footer class="modal__pie">
+      <button type="submit" value="no" class="boton boton--borde" data-volver>Volver</button>
+      <button type="submit" value="si" class="boton boton--peligro" data-aceptar>Confirmar</button>
+    </footer>
+  </form>
+</dialog>

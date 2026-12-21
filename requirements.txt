@@ -3,3 +3,5 @@ psycopg[binary]==3.3.10
 holidays==0.111
 gunicorn==27.0.1
 whitenoise==6.12.0
+django-simple-history==3.13.0
+openpyxl==3.1.5

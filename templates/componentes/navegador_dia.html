@@ -1,0 +1,25 @@
+{% comment %}
+Navegador de días (‹ fecha › Hoy), como el de Entregas. Parámetros:
+  fecha, hoy        el día elegido y el de hoy (date)
+  anterior, siguiente  días vecinos (date); sin «siguiente», la flecha › no se muestra activa
+  extra             parámetros que se conservan al cambiar de día, ya codificados («empleado=3»)
+  sin_futuro        no deja elegir días después de hoy
+{% endcomment %}
+{% load formato %}
+<nav class="navegador-dia" aria-label="Elegir día">
+  <a class="navegador-dia__flecha" href="?fecha={{ anterior|date:'Y-m-d' }}{% if extra %}&{{ extra }}{% endif %}" aria-label="Día anterior">{% icono "izquierda" %}</a>
+  <form method="get" class="navegador-dia__fecha">
+    {% if extra %}{% for nombre, valor in extra_campos %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}{% endif %}
+    <label>
+      {% icono "calendario" %}
+      <span class="visualmente-oculto">Día</span>
+      <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}"{% if sin_futuro %} max="{{ hoy|date:'Y-m-d' }}"{% endif %} onchange="this.form.requestSubmit()">
+    </label>
+  </form>
+  {% if sin_futuro and fecha >= hoy %}
+    <span class="navegador-dia__flecha navegador-dia__flecha--inactiva" aria-hidden="true">{% icono "derecha" %}</span>
+  {% else %}
+    <a class="navegador-dia__flecha" href="?fecha={{ siguiente|date:'Y-m-d' }}{% if extra %}&{{ extra }}{% endif %}" aria-label="Día siguiente">{% icono "derecha" %}</a>
+  {% endif %}
+  <a class="navegador-dia__hoy{% if fecha == hoy %} navegador-dia__hoy--activo{% endif %}" href="?fecha={{ hoy|date:'Y-m-d' }}{% if extra %}&{{ extra }}{% endif %}">Hoy</a>
+</nav>

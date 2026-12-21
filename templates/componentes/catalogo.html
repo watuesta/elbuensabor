@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load formato %}
+{% comment %}
+Pantalla de catálogo (mockups 07–10): KPIs + lista con buscador a la izquierda y formulario
+lateral a la derecha. En tablet y móvil el formulario es una hoja que abre "Nuevo …".
+{% endcomment %}
+
+{% block acciones %}
+  {% if puede_crear %}
+    {% if objeto %}
+      <a class="boton boton--accion boton--nuevo" href="{{ url_lista }}?nuevo=1">{% icono "mas" %}{{ texto_nuevo }}</a>
+    {% else %}
+      <button type="button" class="boton boton--accion boton--nuevo"
+              @click="$dispatch('abrir-formulario')">{% icono "mas" %}{{ texto_nuevo }}</button>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block contenido %}
+<div class="catalogo" x-data="{ formAbierto: {{ abrir_form|yesno:'true,false' }} }"
+     @abrir-formulario.window="formAbierto = true; $nextTick(() => $el.querySelector('#formulario input:not([type=hidden]):not([disabled])')?.focus())"
+     @keydown.escape.window="formAbierto = false">
+  <div class="catalogo__principal">
+    <div class="kpis">{% block kpis %}{% endblock %}</div>
+    {% block antes_lista %}{% endblock %}
+    <section class="tarjeta lista" aria-label="Lista">
+      <form method="get" class="lista__buscador" role="search">
+        <div class="lista__buscar">
+          {% include "componentes/combobox.html" with url=url_busqueda nombre="q" modo="filtro" texto=q etiqueta=etiqueta_buscar placeholder=etiqueta_buscar %}
+        </div>
+        {% block filtros %}{% endblock %}
+      </form>
+      {% if q %}<p class="lista__resultado">Resultados para «{{ q }}» · <a href="{{ url_lista }}{{ consulta_lista }}">Ver todos</a></p>{% endif %}
+      {% block lista %}{% endblock %}
+    </section>
+  </div>
+
+  {% if form or lateral_siempre %}
+  <div class="catalogo__lateral">
+    {% if form %}
+      <div class="velo-form" x-show="formAbierto" x-transition.opacity x-cloak @click="formAbierto = false"></div>
+      <section id="formulario" class="formulario" :class="{ 'formulario--abierto': formAbierto }"
+               role="region" aria-labelledby="titulo-formulario">
+        <header class="formulario__cabeza">
+          <h2 id="titulo-formulario" class="formulario__titulo">{% if objeto %}Editar {{ singular }}{% else %}{{ texto_nuevo }}{% endif %}</h2>
+          <span class="formulario__nota">* obligatorio</span>
+          <button type="button" class="formulario__cerrar" aria-label="Cerrar" @click="formAbierto = false">{% icono "cerrar" %}</button>
+        </header>
+        <form method="post" class="formulario__cuerpo" novalidate
+              action="{% if objeto %}{% url url_editar objeto.pk %}{% else %}{{ url_lista }}{% endif %}">
+          {% csrf_token %}
+          {% if form.non_field_errors %}<p class="alerta alerta--error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+          {% block campos %}{% endblock %}
+          {% block autoria %}
+            <p class="autoria">{% icono "persona" %}<span>{% if objeto %}Registrado por <b>{{ objeto.creado_por }}</b> · {{ objeto.creado_por.get_rol_display }}{% else %}Quedará registrado por <b>{{ user }}</b> · {{ user.get_rol_display }}{% endif %}</span></p>
+          {% endblock %}
+          <div class="formulario__botones">
+            {% if objeto %}
+              <a class="boton boton--borde" href="{{ url_lista }}{{ consulta_lista }}">Cancelar</a>
+            {% else %}
+              <button type="reset" class="boton boton--borde" @click="formAbierto = false">Cancelar</button>
+            {% endif %}
+            <button type="submit" class="boton boton--primario">Guardar</button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+    {% block lateral_extra %}{% endblock %}
+  </div>
+  {% endif %}
+
+  {% if puede_crear and not objeto %}
+    <button type="button" class="boton boton--accion fab" @click="$dispatch('abrir-formulario')">{% icono "mas" %}{{ texto_nuevo }}</button>
+  {% endif %}
+</div>
+{% endblock %}

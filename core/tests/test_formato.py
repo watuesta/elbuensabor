@@ -27,3 +27,15 @@ class FormatoCopTests(SimpleTestCase):
     def test_filtro_de_plantilla(self):
         html = Template("{% load formato %}{{ v|cop }}").render(Context({"v": 235200}))
         self.assertEqual(html, "$235.200")
+
+
+class EstaticoTests(SimpleTestCase):
+    def test_en_desarrollo_agrega_la_version(self):
+        from django.template import Context, Template
+        from django.test import override_settings
+
+        plantilla = Template("{% load formato %}{% estatico 'css/app.css' %}")
+        with override_settings(DEBUG=True):
+            self.assertRegex(plantilla.render(Context()), r"/static/css/app\.css\?v=\d+$")
+        with override_settings(DEBUG=False):
+            self.assertNotIn("?v=", plantilla.render(Context()))
