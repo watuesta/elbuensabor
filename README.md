@@ -280,6 +280,19 @@ Eliminar es borrado lógico y cada registro guarda su historial.
   de caja, sin contar dos veces el anticipo.
 - **Gastos** por categoría: servicios públicos, arriendo, transporte, mantenimiento, combustible u
   otro.
+- **Facturas por pagar (Compras y Gastos):** al registrarla, el interruptor **«Ya está pagada»**
+  viene activado (pide el medio de pago). Si se apaga, queda **por pagar**, sin medio, con una
+  **fecha límite opcional**.
+  - En la lista, la columna **Pago** muestra «✓ Efectivo», «Por pagar · faltan 5 días» o
+    «Vencida hace 2 días» (en rojo), con el enlace **«Registrar pago»**: popup con fecha y medio.
+    Solo pago total; el historial guarda «Pago registrado».
+  - El KPI **Por pagar** muestra el total, cuántas son y cuántas están vencidas, y abre la lista de
+    las pendientes **de todos los meses**, la que vence primero arriba (`?estado=por_pagar`).
+  - Una factura por pagar **cuenta en la utilidad desde la fecha de la factura** (el insumo ya se
+    compró); la deuda se ve aparte. El reporte de Finanzas trae la columna Estado.
+  - **Resumen del negocio:** tarjeta **«Facturas por pagar»** (total, lo vencido y las que vencen
+    primero con los días que faltan) y alertas en «Para atender»: vencida (roja) o que vence en
+    3 días o menos (aviso).
 - Los totales del mes alimentan la **utilidad estimada** del Resumen (`finanzas/totales.py`).
 - Por ahora no se guardan fotos de facturas.
 

@@ -7,28 +7,29 @@
   <div class="kpi kpi--destacado"><span class="kpi__etiqueta">GASTOS DE {{ mes|date:"F"|upper }}</span><span class="kpi__valor">{{ total_mes|cop }}</span><span class="kpi__detalle">{{ registros_mes }} gasto{{ registros_mes|pluralize }}</span></div>
   <div class="kpi"><span class="kpi__etiqueta">MAYOR CATEGORÍA</span><span class="kpi__valor kpi__valor--texto">{{ mayor.nombre|default:"—" }}</span>{% if mayor %}<span class="kpi__detalle">{{ mayor.total|cop }} · {{ mayor.porcentaje }}%</span>{% endif %}</div>
   <div class="kpi"><span class="kpi__etiqueta">PROMEDIO POR GASTO</span><span class="kpi__valor">{{ promedio|cop }}</span></div>
+  {% include "finanzas/_por_pagar.html" %}
 {% endblock %}
 
-{% block filtros %}<input type="hidden" name="mes" value="{{ mes|date:'Y-m' }}">{% endblock %}
+{% block filtros %}{% if solo_por_pagar %}<input type="hidden" name="estado" value="por_pagar">{% else %}<input type="hidden" name="mes" value="{{ mes|date:'Y-m' }}">{% endif %}{% endblock %}
 
 {% block lista %}
+  {% include "finanzas/_aviso_por_pagar.html" with titulo="Gastos" %}
   {% if objetos %}
   <div class="tabla-contenedor solo-amplio">
   <table class="tabla">
-    <thead><tr><th scope="col">Fecha</th><th scope="col">Categoría</th><th scope="col">Detalle</th><th scope="col" class="solo-ancho">Medio</th><th scope="col" class="num">Valor</th>{% if puede_editar or puede_eliminar %}<th scope="col" class="num">Acciones</th>{% endif %}</tr></thead>
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Gasto</th><th scope="col">Pago</th><th scope="col" class="num">Valor</th>{% if puede_editar or puede_eliminar %}<th scope="col" class="num">Acciones</th>{% endif %}</tr></thead>
     <tbody>
       {% for item in objetos %}
-        <tr{% if item == objeto %} class="fila-activa"{% endif %}>
+        <tr class="{% if item == objeto %}fila-activa{% endif %}{% if item.estado_pago == 'VENCIDA' %} fila-vencida{% endif %}">
           <td class="nowrap">{{ item.fecha|date:"j b" }}</td>
-          <td><span class="pastilla pastilla--borde">{{ item.get_categoria_display }}</span></td>
-          <td>{{ item.detalle }}{% if item.nota %}<span class="persona__meta"> · {{ item.nota }}</span>{% endif %}</td>
-          <td class="solo-ancho">{{ item.get_medio_pago_display }}</td>
+          <td><div class="celda-doble"><b>{{ item.detalle }}</b><span class="persona__meta">{{ item.get_categoria_display }}{% if item.nota %} · {{ item.nota }}{% endif %}</span></div></td>
+          <td><div class="celda-pago">{% include "finanzas/_estado_pago.html" %}{% include "finanzas/_pagar_boton.html" with url_pagar="gasto_pagar" %}</div></td>
           <td class="num nowrap"><b>{{ item.valor|cop }}</b></td>
           {% if puede_editar or puede_eliminar %}<td class="num">{% include "componentes/acciones_fila.html" %}</td>{% endif %}
         </tr>
       {% endfor %}
     </tbody>
-    <tfoot><tr><th scope="row" colspan="3">Total {% if q %}de la búsqueda{% else %}del mes{% endif %}</th><td class="solo-ancho"></td><td class="num nowrap"><b>{{ total_lista|cop }}</b></td>{% if puede_editar or puede_eliminar %}<td></td>{% endif %}</tr></tfoot>
+    <tfoot><tr><th scope="row" colspan="2">Total {% if q %}de la búsqueda{% elif solo_por_pagar %}por pagar{% else %}del mes{% endif %}</th><td></td><td class="num nowrap"><b>{{ total_lista|cop }}</b></td>{% if puede_editar or puede_eliminar %}<td></td>{% endif %}</tr></tfoot>
   </table>
   </div>
   <ul class="tarjetas solo-movil">
@@ -36,15 +37,16 @@
       <li class="tarjeta-item">
         <div class="tarjeta-item__datos">
           <b class="tarjeta-item__titulo">{{ item.detalle }}</b>
-          <span class="tarjeta-item__meta">{{ item.fecha|date:"j b" }} · {{ item.get_categoria_display }} · {{ item.get_medio_pago_display }}</span>
+          <span class="tarjeta-item__meta">{{ item.fecha|date:"j b" }} · {{ item.get_categoria_display }}</span>
           <span class="tarjeta-item__monto">{{ item.valor|cop }}</span>
+          <div class="celda-pago">{% include "finanzas/_estado_pago.html" %}{% include "finanzas/_pagar_boton.html" with url_pagar="gasto_pagar" %}</div>
         </div>
         {% include "componentes/acciones_fila.html" %}
       </li>
     {% endfor %}
   </ul>
   {% else %}
-    {% include "componentes/lista_vacia.html" with texto="No hay gastos en este mes." %}
+    {% include "componentes/lista_vacia.html" with texto=solo_por_pagar|yesno:"No hay gastos por pagar.,No hay gastos en este mes." %}
   {% endif %}
 {% endblock %}
 
@@ -52,7 +54,7 @@
   {% include "componentes/campo.html" with campo=form.fecha %}
   {% include "finanzas/_opciones.html" with campo=form.categoria estilo="chips" %}
   {% include "componentes/campo.html" with campo=form.detalle %}
-  {% include "finanzas/_movimiento_campos.html" %}
+  {% include "finanzas/_factura_campos.html" %}
 {% endblock %}
 
 {% block lateral_extra %}{% include "finanzas/_barras.html" with titulo="Por categoría" filas=por_categoria %}{% endblock %}

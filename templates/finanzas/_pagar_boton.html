@@ -1,0 +1,1 @@
+{% load formato %}{% if not item.pagada and puede_editar %}<button type="button" class="boton-pagar" hx-get="{% url url_pagar item.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "check" %}Registrar pago</button>{% endif %}

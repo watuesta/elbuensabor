@@ -247,19 +247,25 @@ def estado_de_resultados(desde, hasta, hoy):
                    columnas, filas, ["Utilidad estimada", numeros["utilidad"]])
 
 
+def _estado_factura(factura):
+    if factura.pagada:
+        return f"Pagada el {factura.fecha_pago:%d/%m/%Y}" if factura.fecha_pago and factura.fecha_pago != factura.fecha else "Pagada"
+    return f"Por pagar · {factura.texto_vencimiento.lower()}"
+
+
 def movimientos_finanzas(desde, hasta, hoy):
-    columnas = [Columna("Fecha", FECHA), Columna("Tipo"), Columna("Detalle"), Columna("Medio"), Columna("Valor", PESOS)]
+    columnas = [Columna("Fecha", FECHA), Columna("Tipo"), Columna("Detalle"), Columna("Medio"), Columna("Estado"), Columna("Valor", PESOS)]
     rango = {"fecha__range": (desde, hasta), "activo": True}
     filas = []
     for c in Compra.objects.filter(**rango).select_related("proveedor"):
-        filas.append([c.fecha, "Compra", f"{c.proveedor} · {c.detalle}", c.get_medio_pago_display(), c.valor])
+        filas.append([c.fecha, "Compra", f"{c.proveedor} · {c.detalle}", c.get_medio_pago_display(), _estado_factura(c), c.valor])
     for n in PagoNomina.objects.filter(**rango).select_related("empleado").annotate(neto=F("valor") - F("descuento_anticipos")):
-        filas.append([n.fecha, "Nómina", f"{n.empleado} · {n.get_concepto_display()}", n.get_medio_pago_display(), n.neto])
+        filas.append([n.fecha, "Nómina", f"{n.empleado} · {n.get_concepto_display()}", n.get_medio_pago_display(), "Pagada", n.neto])
     for g in Gasto.objects.filter(**rango):
-        filas.append([g.fecha, "Gasto", f"{g.get_categoria_display()} · {g.detalle}", g.get_medio_pago_display(), g.valor])
+        filas.append([g.fecha, "Gasto", f"{g.get_categoria_display()} · {g.detalle}", g.get_medio_pago_display(), _estado_factura(g), g.valor])
     filas.sort(key=lambda f: f[0])
     totales = totales_entre(desde, hasta)
-    return Reporte("Compras, nómina y gastos", "Todo lo que salió de caja en el periodo. La nómina va neta de anticipos descontados.",
+    return Reporte("Compras, nómina y gastos", "Lo que se compró, pagó y gastó en el periodo (por fecha de la factura), pagado o por pagar. La nómina va neta de anticipos descontados.",
                    columnas, filas, _fila_totales(filas, columnas),
                    nota=f"Compras {formato_cop(totales['compras'])} · Nómina {formato_cop(totales['nomina'])} · Gastos {formato_cop(totales['gastos'])}")
 

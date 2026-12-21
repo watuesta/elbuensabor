@@ -11,6 +11,8 @@ from django.db.models import Q, Sum
 from core.formato import formato_cop
 from personas.models import Empleado
 
+from django.utils import timezone
+
 from .models import PagoNomina
 
 
@@ -85,3 +87,21 @@ def describir_descuento(pago):
     if not pago.descuento_anticipos:
         return ""
     return f"{formato_cop(pago.valor)} − anticipo {formato_cop(pago.descuento_anticipos)}"
+
+
+# ───────── Facturas por pagar (Compras y Gastos) ─────────
+
+
+@transaction.atomic
+def registrar_pago(factura, fecha, medio, usuario):
+    """Pago total de una compra o gasto que estaba por pagar."""
+    factura = type(factura).objects.select_for_update().get(pk=factura.pk)
+    if factura.pagada:
+        raise ValidationError("Esta factura ya estaba pagada.")
+    if fecha > timezone.localdate() or fecha < factura.fecha:
+        raise ValidationError("La fecha del pago debe estar entre la fecha de la factura y hoy.")
+    factura.pagada, factura.fecha_pago, factura.medio_pago = True, fecha, medio
+    factura.registrar_autor(usuario)
+    factura._change_reason = "Pago registrado"
+    factura.save()
+    return factura

@@ -22,6 +22,8 @@ def urls_alertas():
         "credito": lambda credito: url_entregas(fecha=credito.cuenta.despacho.fecha, pestana="dia", cuenta=credito.cuenta_id),
         "calendario": reverse("calendario"),
         "productos": reverse("productos"),
+        # Compras o gastos por pagar: la lista de lo pendiente de todos los meses.
+        "factura": lambda factura: f"{reverse('compras' if factura._meta.model_name == 'compra' else 'gastos')}?estado=por_pagar",
     }
 
 

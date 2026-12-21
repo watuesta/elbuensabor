@@ -1,0 +1,13 @@
+{% comment %}Compras y Gastos: valor, pagada o por pagar (con fecha límite opcional), medio y nota.{% endcomment %}
+{% include "componentes/campo.html" with campo=form.valor prefijo="$" %}
+<div class="factura-pago" x-data="{ pagada: {{ form.pagada.value|yesno:'true,false' }} }">
+  <label class="interruptor">
+    <span class="interruptor__etiqueta">{{ form.pagada.label }}</span>
+    <input type="checkbox" name="{{ form.pagada.html_name }}" role="switch" x-model="pagada">
+    <span class="interruptor__pista" aria-hidden="true"></span>
+  </label>
+  <p class="campo__ayuda" x-show="!pagada" x-cloak>Queda <b>por pagar</b>: se ve en Compras, Gastos y el Resumen hasta que registres el pago. Igual cuenta en los gastos del mes de la factura.</p>
+  <div x-show="pagada">{% include "finanzas/_opciones.html" with campo=form.medio_pago %}</div>
+  <div x-show="!pagada" x-cloak>{% include "componentes/campo.html" with campo=form.fecha_limite ayuda=form.fecha_limite.help_text %}</div>
+</div>
+{% include "componentes/campo.html" with campo=form.nota %}

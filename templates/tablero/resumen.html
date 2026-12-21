@@ -152,6 +152,44 @@
       {% endfor %}
     </section>
 
+    {% with f=facturas %}
+    <section class="tarjeta resumen__facturas" aria-labelledby="titulo-facturas">
+      <div class="resumen__cabeza">
+        <h2 id="titulo-facturas" class="seccion__titulo">Facturas por pagar</h2>
+        {% if f.n %}<span class="contador{% if f.vencidas_n %} contador--vino{% endif %}">{{ f.n }}</span>{% endif %}
+      </div>
+      {% if f.n %}
+        <div class="facturas__total">
+          <span class="kpi__valor">{{ f.total|cop }}</span>
+          <span class="kpi__detalle">{% if f.vencidas_n %}<b class="facturas__vencido">{{ f.vencidas_total|cop }} vencido{{ f.vencidas_n|pluralize }}</b>{% if f.pronto_n %} · {% endif %}{% endif %}{% if f.pronto_n %}{{ f.pronto_n }} vence{{ f.pronto_n|pluralize:"n" }} en 3 días o menos{% endif %}{% if not f.vencidas_n and not f.pronto_n %}Nada vencido{% endif %}</span>
+        </div>
+        <ul class="facturas">
+          {% for fila in f.lista %}
+            {% with item=fila.factura %}
+            <li class="factura factura--{{ item.estado_pago|lower }}">
+              <div class="factura__datos">
+                <b>{{ fila.nombre }}</b>
+                <span class="tenue texto-chico">{{ fila.tipo|capfirst }} · {{ item.detalle }}{% if item.fecha_limite %} · límite {{ item.fecha_limite|date:"j b" }}{% endif %}</span>
+              </div>
+              <div class="factura__lado">
+                <b>{{ item.valor|cop }}</b>
+                <span class="factura__dias">{% if item.fecha_limite %}{{ item.texto_vencimiento }}{% else %}Sin fecha límite{% endif %}</span>
+              </div>
+            </li>
+            {% endwith %}
+          {% endfor %}
+        </ul>
+        <div class="facturas__enlaces">
+          {% if f.mas %}<span class="tenue texto-chico">y {{ f.mas }} más</span>{% endif %}
+          <a class="enlace" href="{% url 'compras' %}?estado=por_pagar">Ver compras</a>
+          <a class="enlace" href="{% url 'gastos' %}?estado=por_pagar">Ver gastos</a>
+        </div>
+      {% else %}
+        <p class="paso__vacio">{% icono "check" %} Todas las facturas están pagadas.</p>
+      {% endif %}
+    </section>
+    {% endwith %}
+
     <section class="tarjeta resumen__proximos" aria-labelledby="titulo-proximos">
       <div class="resumen__cabeza">
         <h2 id="titulo-proximos" class="seccion__titulo">Próximos pedidos</h2>

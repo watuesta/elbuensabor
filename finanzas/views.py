@@ -1,23 +1,31 @@
 """Finanzas (propuesta aprobada): Compras, Nómina, Gastos y Proveedores. Solo Admin y Super admin."""
 
+from datetime import timedelta
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, F, Q, Sum
 from django.http import JsonResponse
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.busqueda import filtrar_por_texto
 from core.catalogo import CatalogoView, vista_eliminar
 from core.formato import formato_cop
 from core.permisos import puede, requiere_permiso
+from operacion.views import es_htmx, render_popup, volver_seguro
 from operacion.views_calendario import leer_mes, mover_mes
 from personas.models import Empleado
 
-from . import servicios
-from .forms import CompraForm, GastoForm, PagoNominaForm, ProveedorForm, ProveedorRapidoForm
-from .models import Compra, Gasto, PagoNomina, Proveedor
+from . import servicios, totales
+from .forms import CompraForm, GastoForm, PagoFacturaForm, PagoNominaForm, ProveedorForm, ProveedorRapidoForm
+from .models import Compra, Factura, Gasto, PagoNomina, Proveedor
+
+
+DIAS_AVISO = timedelta(days=totales.DIAS_AVISO)  # «vence pronto»
 
 
 def barras(filas):
@@ -45,9 +53,16 @@ class MovimientosView(CatalogoView):
         primero = self.mes()
         return self.modelo.objects.filter(activo=True, fecha__year=primero.year, fecha__month=primero.month)
 
+    def solo_por_pagar(self):
+        """?estado=por_pagar: las facturas sin pagar de todos los meses, la que vence primero arriba."""
+        return issubclass(self.modelo, Factura) and self.request.GET.get("estado") == "por_pagar"
+
     def get_queryset(self):
+        qs = super().get_queryset()
+        if self.solo_por_pagar():
+            return qs.filter(pagada=False).order_by(F("fecha_limite").asc(nulls_last=True), "fecha", "pk")
         primero = self.mes()
-        return super().get_queryset().filter(fecha__year=primero.year, fecha__month=primero.month)
+        return qs.filter(fecha__year=primero.year, fecha__month=primero.month)
 
     def despues_de_guardar(self, objeto, creado):
         return redirect(f"{reverse(self.url_lista)}?mes={objeto.fecha:%Y-%m}")
@@ -63,11 +78,25 @@ class MovimientosView(CatalogoView):
             "total_lista": self.total(self.get_queryset()),  # con la búsqueda aplicada
             "registros_mes": del_mes.count(),
             "lateral_siempre": True,
-            "consulta_lista": f"?mes={primero:%Y-%m}",
+            "consulta_lista": "?estado=por_pagar" if self.solo_por_pagar() else f"?mes={primero:%Y-%m}",
+            "solo_por_pagar": self.solo_por_pagar(),
+            **(por_pagar(self.modelo) if issubclass(self.modelo, Factura) else {}),
         }
 
     def total(self, qs):
         return qs.aggregate(s=Sum("valor"))["s"] or 0
+
+
+def por_pagar(modelo, hoy=None):
+    """Totales de las facturas sin pagar (de todos los meses) de Compras o Gastos."""
+    hoy = hoy or timezone.localdate()
+    pendientes = modelo.objects.filter(activo=True, pagada=False)
+    sumas = pendientes.aggregate(
+        total=Sum("valor"), n=Count("pk"),
+        vencidas=Count("pk", filter=Q(fecha_limite__lt=hoy)),
+        pronto=Count("pk", filter=Q(fecha_limite__gte=hoy, fecha_limite__lte=hoy + DIAS_AVISO)),
+    )
+    return {"por_pagar_total": sumas["total"] or 0, "por_pagar_n": sumas["n"], "vencidas_n": sumas["vencidas"], "pronto_n": sumas["pronto"]}
 
 
 class ComprasView(MovimientosView):
@@ -219,6 +248,36 @@ class ProveedoresView(CatalogoView):
 
     def contexto_extra(self):
         return {"total": Proveedor.objects.filter(activo=True).count()}
+
+
+def _pagar_factura(request, modelo, vista, pk):
+    """Popup «Registrar pago» de una compra o gasto por pagar (pago total, con fecha y medio)."""
+    factura = get_object_or_404(modelo, pk=pk, activo=True)
+    volver = volver_seguro(request, request.POST.get("volver") or request.GET.get("volver"), f"{reverse(vista)}?mes={factura.fecha:%Y-%m}")
+    form = PagoFacturaForm(request.POST or None, factura=factura)
+    if request.method == "POST" and form.is_valid():
+        try:
+            servicios.registrar_pago(factura, form.cleaned_data["fecha_pago"], form.cleaned_data["medio_pago"], request.user)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, f"Pago registrado: {factura} · {formato_cop(factura.valor)}.")
+            if es_htmx(request):
+                respuesta = HttpResponse()
+                respuesta["HX-Redirect"] = volver
+                return respuesta
+            return redirect(volver)
+    return render_popup(request, "finanzas/pagar_factura.html", {"form": form, "factura": factura, "volver": volver, "tipo": modelo._meta.verbose_name})
+
+
+@requiere_permiso("compras", "editar")
+def pagar_compra(request, pk):
+    return _pagar_factura(request, Compra, "compras", pk)
+
+
+@requiere_permiso("gastos", "editar")
+def pagar_gasto(request, pk):
+    return _pagar_factura(request, Gasto, "gastos", pk)
 
 
 eliminar_compra = vista_eliminar(Compra, "compras", "compras", por_mes=True)

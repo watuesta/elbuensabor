@@ -1,0 +1,1 @@
+{% if solo_por_pagar %}<p class="lista__resultado">{{ titulo }} por pagar de todos los meses, la que vence primero arriba · <a href="{{ url_lista }}?mes={{ mes|date:'Y-m' }}">Ver {{ mes|date:"F"|lower }}</a></p>{% endif %}
