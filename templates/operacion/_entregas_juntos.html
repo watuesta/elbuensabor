@@ -19,7 +19,7 @@
       <table class="tabla">
         <thead><tr>
           <th scope="col">Día</th><th scope="col" class="num">Vendido</th><th scope="col" class="num">Créditos</th>
-          <th scope="col" class="num">Ganancia</th><th scope="col" class="num">A recibir</th><th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+          <th scope="col" class="num">Ganancia</th><th scope="col" class="num">Cobrado</th><th scope="col"><span class="visualmente-oculto">Acciones</span></th>
         </tr></thead>
         <tbody>
           {% for c, t in juntas %}
@@ -28,7 +28,7 @@
               <td class="num">{{ t.vendido|cop }}</td>
               <td class="num">{% if t.creditos %}<span class="vino">{{ t.creditos|cop }}</span>{% else %}—{% endif %}</td>
               <td class="num">{{ t.comision|cop }} <span class="tenue texto-chico">({{ t.porcentaje|porcentaje }})</span></td>
-              <td class="num"><b x-text="pesos(aRecibirDe(cuentas[{{ forloop.counter0 }}]))"></b></td>
+              <td class="num"><b x-text="pesos(cobradoDe(cuentas[{{ forloop.counter0 }}]))"></b></td>
               <td class="num"><a class="boton boton--borde boton--chico" href="{% entregas_url nav cuenta=c.pk juntos=0 %}">Revisar</a></td>
             </tr>
           {% endfor %}

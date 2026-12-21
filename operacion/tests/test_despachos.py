@@ -180,7 +180,13 @@ class VistasDespachoTests(TestCase):
         self.assertContains(pagina, "$23.600")  # A pagar (20%)
         self.assertContains(pagina, "2 productos listos para entregar")
         despacho = Despacho.objects.get()
-        self.client.post(reverse("despacho_despachar", args=[despacho.pk]))
+        respuesta = self.client.post(reverse("despacho_despachar", args=[despacho.pk]))
+        # Despachado: la vista queda limpia (sin empleado elegido) y el mensaje dice dónde verlo.
+        self.assertRedirects(respuesta, reverse("despachos"), fetch_redirect_response=False)
+        mensaje = self.client.get(reverse("despachos"))
+        self.assertContains(mensaje, "Despacho de Carlos Prueba creado por $118.000")
+        self.assertContains(mensaje, "En reparto")
+        # Con HTMX (barra «Despachar») es una recarga completa, para limpiar también el filtro de fecha.
         despacho.refresh_from_db()
         self.assertEqual(despacho.estado, Despacho.Estado.EN_REPARTO)
         self.assertContains(self.client.get(reverse("despachos"), {"empleado": self.carlos.pk}), "Editar despacho")

@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -18,7 +18,7 @@ from personas.models import Empleado
 
 from . import entregas as servicio
 from .forms import CreditoForm
-from .models import CuentaDia, Credito, Despacho, DespachoItem, Recepcion
+from .models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Recepcion
 from .views import es_htmx, leer_fecha, mensajes_de, pk_o_none, render_popup, volver_seguro
 
 DIAS_TIRA = 5
@@ -222,7 +222,12 @@ def render_entregas(request, form_credito=None, credito_editando=None, cierre=No
     if vendedor_sel:
         contexto.update(estado_de_cuenta(vendedor_sel, hoy))
     contexto["vendedor_sel"] = vendedor_sel
-    return render(request, "operacion/entregas.html", contexto)
+    respuesta = render(request, "operacion/entregas.html", contexto)
+    if request.method == "POST":
+        # Error al guardar: se muestra la página con lo escrito, pero la dirección del navegador queda
+        # en la de Entregas (no en la del formulario, que solo acepta POST y al recargar daría 405).
+        respuesta["HX-Replace-Url"] = url_entregas(**parametros(request))
+    return respuesta
 
 
 def datos_cierre(cierre, modo_por_defecto=CuentaDia.ModoComision.PAGAR_HOY):
@@ -258,6 +263,11 @@ def cobrados_antes(cuentas):
     return sum(c.valor for cuenta in cuentas for c in cuenta.creditos.all() if c.cobrado_antes_de_entregar)
 
 
+def ganancia_pagada_al_recibir(cuenta):
+    pagadas = cuenta.comisiones.filter(tipo=ComisionMovimiento.Tipo.PAGADA)
+    return pagadas.aggregate(s=Sum("valor"))["s"] or 0
+
+
 def detalle_cuenta(request, cuenta, form_credito, credito_editando, cierre):
     t = servicio.totales(cuenta)
     if credito_editando is None and not cuenta.recibida:
@@ -290,6 +300,10 @@ def detalle_cuenta(request, cuenta, form_credito, credito_editando, cierre):
         "cierre": cierre,
         "cierre_js": {"cuentas": [cuenta_js(cuenta, t)], **cierre},
         "a_recibir_pagando": t.dinero_a_recibir(CuentaDia.ModoComision.PAGAR_HOY),
+        # Cuenta recibida: qué parte de su ganancia se quedó ese día y cuál quedó acumulada.
+        # (del libro: con varios días juntos, el reparto entre días lo hizo el servidor al recibir).
+        "ganancia_hoy": ganancia_pagada_al_recibir(cuenta) if cuenta.recibida else 0,
+        "ganancia_acumulada": t.comision - ganancia_pagada_al_recibir(cuenta) if cuenta.recibida else 0,
         "cobrados": cobrados_antes([cuenta]),
     }
     if cuenta.recibida and cuenta.recepcion_id:

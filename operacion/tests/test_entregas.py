@@ -2,7 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -419,14 +419,74 @@ class HallazgosDeRevisionTests(BaseEntregas):
         with self.assertRaisesMessage(ValidationError, "no se puede quitar"):
             servicios.editar_despacho(cuenta.despacho, self.carlos, self.hoy, [(masa.pk, self.masa, Decimal("2"))], "", self.gestion)
 
-    def test_pagar_hoy_no_deja_dinero_negativo(self):
-        # vendido $10.000, crédito $9.000, 20% = $2.000 → con «Pagar hoy» quedaría en −$1.000.
+    def test_todo_a_credito_entrega_cero_y_su_ganancia_se_acumula(self):
+        """Caso del 21 dic: 5 paquetes a $2.000 = $10.000, todo a crédito, 20%.
+
+        Cobró $0, su ganancia es $2.000 (la venta se hizo). Con «Pagar hoy» no alcanza: entrega $0,
+        se queda $0 y los $2.000 quedan acumulados para pagarle después.
+        """
+        cuenta, (paquetes,) = self.despachar(self.carlos, [(self.paquete, 5)])
+        entregas.agregar_credito(cuenta, self.cliente, 0, self.hoy, "", self.gestion, lineas={paquetes.pk: Decimal("5")})
+        t = entregas.totales(cuenta)
+        self.assertEqual((t.vendido, t.creditos, t.cobrado, t.comision), (10000, 10000, 0, 2000))
+        self.assertEqual((t.pagada_hoy(PAGAR), t.acumulada(PAGAR), t.dinero_a_recibir(PAGAR)), (0, 2000, 0))
+        recepcion = entregas.recibir_cuentas([cuenta], PAGAR, 0, EFECTIVO, self.gestion)
+        self.assertEqual((recepcion.dinero_esperado, recepcion.diferencia), (0, 0))
+        self.assertEqual(entregas.saldo_comision(self.carlos), 2000)
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("entregas"), {"pestana": "dia", "cuenta": cuenta.pk})
+        self.assertContains(pagina, "Quedó acumulada para pagarle después")
+        self.assertContains(pagina, "Debía entregar")
+
+    def test_lo_cobrado_alcanza_solo_para_parte_de_la_ganancia(self):
+        # $10.000 vendido, $9.000 a crédito → cobró $1.000; ganancia $2.000: se queda $1.000 y acumula $1.000.
         cuenta, _ = self.despachar(self.carlos, [(self.paquete, 5)])
         entregas.agregar_credito(cuenta, self.cliente, 9000, self.hoy, "", self.gestion)
-        with self.assertRaisesMessage(ValidationError, "Acumular"):
-            entregas.recibir_cuentas([cuenta], PAGAR, 0, EFECTIVO, self.gestion)
-        recepcion = entregas.recibir_cuentas([cuenta], ACUMULAR, 1000, EFECTIVO, self.gestion)
-        self.assertEqual(recepcion.diferencia, 0)
+        t = entregas.totales(cuenta)
+        self.assertEqual((t.cobrado, t.pagada_hoy(PAGAR), t.acumulada(PAGAR), t.dinero_a_recibir(PAGAR)), (1000, 1000, 1000, 0))
+        entregas.recibir_cuentas([cuenta], PAGAR, 0, EFECTIVO, self.gestion)
+        self.assertEqual(entregas.saldo_comision(self.carlos), 1000)
+        pagadas = ComisionMovimiento.objects.filter(cuenta=cuenta, tipo=ComisionMovimiento.Tipo.PAGADA)
+        self.assertEqual(list(pagadas.values_list("valor", flat=True)), [1000])
+
+    def test_dias_juntos_la_ganancia_sale_de_todo_lo_cobrado(self):
+        # Día 1: $10.000 todo a crédito (ganancia $2.000). Día 2: $20.000 sin crédito (ganancia $4.000).
+        # Juntos cobró $20.000: se queda los $6.000 y entrega $14.000; no queda nada acumulado.
+        dia1, _ = self.despachar(self.carlos, [(self.paquete, 5)], self.hoy - timedelta(days=1))
+        entregas.agregar_credito(dia1, self.cliente, 10000, dia1.fecha, "", self.gestion)
+        dia2, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        recepcion = entregas.recibir_cuentas([dia1, dia2], PAGAR, 14000, EFECTIVO, self.gestion)
+        self.assertEqual((recepcion.dinero_esperado, recepcion.diferencia), (14000, 0))
+        self.assertEqual(entregas.saldo_comision(self.carlos), 0)
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("entregas"), {"fecha": dia1.fecha.isoformat(), "pestana": "dia", "cuenta": dia1.pk})
+        self.assertContains(pagina, "Se la quedó de lo cobrado")
+        self.assertNotContains(pagina, "Quedó acumulada")
+
+    def test_error_al_recibir_deja_la_direccion_de_entregas(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 5)])
+        self.client.force_login(self.gestion)
+        respuesta = self.client.post(
+            f"{reverse('entrega_recibir')}?cuenta={cuenta.pk}", {"cuentas": cuenta.pk, "modo": PAGAR, "monto": "", "medio": EFECTIVO},
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertContains(respuesta, "Escribe el monto recibido")
+        self.assertEqual(respuesta["HX-Replace-Url"], f"{reverse('entregas')}?cuenta={cuenta.pk}")
+
+    def test_despachar_con_htmx_recarga_completa(self):
+        items = servicios.agregar_item(self.carlos, self.hoy, self.paquete, Decimal(2), self.gestion)
+        self.client.force_login(self.gestion)
+        respuesta = self.client.post(reverse("despacho_despachar", args=[items.despacho.pk]), HTTP_HX_REQUEST="true")
+        self.assertEqual(respuesta["HX-Redirect"], reverse("despachos"))
+
+    def test_ejemplo_de_20_mil_con_10_mil_a_credito(self):
+        # 10 paquetes = $20.000; $10.000 a crédito → cobró $10.000; 20% de $20.000 = $4.000 → entrega $6.000.
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        entregas.agregar_credito(cuenta, self.cliente, 10000, self.hoy, "", self.gestion)
+        t = entregas.totales(cuenta)
+        self.assertEqual((t.cobrado, t.comision, t.pagada_hoy(PAGAR), t.dinero_a_recibir(PAGAR)), (10000, 4000, 4000, 6000))
+        self.assertEqual(entregas.recibir_cuentas([cuenta], PAGAR, 6000, EFECTIVO, self.gestion).diferencia, 0)
+        self.assertEqual(entregas.saldo_comision(self.carlos), 0)
 
     def test_devuelto_enorme_no_rompe(self):
         with self.assertRaises(ValidationError):
@@ -467,3 +527,17 @@ class HallazgosDeRevisionTests(BaseEntregas):
         self.assertContains(respuesta, "Pagar")
         self.assertNotContains(respuesta, "volver=/entregas/recibir")
         self.assertNotContains(respuesta, "volver=%2Fentregas%2Frecibir")
+
+
+class RecibirSinTransaccionTests(TransactionTestCase):
+    """Como en el servidor real: sin la transacción que TestCase pone alrededor de cada test."""
+
+    def test_recibir_abre_su_propia_transaccion(self):
+        gestion = crear_usuario(R.GESTION)
+        paquete = crear_producto(gestion)
+        carlos = crear_empleado(gestion)
+        item = servicios.agregar_item(carlos, timezone.localdate(), paquete, Decimal(5), gestion)
+        servicios.despachar(item.despacho, gestion)
+        cuenta = CuentaDia.objects.get(despacho=item.despacho)
+        recepcion = entregas.recibir_cuentas([cuenta], PAGAR, 8000, EFECTIVO, gestion)
+        self.assertEqual(recepcion.diferencia, 0)

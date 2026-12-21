@@ -11,6 +11,7 @@ from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
 from catalogo.models import Producto
+from core.formato import formato_cop
 from core.permisos import puede, requiere_permiso
 from personas.models import Empleado
 
@@ -178,11 +179,23 @@ def despachar(request, pk):
     despacho = get_object_or_404(Despacho, pk=pk)
     try:
         servicios.despachar(despacho, request.user)
-        messages.success(request, f"Despachado. {despacho.empleado} queda en reparto.")
     except ValidationError as error:
         for mensaje in mensajes_de(error):
             messages.error(request, mensaje)
-    return redirect(url_despachos(despacho.empleado_id, despacho.fecha))
+        return redirect(url_despachos(despacho.empleado_id, despacho.fecha))
+    # Despachado: la vista queda limpia para el siguiente; el despacho ya se ve en En reparto.
+    messages.success(
+        request,
+        f"Despacho de {despacho.empleado} creado por {formato_cop(despacho.total)}. "
+        "Ya salió a reparto: lo ves en «En reparto», donde también puedes agregarle créditos.",
+    )
+    destino = url_despachos(None, despacho.fecha)
+    if es_htmx(request):
+        # Recarga completa: también el filtro de fecha (fuera de #trabajo) queda sin el empleado.
+        respuesta = HttpResponse()
+        respuesta["HX-Redirect"] = destino
+        return respuesta
+    return redirect(destino)
 
 
 # ───────── Popups: ver y editar despacho ─────────

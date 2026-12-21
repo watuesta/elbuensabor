@@ -236,17 +236,22 @@ document.addEventListener("alpine:init", () => {
     comisionDe(cuenta) {
       return Math.round((this.vendidoDe(cuenta) * cuenta.porcentaje) / 100);
     },
-    aRecibirDe(cuenta) {
-      const pagadaHoy = this.modo === "PAGAR_HOY" ? this.comisionDe(cuenta) : 0;
-      return this.vendidoDe(cuenta) - cuenta.creditos - pagadaHoy;
+    cobradoDe(cuenta) {
+      return this.vendidoDe(cuenta) - cuenta.creditos;
     },
+
     get devuelto() {
       return this.cuentas.reduce((s, c) => s + c.items.reduce((t, i) => t + Math.round(numero(i.devuelto) * i.precio), 0), 0);
     },
     get vendido() { return this.cuentas.reduce((s, c) => s + this.vendidoDe(c), 0); },
     get creditos() { return this.cuentas.reduce((s, c) => s + c.creditos, 0); },
     get comision() { return this.cuentas.reduce((s, c) => s + this.comisionDe(c), 0); },
-    get aRecibir() { return this.cuentas.reduce((s, c) => s + this.aRecibirDe(c), 0); },
+    get cobrado() { return this.cuentas.reduce((s, c) => s + this.cobradoDe(c), 0); },
+    // Con «Pagar hoy» se queda su ganancia de todo lo cobrado (varios días juntos: del total), hasta
+    // donde alcance; el resto se acumula. El servidor reparte igual (entregas.repartir_ganancia_de_hoy).
+    get pagadaHoy() { return this.modo === "PAGAR_HOY" ? Math.max(0, Math.min(this.comision, this.cobrado)) : 0; },
+    get aRecibir() { return this.cobrado - this.pagadaHoy; },
+    get acumulada() { return this.comision - this.pagadaHoy; },
     get hayMonto() { return String(this.monto ?? "").trim() !== ""; },
     get diferencia() { return aNumero(this.monto) - this.aRecibir; },
     get mixtoDescuadrado() {

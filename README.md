@@ -127,7 +127,9 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 
 - **Despachos:** se elige el empleado y se agregan productos (Enter para agregar; el foco vuelve
   al buscador; chips de frecuentes; stepper de cantidad). Hay un despacho por empleado y día, y la
-  fecha es la de hoy salvo que se elija otra arriba. **Despachar** lo pasa a En reparto.
+  fecha es la de hoy salvo que se elija otra arriba. **Despachar** lo pasa a En reparto: la vista
+  queda limpia para el siguiente despacho y un mensaje confirma que se creó y que se ve en
+  «En reparto».
 - **Precio guardado en la línea:** cada ítem guarda el costo del producto al registrarlo, así que
   cambiar un costo no altera lo ya despachado.
 - **Después de despachar** se cambia con el popup «Editar despacho» (productos, cantidades,
@@ -195,10 +197,18 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
 - **1 · Devoluciones** por producto (nunca más de lo entregado).
 - **2 · Ventas a crédito:** cliente (con creación al vuelo), valor, fecha y detalle. Queda a nombre
   del cliente y del vendedor; se edita o quita mientras la cuenta no esté recibida.
-- **3 · Cerrar la cuenta:** la ganancia se **paga hoy** o se **acumula**; se registran el monto
-  recibido y el medio de pago (efectivo, transferencia o mixto) y queda la diferencia.
+- **3 · Cerrar la cuenta:** desglose paso a paso — total vendido − ventas a crédito = **cobrado
+  por el repartidor** − su ganancia que se queda hoy = **debe entregar** — y un recuadro con su
+  **ganancia total** y de dónde sale (lo que se queda hoy y lo que queda acumulado). La ganancia se
+  **paga hoy** (se la queda de lo cobrado) o se **acumula**; se registran el monto recibido y el
+  medio de pago (efectivo, transferencia o mixto) y queda la diferencia.
+  - Ejemplo: $20.000 vendido, $10.000 a crédito, 20% → cobró $10.000, ganancia $4.000 → entrega $6.000.
+  - **Si lo cobrado no alcanza** para su ganancia (p. ej. $10.000 vendido, todo a crédito → cobró
+    $0, ganancia $2.000), con «Pagar hoy» entrega **$0** y lo que falta de su ganancia **se acumula
+    solo** para pagárselo después en Entregas. El negocio no le entrega dinero ese día.
 - **Fórmulas** (`operacion/calculos.py`): vendido = entregado − devuelto; comisión = vendido × %;
-  dinero a recibir = vendido − créditos − comisión pagada hoy. La comisión incluye lo vendido a
+  cobrado = vendido − créditos; ganancia pagada hoy = mín(comisión, cobrado); dinero a recibir =
+  cobrado − ganancia pagada hoy. La comisión incluye lo vendido a
   crédito: la venta se hizo aunque esté por cobrar.
 - **Recibir varios días juntos** con una sola entrega de dinero.
 - **Foto al recibir:** la cuenta guarda sus totales y el porcentaje aplicado; cambiar después el
