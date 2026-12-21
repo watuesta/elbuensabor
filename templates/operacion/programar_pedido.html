@@ -62,7 +62,7 @@
     <div class="campo{% if form.empleado.errors %} campo--error{% endif %}">
       <span class="campo__etiqueta">Empleado que lo entrega<span class="obligatorio" aria-hidden="true">*</span></span>
       {% url 'buscar_empleados' as url_empleados %}
-      {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo valor=empleado_sel.pk etiqueta="Empleado" placeholder="Busca al empleado…" %}
+      {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo apodo=empleado_sel.apodo valor=empleado_sel.pk etiqueta="Empleado" placeholder="Busca al empleado…" %}
       <p class="campo__ayuda">Al marcarlo «Entregar al empleado» se suma a sus cuentas del día.</p>
       {% for error in form.empleado.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
     </div>

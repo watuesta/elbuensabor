@@ -64,7 +64,7 @@
                   {% endif %}
                   {% for pedido in dia.visibles %}
                     <button type="button" class="chip-dia chip-dia--{{ pedido.estado|lower }} solo-amplio"
-                            title="#{{ pedido.pk }} {{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.empleado.nombre_pila }} · {{ pedido.hora_entrega|time:'g:i a' }}"
+                            title="#{{ pedido.pk }} {{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.empleado.nombre_pila }}{% if pedido.empleado.apodo %} ({{ pedido.empleado.apodo }}){% endif %} · {{ pedido.hora_entrega|time:'g:i a' }}"
                             hx-get="{% url 'pedido_ver' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">
                       {% if pedido.estado == "ENTREGADO" %}✓ {% endif %}#{{ pedido.pk }} {{ pedido.producto.get_tipo_display }} {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.empleado.primer_nombre }}{% if pedido.activo %} · {{ pedido.hora_entrega|time:"G:i" }}{% endif %}
                     </button>
@@ -100,7 +100,7 @@
           <input type="hidden" name="estado" value="{{ estado }}">
           {% if cliente %}<input type="hidden" name="cliente" value="{{ cliente.pk }}">{% endif %}
           {% url 'buscar_empleados' as url_empleados %}
-          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo valor=empleado.pk etiqueta="Filtrar por empleado" placeholder="Empleado" %}
+          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo apodo=empleado.apodo valor=empleado.pk etiqueta="Filtrar por empleado" placeholder="Empleado" %}
         </form>
         <form method="get" class="lista-pedidos__filtros">
           <input type="hidden" name="mes" value="{{ primero|date:'Y-m' }}">

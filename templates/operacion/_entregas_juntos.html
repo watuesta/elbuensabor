@@ -11,6 +11,7 @@
           <h2 class="cuenta-dia__titulo">{{ primera.empleado.nombre_completo }}</h2>
           <span class="pastilla pastilla--activo">{{ juntas|length }} días juntos</span>
         </div>
+        {% include "componentes/apodo.html" with apodo=primera.empleado.apodo %}
         <span class="cuenta-dia__meta">Una sola entrega de dinero para todos estos días · Vendido {{ juntas_vendido|cop }}</span>
       </div>
       <div class="cuenta-dia__botones">

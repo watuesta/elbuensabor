@@ -83,7 +83,7 @@ def ventas_por_vendedor(desde, hasta, hoy):
             datos[3] += venta.vendido
         datos[4] += venta.comision
     filas = [
-        [vendedor.nombre_completo if vendedor else "Ventas directas (sin vendedor)", e, dv, vd, g, vd + g, c]
+        [vendedor.nombre_con_apodo if vendedor else "Ventas directas (sin vendedor)", e, dv, vd, g, vd + g, c]
         for vendedor, (e, dv, vd, g, c) in por_vendedor.items()
     ]
     filas.sort(key=lambda f: -f[5])
@@ -127,7 +127,7 @@ def despachos(desde, hasta, hoy):
         .order_by("despacho__fecha", "despacho__empleado__primer_nombre", "pk")
     )
     filas = [
-        [i.despacho.fecha, i.despacho.empleado.nombre_completo, i.producto.nombre, i.get_origen_display(),
+        [i.despacho.fecha, i.despacho.empleado.nombre_con_apodo, i.producto.nombre, i.get_origen_display(),
          i.cantidad, i.devuelto, i.producto.unidad_corta, i.precio_unitario, i.total]
         for i in items
     ]
@@ -146,7 +146,7 @@ def ventas_genericas(desde, hasta, hoy):
         .order_by("fecha", "pk")
     )
     filas = [
-        [v.fecha, f"#{v.pk}", v.vendedor.nombre_completo if v.vendedor else "Venta directa",
+        [v.fecha, f"#{v.pk}", v.vendedor.nombre_con_apodo if v.vendedor else "Venta directa",
          v.cliente.nombre_completo if v.cliente else "",
          ", ".join(f"{_cantidad_texto(i.cantidad)} {i.producto.unidad_corta} {i.producto.nombre}" for i in v.items.all()),
          v.get_medio_pago_display(), str(v.creado_por), v.total, v.comision]
@@ -180,7 +180,7 @@ def cuentas_recibidas(desde, hasta, hoy):
         cuentas = sorted(r.cuentas.all(), key=lambda c: c.despacho.fecha)
         modos = {c.get_comision_modo_display() for c in cuentas}
         filas.append([
-            r.creado_en.date(), r.vendedor.nombre_completo, ", ".join(f"{c.despacho.fecha:%d/%m}" for c in cuentas),
+            r.creado_en.date(), r.vendedor.nombre_con_apodo, ", ".join(f"{c.despacho.fecha:%d/%m}" for c in cuentas),
             sum(c.total_vendido or 0 for c in cuentas), sum(c.total_creditos or 0 for c in cuentas),
             sum(c.comision or 0 for c in cuentas), " / ".join(sorted(modos)),
             r.total_creditos_cobrados, r.dinero_esperado, r.monto_recibido, r.get_medio_pago_display(), r.diferencia,
@@ -197,7 +197,7 @@ def creditos_pendientes(desde, hasta, hoy):
         .prefetch_related("items__item__producto").order_by("fecha", "pk")
     )
     filas = [
-        [c.fecha, c.cliente.nombre_completo, c.cliente.nombre_negocio, c.cliente.telefono, c.vendedor.nombre_completo,
+        [c.fecha, c.cliente.nombre_completo, c.cliente.nombre_negocio, c.cliente.telefono, c.vendedor.nombre_con_apodo,
          (hoy - c.fecha).days, c.descripcion, c.valor]
         for c in creditos
     ]
@@ -212,12 +212,15 @@ def comisiones(desde, hasta, hoy):
                 Columna("De ventas genéricas", PESOS), Columna("Reversada por anulaciones", PESOS),
                 Columna("Pagada en el periodo", PESOS), Columna("Saldo por pagar hoy", PESOS)]
     filas_db = ComisionMovimiento.objects.values(
-        "empleado", "empleado__primer_nombre", "empleado__segundo_nombre", "empleado__primer_apellido", "empleado__segundo_apellido"
+        "empleado", "empleado__primer_nombre", "empleado__segundo_nombre", "empleado__primer_apellido", "empleado__segundo_apellido",
+        "empleado__apodo",
     ).annotate(**entregas.sumas_libro(desde, hasta))
     filas = []
     for f in filas_db:
         nombre = " ".join(filter(None, [f["empleado__primer_nombre"], f["empleado__segundo_nombre"],
                                         f["empleado__primer_apellido"], f["empleado__segundo_apellido"]]))
+        if f["empleado__apodo"]:
+            nombre = f"{nombre} ({f['empleado__apodo']})"
         valores = [f["de_cuentas"] + f["de_ventas"] - f["reversada"], f["de_cuentas"], f["de_ventas"], f["reversada"],
                    f["pagada"], f["saldo"]]
         if any(valores):

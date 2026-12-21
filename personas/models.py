@@ -50,6 +50,8 @@ class Empleado(Persona):
         REPARTIDOR = "REPARTIDOR", "Repartidor"
         PRODUCCION = "PRODUCCION", "Producción"
 
+    # Apodo de cariño («Memín»): opcional, se busca igual que el nombre y se muestra como pastilla.
+    apodo = models.CharField("apodo", max_length=40, blank=True)
     tipo = models.CharField("tipo de empleado", max_length=10, choices=Tipo.choices, default=Tipo.REPARTIDOR)
     celular = models.CharField("celular", max_length=20)
     fecha_nacimiento = models.DateField("fecha de nacimiento", null=True, blank=True)
@@ -71,6 +73,15 @@ class Empleado(Persona):
     @property
     def es_repartidor(self):
         return self.tipo == self.Tipo.REPARTIDOR
+
+    @property
+    def nombre_con_apodo(self):
+        """Para textos planos (reportes, alertas): «Carlos Rodríguez (Memín)»."""
+        return f"{self.nombre_completo} ({self.apodo})" if self.apodo else self.nombre_completo
+
+    def clean(self):
+        super().clean()
+        self.apodo = " ".join((self.apodo or "").split())
 
 
 class Cliente(Persona):

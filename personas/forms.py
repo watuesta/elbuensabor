@@ -21,6 +21,7 @@ class EmpleadoForm(forms.ModelForm):
             "segundo_nombre",
             "primer_apellido",
             "segundo_apellido",
+            "apodo",
             "celular",
             "fecha_nacimiento",
             "porcentaje_ganancia",
@@ -28,6 +29,7 @@ class EmpleadoForm(forms.ModelForm):
         widgets = {
             "tipo": forms.RadioSelect,
             "primer_nombre": forms.TextInput(attrs={"placeholder": "Ej.: Juan"}),
+            "apodo": forms.TextInput(attrs={"placeholder": "Ej.: Memín"}),
             "celular": forms.TextInput(attrs={"placeholder": "300 000 0000", "inputmode": "tel"}),
             "fecha_nacimiento": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "porcentaje_ganancia": PorcentajeInput(attrs={"step": "0.01", "min": "0", "max": "100", "placeholder": "20"}),

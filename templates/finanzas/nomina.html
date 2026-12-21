@@ -24,7 +24,7 @@
       {% for item in objetos %}
         <tr{% if item == objeto %} class="fila-activa"{% endif %}>
           <td class="nowrap">{{ item.fecha|date:"j b" }}</td>
-          <td class="nowrap"><div class="persona"><span class="avatar avatar--vino" aria-hidden="true">{{ item.empleado.iniciales }}</span><b>{{ item.empleado.nombre_completo }}</b></div></td>
+          <td class="nowrap"><div class="persona"><span class="avatar avatar--vino" aria-hidden="true">{{ item.empleado.iniciales }}</span><b>{{ item.empleado.nombre_completo }}</b>{% include "componentes/apodo.html" with apodo=item.empleado.apodo compacto=True %}</div></td>
           <td><span class="pastilla{% if item.concepto == 'SALARIO' %} pastilla--arepas{% else %} pastilla--borde{% endif %}">{{ item.get_concepto_display }}</span></td>
           <td class="solo-ancho nowrap">{% if item.periodo_desde %}{{ item.periodo_desde|date:"j b" }}{% if item.periodo_hasta %} – {{ item.periodo_hasta|date:"j b" }}{% endif %}{% else %}—{% endif %}</td>
           <td class="num nowrap">
@@ -43,7 +43,7 @@
       <li class="tarjeta-item">
         <span class="avatar avatar--vino" aria-hidden="true">{{ item.empleado.iniciales }}</span>
         <div class="tarjeta-item__datos">
-          <b class="tarjeta-item__titulo">{{ item.empleado.nombre_completo }}</b>
+          <b class="tarjeta-item__titulo">{{ item.empleado.nombre_completo }}</b>{% include "componentes/apodo.html" with apodo=item.empleado.apodo compacto=True %}
           <span class="tarjeta-item__meta">{{ item.fecha|date:"j b" }} · {{ item.get_concepto_display }} · {{ item.get_medio_pago_display }}</span>
           <span class="tarjeta-item__monto">{{ item.pagado|cop }}{% if item.descuento_anticipos %} <span class="persona__meta">({{ item.valor|cop }} − anticipo {{ item.descuento_anticipos|cop }})</span>{% endif %}</span>
         </div>
@@ -62,7 +62,7 @@
     <div class="campo{% if form.empleado.errors %} campo--error{% endif %}" @combobox-elegido="empleado = String($event.detail.id)">
       <span class="campo__etiqueta">Empleado<span class="obligatorio" aria-hidden="true">*</span></span>
       {% url 'buscar_empleados' as url_empleados %}
-      {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=PRODUCCION" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo valor=empleado_sel.pk etiqueta="Empleado" placeholder="Busca al empleado de producción…" %}
+      {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=PRODUCCION" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo apodo=empleado_sel.apodo valor=empleado_sel.pk etiqueta="Empleado" placeholder="Busca al empleado de producción…" %}
       <p class="campo__ayuda">Solo empleados de producción.</p>
       {% for error in form.empleado.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
     </div>
@@ -89,7 +89,7 @@
     <section class="tarjeta resumen-mes" aria-labelledby="titulo-anticipos">
       <h2 id="titulo-anticipos" class="seccion__titulo seccion__titulo--chico">Anticipos por descontar</h2>
       {% for fila in anticipos_pendientes %}
-        <div class="resumen-mes__cabeza"><span>{{ fila.empleado.nombre_completo }}</span><b>{{ fila.saldo|cop }}</b></div>
+        <div class="resumen-mes__cabeza"><span>{{ fila.empleado.nombre_con_apodo }}</span><b>{{ fila.saldo|cop }}</b></div>
       {% endfor %}
       <p class="campo__ayuda">Se descuentan solos del siguiente pago de cada empleado.</p>
     </section>

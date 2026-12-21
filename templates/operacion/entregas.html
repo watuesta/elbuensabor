@@ -48,7 +48,7 @@
 
   {% for alerta in alertas %}
     <div class="alerta alerta--error alerta-dias" role="alert">
-      <p class="alerta-dias__texto">{% icono "alerta" %}<span><b>{{ alerta.empleado.nombre_completo }} lleva {{ alerta.n_pendientes }} días sin entregar cuentas</b> ({{ alerta.fechas_texto }} {{ alerta.mes|date:"b" }}) · {{ alerta.total|cop }} despachados</span></p>
+      <p class="alerta-dias__texto">{% icono "alerta" %}<span><b>{{ alerta.empleado.nombre_con_apodo }} lleva {{ alerta.n_pendientes }} días sin entregar cuentas</b> ({{ alerta.fechas_texto }} {{ alerta.mes|date:"b" }}) · {{ alerta.total|cop }} despachados</span></p>
       {% if puede_recibir %}
         <a class="boton boton--borde boton--chico alerta-dias__boton" href="{% entregas_url nav juntos=alerta.empleado.pk cuenta=0 %}">Recibir los {{ alerta.n_pendientes }} días juntos</a>
       {% endif %}
@@ -74,7 +74,7 @@
                href="{% entregas_url nav cuenta=c.pk juntos=0 %}"{% if c.pk == cuenta.pk and not juntas %} aria-current="true"{% endif %}
                title="{{ c.n_productos }} producto{{ c.n_productos|pluralize }}{% if c.n_creditos %} · {{ c.n_creditos }} crédito{{ c.n_creditos|pluralize }}{% endif %}{% if c.recibida %} · recibida{% elif c.dias > 0 %} · {{ c.dias|antiguedad|lower }}{% endif %}">
               <span class="avatar avatar--vino ficha-cuenta__avatar" aria-hidden="true">{{ c.empleado.iniciales }}</span>
-              <span class="ficha-cuenta__texto">{{ c.empleado.nombre_completo }} · {% if c.fecha.month == hoy.month and c.fecha.year == hoy.year %}{{ c.fecha|date:"D j" }}{% else %}{{ c.fecha|date:"D j b" }}{% endif %}</span>
+              <span class="ficha-cuenta__texto">{{ c.empleado.nombre_completo }}{% include "componentes/apodo.html" with apodo=c.empleado.apodo compacto=True %} · {% if c.fecha.month == hoy.month and c.fecha.year == hoy.year %}{{ c.fecha|date:"D j" }}{% else %}{{ c.fecha|date:"D j b" }}{% endif %}</span>
               {% if c.recibida %}<span class="ficha-cuenta__recibida" title="Recibida">{% icono "check" %}<span class="visualmente-oculto">Recibida</span></span>
               {% elif c.dias > 0 %}<span class="ficha-cuenta__antiguedad">{{ c.dias|antiguedad }}</span>{% endif %}
               <b class="ficha-cuenta__valor">{{ c.despachado|cop }}</b>
@@ -96,7 +96,7 @@
       {% if fecha != hoy %}<input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">{% endif %}
       {% if pestana == "dia" %}<input type="hidden" name="pestana" value="dia">{% endif %}
       {% url 'buscar_empleados' as url_empleados %}
-      {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="vendedor" modo="valor" enviar=True texto=vendedor_filtro.nombre_completo valor=vendedor_filtro.pk etiqueta="Buscar vendedor" placeholder="Buscar vendedor…" %}
+      {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="vendedor" modo="valor" enviar=True texto=vendedor_filtro.nombre_completo apodo=vendedor_filtro.apodo valor=vendedor_filtro.pk etiqueta="Buscar vendedor" placeholder="Buscar vendedor…" %}
       {% if vendedor_filtro %}<a class="entregas__limpiar" href="{% entregas_url nav vendedor=0 cuenta=0 juntos=0 %}">Ver todos</a>{% endif %}
     </form>
   </section>

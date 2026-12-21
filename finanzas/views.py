@@ -160,7 +160,7 @@ class NominaView(MovimientosView):
     modelo = PagoNomina
     form_class = PagoNominaForm
     plantilla = "finanzas/nomina.html"
-    campos_busqueda = tuple(f"empleado__{campo}" for campo in Empleado.CAMPOS_NOMBRE) + ("nota",)
+    campos_busqueda = tuple(f"empleado__{campo}" for campo in Empleado.CAMPOS_NOMBRE) + ("empleado__apodo", "nota")
     url_lista, url_editar, url_eliminar = "nomina", "pago_editar", "pago_eliminar"
     singular = "pago"
     etiqueta_buscar = "Buscar empleado…"
@@ -203,7 +203,7 @@ class NominaView(MovimientosView):
         por_empleado = list(
             del_mes.values("empleado").annotate(total=Sum(F("valor") - F("descuento_anticipos"))).order_by("-total")
         )
-        nombres = {e.pk: e.nombre_completo for e in Empleado.objects.filter(pk__in=[f["empleado"] for f in por_empleado])}
+        nombres = {e.pk: e.nombre_con_apodo for e in Empleado.objects.filter(pk__in=[f["empleado"] for f in por_empleado])}
         con_anticipos = PagoNomina.objects.filter(activo=True, concepto=PagoNomina.Concepto.ANTICIPO).values("empleado")
         pendientes = []
         for empleado in Empleado.objects.filter(pk__in=con_anticipos).order_by("primer_nombre"):

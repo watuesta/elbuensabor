@@ -1,7 +1,7 @@
 {% extends base_popup %}
 {% load formato %}
 {% block modal_titulo %}{% if credito %}Editar crédito{% else %}Agregar crédito{% endif %}{% endblock %}
-{% block modal_subtitulo %}{{ cuenta.empleado.nombre_completo }} · despacho del {{ cuenta.fecha|date:"j b Y" }}{% endblock %}
+{% block modal_subtitulo %}{{ cuenta.empleado.nombre_con_apodo }} · despacho del {{ cuenta.fecha|date:"j b Y" }}{% endblock %}
 {% block contenido_modal %}
 {% if credito %}{% url 'reparto_credito_editar' credito.pk as url_form %}{% else %}{% url 'reparto_credito_nuevo' cuenta.pk as url_form %}{% endif %}
 <form method="post" action="{{ url_form }}" class="modal__form" novalidate

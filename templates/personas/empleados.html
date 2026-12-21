@@ -27,7 +27,7 @@
             <div class="persona">
               <span class="avatar avatar--vino" aria-hidden="true">{{ item.iniciales }}</span>
               <span class="persona__datos">
-                <b>{{ item.nombre_completo }}</b>
+                <b>{{ item.nombre_completo }}</b>{% include "componentes/apodo.html" with apodo=item.apodo compacto=True %}
                 <span class="persona__meta">#{{ item.pk }} · {{ item.get_tipo_display }} · Registrado por {{ item.creado_por.firma }}</span>
               </span>
             </div>
@@ -47,7 +47,7 @@
       <li class="tarjeta-item">
         <span class="avatar avatar--vino" aria-hidden="true">{{ item.iniciales }}</span>
         <div class="tarjeta-item__datos">
-          <b class="tarjeta-item__titulo">{{ item.nombre_completo }}</b>
+          <b class="tarjeta-item__titulo">{{ item.nombre_completo }}</b>{% include "componentes/apodo.html" with apodo=item.apodo compacto=True %}
           <span class="tarjeta-item__meta">{{ item.celular }} · {% if item.es_repartidor %}Ganancia {{ item.porcentaje_ganancia|porcentaje }}{% else %}Producción{% endif %}</span>
           <span class="tarjeta-item__meta">#{{ item.pk }} · Registrado por {{ item.creado_por.firma }}</span>
         </div>
@@ -71,6 +71,7 @@
     {% include "componentes/campo.html" with campo=form.primer_apellido %}
     {% include "componentes/campo.html" with campo=form.segundo_apellido %}
   </div>
+  {% include "componentes/campo.html" with campo=form.apodo ayuda="Si le dicen de cariño de otra forma. También sirve para buscarlo." %}
   {% include "componentes/campo.html" with campo=form.celular %}
   {% include "componentes/campo.html" with campo=form.fecha_nacimiento %}
   <div class="campos-grupo" x-data="{ tipo: '{{ form.tipo.value|default:"REPARTIDOR"|escapejs }}' }">

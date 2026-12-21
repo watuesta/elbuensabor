@@ -235,6 +235,7 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
   flex: 1 1 0; min-width: 0; width: 100%; height: 100%; border: none; outline: none; background: transparent;
   font: 600 14px var(--fuente-texto); color: var(--texto);
 }
+.combobox__campo .combobox__apodo { flex: none; align-self: center; max-width: 40%; }
 .combobox__campo input::placeholder { color: var(--texto-suave); font-weight: 500; }
 .combobox__abrir {
   width: 32px; height: 32px; border: none; background: none; color: var(--vinotinto); cursor: pointer;
@@ -281,6 +282,14 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
 .pastilla--arepas { background: var(--dorado); color: var(--vinotinto-900); }
 .pastilla--activo { background: var(--vinotinto); color: #fff; }
 .pastilla--inactivo { background: #ECE6DD; color: var(--texto-suave); }
+/* Apodo del empleado: suave, para que no compita con el nombre ni con el estado. */
+.pastilla--apodo {
+  align-self: flex-start; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  background: #F2E9E1; color: var(--texto-suave); font-weight: 500; font-size: 13px; padding: 3px 10px;
+}
+.pastilla--apodo-compacto { font-size: 11px; padding: 2px 8px; vertical-align: middle; }
+b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6px; }
+.persona__datos > .pastilla--apodo-compacto, .tarjeta-item__datos > .pastilla--apodo-compacto { margin-left: 0; }
 
 .acciones { display: flex; gap: 6px; justify-content: flex-end; }
 .tabla td:has(> .acciones) { width: 1%; white-space: nowrap; }

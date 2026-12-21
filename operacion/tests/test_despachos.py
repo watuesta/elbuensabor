@@ -314,6 +314,15 @@ class VistasDespachoTests(TestCase):
         self.assertContains(respuesta, "$100.000")
         self.assertContains(respuesta, "$20.000")  # a pagar 20%
 
+    def test_en_reparto_muestra_el_apodo(self):
+        sin_apodo = servicios.agregar_item(self.carlos, timezone.localdate(), self.paquete, Decimal("5"), self.gestion)
+        servicios.despachar(sin_apodo.despacho, self.gestion)
+        self.assertNotContains(self.client.get(reverse("en_reparto")), 'pastilla--apodo" title="Apodo">')  # la del buscador es compacta
+        self.carlos.apodo = "Memín"
+        self.carlos.save()
+        pagina = self.client.get(reverse("en_reparto"))
+        self.assertContains(pagina, '<span class="pastilla pastilla--apodo" title="Apodo">Memín</span>', html=True)
+
     def test_en_reparto_no_muestra_el_porcentaje(self):
         item = servicios.agregar_item(self.carlos, timezone.localdate(), self.paquete, Decimal("50"), self.gestion)
         servicios.agregar_item(crear_empleado(self.gestion, "Juan"), timezone.localdate(), self.masa, Decimal("8"), self.gestion)

@@ -10,7 +10,7 @@ from core.permisos import puede, requiere_permiso
 from .forms import ClienteForm, ClienteRapidoForm, EmpleadoForm
 from .models import Cliente, Empleado
 
-CAMPOS_EMPLEADO = Empleado.CAMPOS_NOMBRE
+CAMPOS_EMPLEADO = Empleado.CAMPOS_NOMBRE + ("apodo",)
 CAMPOS_CLIENTE = Cliente.CAMPOS_NOMBRE + ("nombre_negocio",)
 
 
@@ -82,6 +82,7 @@ def buscar_empleados(request):
         {
             "id": e.pk,
             "texto": e.nombre_completo,
+            "apodo": e.apodo,
             "detalle": (formato_porcentaje(e.porcentaje_ganancia) if e.es_repartidor else e.get_tipo_display())
             if ver_porcentaje
             else "",

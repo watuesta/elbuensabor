@@ -119,6 +119,12 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 - **Tipo de empleado:** *Repartidor* (sale con despachos, gana comisión y se le paga en Entregas)
   o *Producción* (trabaja en la fábrica y se le paga por Nómina). Despachos, pedidos y Entregas
   solo buscan repartidores.
+- **Apodo del empleado (opcional):** p. ej. «Memín». Todo buscador de empleado encuentra por
+  nombre o por apodo en la misma caja («memin», «memín rodríguez»). El apodo se ve como una
+  pastilla junto al nombre (`templates/componentes/apodo.html`) en Empleados, Despachos, En reparto,
+  Entregas, Calendario, Ventas, Nómina y Resumen, y dentro del buscador mientras esté elegido;
+  en popups, alertas y reportes sale como
+  «Carlos Rodríguez (Memín)».
 - **Porcentaje de ganancia:** cada repartidor tiene el suyo y se escribe al crearlo (quien lo
   registre, incluida Gestión). Después solo lo cambian Admin y Super admin. Producción queda en 0.
 - **Auditoría:** cada registro guarda quién lo creó y quién lo editó por última vez.

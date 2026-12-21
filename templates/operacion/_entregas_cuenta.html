@@ -16,6 +16,7 @@
             <span class="pastilla pastilla--activo">Pendiente{% if cuenta.dias > 0 %} · {{ cuenta.dias|antiguedad|lower }}{% else %} · hoy{% endif %}</span>
           {% endif %}
         </div>
+        {% include "componentes/apodo.html" with apodo=cuenta.empleado.apodo %}
         <span class="cuenta-dia__meta">Cuenta del {{ cuenta.fecha|date:"l j b"|lower }} · Despachado {{ t.entregado|cop }} · Ganancia {{ t.porcentaje|porcentaje }}</span>
       </div>
       <button type="button" class="boton boton--borde cuenta-dia__estado"

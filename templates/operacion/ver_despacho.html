@@ -4,7 +4,7 @@
 {% block modal_subtitulo %}{{ despacho.fecha|date:"l j \d\e F \d\e Y"|capfirst }}{% endblock %}
 {% block modal_cuerpo %}
   <dl class="datos">
-    <div><dt>EMPLEADO</dt><dd>{{ despacho.empleado.nombre_completo }}</dd></div>
+    <div><dt>EMPLEADO</dt><dd>{{ despacho.empleado.nombre_con_apodo }}</dd></div>
     <div><dt>ESTADO</dt><dd>{% if despacho.abierto %}<span class="pastilla">Por despachar</span>{% elif despacho.cuenta_recibida %}<span class="pastilla pastilla--recibida">{% icono "check" %}Cuentas entregadas el {{ despacho.cuenta_recibida.recepcion.creado_en|date:"j b Y" }}</span>{% else %}<span class="pastilla pastilla--activo">✓ Entregado</span>{% endif %}</dd></div>
     <div><dt>FECHA DE DESPACHO</dt><dd>{{ despacho.fecha|date:"Y-m-d" }}</dd></div>
     <div><dt>DESPACHADO POR</dt><dd>{{ despacho.despachado_por|default:"—" }}</dd></div>

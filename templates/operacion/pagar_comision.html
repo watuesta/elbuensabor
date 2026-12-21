@@ -1,7 +1,7 @@
 {% extends base_popup %}
 {% load formato %}
 {% block modal_titulo %}Pagar ganancia{% endblock %}
-{% block modal_subtitulo %}{{ empleado.nombre_completo }}{% endblock %}
+{% block modal_subtitulo %}{{ empleado.nombre_con_apodo }}{% endblock %}
 {% block contenido_modal %}
 <form method="post" class="modal__form" novalidate action="{% url 'comision_pagar' empleado.pk %}"
       hx-post="{% url 'comision_pagar' empleado.pk %}" hx-target="#modal" hx-swap="innerHTML">

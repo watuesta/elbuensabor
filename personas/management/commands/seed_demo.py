@@ -52,7 +52,7 @@ class Command(BaseCommand):
         carlos = self.crear(
             Empleado,
             {"primer_nombre": "Carlos", "primer_apellido": "Rodríguez"},
-            {"celular": "300 000 0001", "porcentaje_ganancia": Decimal("20")},
+            {"apodo": "Memín", "celular": "300 000 0001", "porcentaje_ganancia": Decimal("20")},
             will,
         )
         juan_carlos = self.crear(

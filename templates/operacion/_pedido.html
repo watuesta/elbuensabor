@@ -11,8 +11,8 @@
   </div>
   <span class="pedido__entrega"><b>{{ pedido.fecha_entrega|date:"D j b"|capfirst }}</b><span class="pedido__hora">{{ pedido.hora_entrega|time:"g:i a" }}</span></span>
   <span class="pedido__cliente">{{ pedido.cliente.nombre_completo }}</span>
-  <span class="pedido__empleado">{{ pedido.empleado.nombre_completo }}</span>
-  <span class="pedido__ruta solo-movil">{{ pedido.cliente.nombre_completo }} → {{ pedido.empleado.nombre_completo }}</span>
+  <span class="pedido__empleado">{{ pedido.empleado.nombre_completo }}{% include "componentes/apodo.html" with apodo=pedido.empleado.apodo compacto=True %}</span>
+  <span class="pedido__ruta solo-movil">{{ pedido.cliente.nombre_completo }} → {{ pedido.empleado.nombre_completo }}{% include "componentes/apodo.html" with apodo=pedido.empleado.apodo compacto=True %}</span>
   <span class="pedido__estado">
     {% if pedido.estado == "ACTIVO" %}<span class="pastilla pastilla--arepas">ACTIVO</span>
     {% elif pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ENTREGADO</span>

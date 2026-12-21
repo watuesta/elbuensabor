@@ -7,7 +7,7 @@
     <div><dt>PRODUCTO</dt><dd>{{ pedido.producto.nombre }}</dd></div>
     <div><dt>CANTIDAD</dt><dd>{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }}{% if ver_montos %} · {{ pedido.valor|cop }}{% endif %}</dd></div>
     <div><dt>CLIENTE</dt><dd>{{ pedido.cliente.nombre_completo }}{% if pedido.cliente.nombre_negocio %} · {{ pedido.cliente.nombre_negocio }}{% endif %}</dd></div>
-    <div><dt>EMPLEADO</dt><dd>{{ pedido.empleado.nombre_completo }}</dd></div>
+    <div><dt>EMPLEADO</dt><dd>{{ pedido.empleado.nombre_con_apodo }}</dd></div>
     <div><dt>ESTADO</dt><dd>
       {% if pedido.estado == "ACTIVO" %}<span class="pastilla pastilla--arepas">ACTIVO</span>
       {% elif pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ENTREGADO</span>

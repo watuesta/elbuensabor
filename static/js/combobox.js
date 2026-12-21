@@ -22,6 +22,7 @@ document.addEventListener("alpine:init", () => {
     errorCrear: "",
     texto: config.texto || "",
     valor: config.valor || "",
+    apodo: config.apodo || "", // del empleado elegido; se ve mientras siga elegido
     opciones: [],
     abierto: false,
     activo: -1,
@@ -99,6 +100,7 @@ document.addEventListener("alpine:init", () => {
     elegir(opcion) {
       this.texto = opcion.texto;
       this.valor = opcion.id;
+      this.apodo = opcion.apodo || "";
       this.cerrar();
       this.$dispatch("combobox-elegido", opcion);
       if (this.modo === "filtro" || this.enviar) this.$nextTick(() => this.$root.closest("form")?.requestSubmit());

@@ -28,7 +28,7 @@
         <span class="kpi__etiqueta">EMPLEADO</span>
         {% url 'buscar_empleados' as url_empleados %}
         {% if empleado %}
-          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo valor=empleado.pk etiqueta="Empleado" placeholder="Busca al empleado…" %}
+          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo apodo=empleado.apodo valor=empleado.pk etiqueta="Empleado" placeholder="Busca al empleado…" %}
         {% else %}
           {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True etiqueta="Empleado" placeholder="Busca al empleado…" autofocus=True %}
         {% endif %}

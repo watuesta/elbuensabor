@@ -53,6 +53,12 @@ class ReportesTests(TestCase):
         resultados = self.generar("resultados")
         self.assertEqual(resultados.totales, ["Utilidad estimada", 115000 - 22000])
 
+    def test_reportes_muestran_el_apodo(self):
+        self.carlos.apodo = "Memín"
+        self.carlos.save()
+        self.assertEqual(self.generar("comisiones").filas[0][0], "Carlos Prueba (Memín)")
+        self.assertEqual(self.generar("ventas-vendedor").filas[0][0], "Carlos Prueba (Memín)")
+
     def test_vista_y_csv(self):
         self.client.force_login(self.gestion)
         pagina = self.client.get(reverse("reportes"), {"reporte": "ventas-vendedor", "atajo": "hoy"})

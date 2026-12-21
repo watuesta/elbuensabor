@@ -2,7 +2,7 @@
 {% load formato %}
 {# Popup «Estado de cuenta» del repartidor (Entregas): días por recibir y recientes, créditos por cobrar y ganancia acumulada. #}
 {% block modal_titulo %}Estado de cuenta{% endblock %}
-{% block modal_subtitulo %}{{ vendedor.nombre_completo }} · ganancia {{ vendedor.porcentaje_ganancia|porcentaje }}{% endblock %}
+{% block modal_subtitulo %}{{ vendedor.nombre_con_apodo }} · ganancia {{ vendedor.porcentaje_ganancia|porcentaje }}{% endblock %}
 {% block contenido_modal %}
 <div class="modal__cuerpo estado-cuenta">
   <dl class="estado-cuenta__cifras">
