@@ -3,6 +3,8 @@
 
 {% block titulo_movil %}Calendario{% endblock %}
 
+{% block subtitulo %}{% include "componentes/en_vivo.html" with modo="refresco" %}{% endblock %}
+
 {% block acciones %}
   {% if puede_crear %}
     <button type="button" class="boton boton--accion boton--nuevo" hx-get="{% url 'pedido_programar' %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}Programar pedido</button>
@@ -10,7 +12,8 @@
 {% endblock %}
 
 {% block contenido %}
-<div class="calendario">
+{# En vivo: se refresca cada 30 s (y al volver a la pestaña), salvo con un popup abierto o escribiendo. #}
+<div id="trabajo" class="calendario" hx-get="{{ request.get_full_path }}" hx-trigger="every 30s [puedeRefrescar()], visibilitychange[!document.hidden && puedeRefrescar()] from:document" hx-headers='{"X-En-Vivo": "1"}' data-en-vivo hx-select="#trabajo" hx-target="this" hx-swap="outerHTML" hx-disinherit="*" hx-select-oob="#en-vivo">
   <nav class="pestanas" aria-label="Vistas del calendario">
     <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}" {% if pestana == "calendario" %}aria-current="page"{% endif %}>Calendario pedidos</a>
     <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&vista=despachados" {% if pestana == "despachados" %}aria-current="page"{% endif %}>Despachados <span class="contador">{{ total_despachados }}</span></a>

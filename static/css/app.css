@@ -994,8 +994,10 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
   .fila-edicion .stepper { grid-column: 1; }
   .fila-edicion__valor { grid-column: 1; text-align: left; }
   .modal--pagina .modal__caja { border-radius: 20px; }
-  /* El título va en la barra superior */
-  .encabezado > div:first-child { display: none; }
+  /* El título va en la barra superior; del bloque solo queda el indicador «En vivo» (si lo hay). */
+  .encabezado > div:first-child > :not(.en-vivo) { display: none; }
+  .encabezado > div:first-child:not(:has(.en-vivo)) { display: none; }
+  .encabezado:has(.en-vivo) { gap: 10px; }
   .tarjeta { padding: 18px; }
 }
 
@@ -1262,7 +1264,11 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 /* ───────── Resumen del negocio (mockup 01) ───────── */
 
 .en-vivo { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--vinotinto); }
-.en-vivo__punto { width: 8px; height: 8px; border-radius: 50%; background: var(--exito); }
+.en-vivo__punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--exito); animation: en-vivo-latido 2.4s ease-in-out infinite; }
+@keyframes en-vivo-latido { 50% { box-shadow: 0 0 0 4px rgba(46, 125, 79, .18); } }
+.subtitulo-vista + .en-vivo { margin-top: 4px; }
+.en-vivo { align-items: flex-start; }
+.en-vivo__punto { margin-top: 6px; }  /* alineado con la primera línea si el texto se parte */
 .resumen { display: flex; flex-direction: column; gap: 20px; }
 .resumen__kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 .resumen__kpis .kpi { display: flex; flex-direction: column; gap: 4px; padding: 18px; }
@@ -1479,3 +1485,14 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; }
 }
 .reportes__hoja > * { min-width: 0; }
 .campo--error select, .campo--error textarea, .campo--error .combobox__campo { border-color: var(--error); }
+
+/* ───────── En vivo ───────── */
+.zona-en-vivo { display: contents; }  /* contenedor que se refresca en En reparto */
+.aviso-cambios {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: var(--radio); background: var(--crema); color: var(--vinotinto-900);
+  font-size: 14px; font-weight: 600;
+}
+.aviso-cambios[hidden] { display: none; }
+.aviso-cambios span { display: inline-flex; align-items: center; gap: 8px; }
+.aviso-cambios .icono { width: 18px; height: 18px; flex: none; }

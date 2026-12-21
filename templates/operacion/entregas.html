@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load formato entregas %}
 
-{% block subtitulo %}<p class="subtitulo-vista">Recibir cuentas, devoluciones y créditos</p>{% endblock %}
+{% block subtitulo %}<p class="subtitulo-vista">Recibir cuentas, devoluciones y créditos</p>{% include "componentes/en_vivo.html" with modo="aviso" %}{% endblock %}
 
 {% block acciones %}
   <nav class="navegador-dia" aria-label="Elegir día">
@@ -22,7 +22,13 @@
 
 {% block contenido %}
 {# Cada acción recarga solo esta zona (HTMX) y conserva el día y la cuenta elegidos. #}
-<div id="trabajo" class="entregas" hx-boost="true" hx-target="#trabajo" hx-select="#trabajo" hx-swap="outerHTML" hx-select-oob="#mensajes">
+<div id="trabajo" class="entregas" hx-boost="true" hx-target="#trabajo" hx-select="#trabajo" hx-swap="outerHTML" hx-select-oob="#mensajes"
+     data-version="{{ version }}" data-version-url="{% url 'entregas_version' %}" data-aviso="aviso-cambios">
+  {# Otro equipo cambió algo (un despacho, una cuenta, un crédito…): se avisa en vez de recargar sola. #}
+  <div id="aviso-cambios" class="aviso-cambios" role="status" hidden>
+    <span>{% icono "info" %}Hay cambios nuevos en Entregas desde que abriste esta página.</span>
+    <a class="boton boton--primario boton--chico" href="{% entregas_url nav %}">Actualizar</a>
+  </div>
 
   <nav class="tira-dias" aria-label="Días cercanos">
     {% for dia in tira %}

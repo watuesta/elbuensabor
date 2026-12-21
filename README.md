@@ -70,6 +70,18 @@ docker compose exec web python manage.py test
   actual. El navegador recuerda lo plegado, y el grupo de la página actual siempre abre.
 - En el rail de tablet no hay títulos: los grupos se ven completos.
 
+## Vistas en vivo
+
+- **Resumen del negocio** se refresca solo cada 60 s.
+- **En reparto** y **Calendario de pedidos** se refrescan solos cada **30 s** y al volver a la
+  pestaña (útil en la pantalla de la fábrica). Se espera mientras haya un popup abierto, se esté
+  escribiendo en un campo o la pestaña esté oculta (`puedeRefrescar` en `static/js/app.js`).
+- **Entregas** no se recarga sola, para no borrar lo que se está escribiendo: cada 30 s compara una
+  huella de los datos (`/entregas/version/`, `operacion/entregas.py::version`) y, si algo cambió en
+  otro equipo, muestra «Hay cambios nuevos · Actualizar».
+- Las cuatro muestran el indicador **«En vivo»** (punto verde) con la hora de la última
+  actualización o revisión (`componentes/en_vivo.html`), también en móvil.
+
 ## Mensajes y confirmaciones
 
 - La app no usa los diálogos del navegador (`confirm`, `alert`, `prompt`). Lo que no tiene vuelta

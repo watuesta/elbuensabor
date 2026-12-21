@@ -51,6 +51,56 @@ window.pesos = (valor) => (valor < 0 ? "-$" : "$") + window.miles(Math.abs(valor
   });
 })();
 
+// Vistas en vivo (En reparto, Calendario): solo se refrescan si nadie está en medio de algo.
+// Con un popup o la confirmación abiertos, escribiendo en un campo o con la pestaña oculta, se espera.
+window.puedeRefrescar = () => {
+  if (document.hidden) return false;
+  if (document.querySelector("#modal .modal")) return false;
+  if (document.getElementById("confirmacion")?.open) return false;
+  const activo = document.activeElement;
+  if (activo && activo.closest("input, textarea, select, [contenteditable]")) return false;
+  return true;
+};
+
+// Justo antes de reemplazar una vista en vivo: si mientras llegaba la respuesta se abrió un popup o
+// se empezó a escribir, se descarta (vuelve en 30 s). Si la sesión se cerró, la respuesta es el
+// login sin #trabajo: se recarga la página completa en vez de dejar la vista vacía.
+document.addEventListener("htmx:beforeSwap", (evento) => {
+  const elemento = evento.detail.requestConfig?.elt || evento.detail.elt;
+  if (!elemento?.hasAttribute?.("data-en-vivo")) return;
+  const respuesta = evento.detail.serverResponse || "";
+  if (!respuesta.includes('id="trabajo"')) {
+    evento.detail.shouldSwap = false;
+    window.location.reload();
+    return;
+  }
+  if (!window.puedeRefrescar()) evento.detail.shouldSwap = false;
+});
+
+// Entregas: no se recarga sola (se perdería lo que se está escribiendo). Cada 30 s pregunta si hubo
+// cambios y, si los hay, muestra «Hay cambios nuevos · Actualizar».
+(() => {
+  const revisar = async () => {
+    const inicial = document.querySelector("[data-version-url]");
+    if (!inicial || document.hidden) return;
+    try {
+      const respuesta = await fetch(inicial.dataset.versionUrl, { headers: { Accept: "application/json" } });
+      if (!respuesta.ok) return;
+      const { version } = await respuesta.json();
+      // «Última revisión hh:mm» del indicador En vivo.
+      const revisado = document.querySelector("#en-vivo [data-revisado]");
+      if (revisado) revisado.textContent = new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
+      // Se vuelve a buscar: una acción propia pudo reemplazar la zona (y su versión) mientras tanto.
+      const marca = document.querySelector("[data-version-url]");
+      if (!marca) return;
+      const aviso = document.getElementById(marca.dataset.aviso);
+      if (aviso && version && version !== marca.dataset.version) aviso.hidden = false;
+    } catch (e) {}
+  };
+  setInterval(revisar, 30000);
+  document.addEventListener("visibilitychange", () => !document.hidden && revisar());
+})();
+
 // Confirmaciones con la marca en vez de confirm() del navegador (componentes/confirmacion.html).
 // Un formulario con data-confirmar se detiene al enviarse; si la persona acepta, se envía de nuevo.
 (() => {

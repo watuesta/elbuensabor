@@ -1,0 +1,9 @@
+{% comment %}
+Indicador «En vivo» (como el del Resumen). Parámetros:
+  modo  "refresco" (la vista se refresca sola: la hora cambia con cada refresco, vía hx-select-oob)
+        o "aviso" (Entregas: revisa cambios; static/js/app.js actualiza la hora de la última revisión)
+{% endcomment %}
+<p id="en-vivo" class="en-vivo" title="{% if modo == 'aviso' %}Revisa cada 30 segundos si hubo cambios en otro equipo{% else %}La vista se actualiza sola cada 30 segundos{% endif %}">
+  <span class="en-vivo__punto" aria-hidden="true"></span>
+  <span>{% if modo == "aviso" %}En vivo · revisando cambios · última revisión <span data-revisado>{% now "g:i a" %}</span>{% else %}En vivo · se actualiza cada 30 s · actualizado {% now "g:i a" %}{% endif %}</span>
+</p>

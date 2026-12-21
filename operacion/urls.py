@@ -19,6 +19,7 @@ urlpatterns = [
     path("calendario/<int:pk>/entregar/", views_calendario.entregar_pedido, name="pedido_entregar"),
     path("calendario/<int:pk>/cancelar/", views_calendario.cancelar_pedido, name="pedido_cancelar"),
     path("entregas/", views_entregas.entregas, name="entregas"),
+    path("entregas/version/", views_entregas.version_entregas, name="entregas_version"),
     path("entregas/cuentas/<int:pk>/devoluciones/", views_entregas.guardar_devoluciones, name="entrega_devoluciones"),
     path("entregas/cuentas/<int:pk>/creditos/", views_entregas.agregar_credito, name="credito_agregar"),
     path("entregas/creditos/<int:pk>/editar/", views_entregas.editar_credito, name="credito_editar"),

@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Prefetch
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -135,6 +135,12 @@ def entregas(request):
     return render_entregas(request)
 
 
+@requiere_permiso("entregas")
+def version_entregas(request):
+    """Para el aviso «Hay cambios nuevos»: la huella actual de lo que muestra Entregas."""
+    return JsonResponse({"version": servicio.version()})
+
+
 def render_entregas(request, form_credito=None, credito_editando=None, cierre=None):
     p = parametros(request)
     hoy = timezone.localdate()
@@ -195,6 +201,7 @@ def render_entregas(request, form_credito=None, credito_editando=None, cierre=No
         "consulta": consulta(**nav),
         "nav": nav,
         "creditos_por_cobrar": Credito.objects.filter(pagado=False).select_related("cliente", "vendedor", "cuenta__despacho").order_by("fecha", "pk"),
+        "version": servicio.version(),
         "puede_recibir": puede(request.user, "entregas", "recibir"),
         "puede_credito": puede(request.user, "creditos", "crear"),
         "puede_cobrar": puede(request.user, "creditos", "cobrar"),
