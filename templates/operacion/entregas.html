@@ -21,8 +21,8 @@
 {% endblock %}
 
 {% block contenido %}
-{# Cada acción recarga solo esta zona (HTMX) y el navegador de días de arriba, y conserva el día y la cuenta elegidos.
-   Elegir un día (tira, flechas, calendario u «Hoy») abre «Este día»: «Todo pendiente» no depende del día. #}
+{% comment %}Cada acción recarga solo esta zona (HTMX) y el navegador de días de arriba, y conserva el día y la cuenta elegidos.
+   Elegir un día (tira, flechas, calendario u «Hoy») abre «Este día»: «Todo pendiente» no depende del día.{% endcomment %}
 <div id="trabajo" class="entregas" hx-boost="true" hx-target="#trabajo" hx-select="#trabajo" hx-swap="outerHTML" hx-select-oob="#mensajes,#navegador-entregas"
      data-version="{{ version }}" data-version-url="{% url 'entregas_version' %}" data-aviso="aviso-cambios">
   {# Otro equipo cambió algo (un despacho, una cuenta, un crédito…): se avisa en vez de recargar sola. #}
