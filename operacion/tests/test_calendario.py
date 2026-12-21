@@ -136,7 +136,7 @@ class VistasCalendarioTests(BaseCalendario):
         self.assertNotContains(pagina, reverse("pedido_entregar", args=[pedido.pk]))
         popup = self.client.get(reverse("pedido_programar"))
         self.assertNotContains(popup, "Valor estimado")
-        self.assertNotContains(popup, "Crear cliente")
+        self.assertContains(popup, "Crear cliente")  # creación rápida de clientes: también Info
         for url in ("pedido_entregar", "pedido_cancelar"):
             self.assertEqual(self.client.post(reverse(url, args=[pedido.pk])).status_code, 403)
         self.assertEqual(self.client.get(reverse("pedido_editar", args=[pedido.pk])).status_code, 403)

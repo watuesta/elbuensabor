@@ -16,7 +16,7 @@ from personas.models import Empleado
 
 from . import servicios
 from .calculos import comision
-from .models import Despacho, DespachoItem
+from .models import Credito, Despacho, DespachoItem
 
 
 def es_htmx(request):
@@ -313,13 +313,25 @@ def en_reparto(request):
     despachos_qs = (
         Despacho.objects.filter(fecha=fecha, estado=Despacho.Estado.EN_REPARTO)
         .select_related("empleado", "despachado_por", "cuenta__recepcion")
-        .prefetch_related(items_con_producto())
+        .prefetch_related(
+            items_con_producto(),
+            Prefetch(
+                "cuenta__creditos",
+                queryset=Credito.objects.select_related("cliente", "pagado_por").prefetch_related("items__item__producto").order_by("pk"),
+            ),
+        )
         .order_by("empleado__primer_nombre", "empleado__primer_apellido")
     )
     empleado = Empleado.objects.filter(pk=pk_o_none(request.GET.get("empleado"))).first()
     if empleado:
         despachos_qs = despachos_qs.filter(empleado=empleado)
     lista = list(despachos_qs)
+    for despacho in lista:
+        # Créditos registrados antes de la entrega (los mismos del paso 2 de Entregas).
+        cuenta = getattr(despacho, "cuenta", None)
+        despacho.creditos = list(cuenta.creditos.all()) if cuenta else []
+        despacho.total_creditos = sum(c.valor for c in despacho.creditos)
+        despacho.total_cobrados = sum(c.valor for c in despacho.creditos if c.pagado)
     return render(
         request,
         "operacion/en_reparto.html",
@@ -331,5 +343,9 @@ def en_reparto(request):
             "total_dia": sum(d.total for d in lista),
             "puede_editar": puede(request.user, "despachos", "editar"),
             "puede_ver_detalle": puede(request.user, "despachos", "ver"),
+            "puede_agregar_credito": puede(request.user, "creditos", "crear"),
+            "puede_editar_credito": puede(request.user, "creditos", "editar"),
+            "puede_quitar_credito": puede(request.user, "creditos", "eliminar"),
+            "puede_cobrar": puede(request.user, "creditos", "cobrar"),
         },
     )

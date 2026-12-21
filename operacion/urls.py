@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_calendario, views_entregas, views_ventas
+from . import views, views_calendario, views_creditos, views_entregas, views_ventas
 
 urlpatterns = [
     path("despachos/", views.despachos, name="despachos"),
@@ -11,6 +11,9 @@ urlpatterns = [
     path("despachos/<int:pk>/editar/", views.editar_despacho, name="despacho_editar"),
     path("despachos/<int:pk>/despachar/", views.despachar, name="despacho_despachar"),
     path("en-reparto/", views.en_reparto, name="en_reparto"),
+    path("en-reparto/cuentas/<int:cuenta>/creditos/nuevo/", views_creditos.nuevo_credito, name="reparto_credito_nuevo"),
+    path("en-reparto/creditos/<int:pk>/editar/", views_creditos.editar_credito, name="reparto_credito_editar"),
+    path("en-reparto/creditos/<int:pk>/quitar/", views_creditos.quitar_credito, name="reparto_credito_quitar"),
     path("calendario/", views_calendario.calendario_vista, name="calendario"),
     path("calendario/programar/", views_calendario.programar_pedido, name="pedido_programar"),
     path("calendario/<int:pk>/", views_calendario.ver_pedido, name="pedido_ver"),
@@ -24,7 +27,8 @@ urlpatterns = [
     path("entregas/cuentas/<int:pk>/creditos/", views_entregas.agregar_credito, name="credito_agregar"),
     path("entregas/creditos/<int:pk>/editar/", views_entregas.editar_credito, name="credito_editar"),
     path("entregas/creditos/<int:pk>/quitar/", views_entregas.quitar_credito, name="credito_quitar"),
-    path("entregas/creditos/<int:pk>/cobrar/", views_entregas.cobrar_credito, name="credito_cobrar"),
+    path("creditos/<int:pk>/cobrar/", views_creditos.cobrar_credito, name="credito_cobrar"),
+    path("creditos/<int:pk>/deshacer-cobro/", views_creditos.deshacer_cobro, name="credito_deshacer_cobro"),
     path("entregas/recibir/", views_entregas.recibir, name="entrega_recibir"),
     path("entregas/comision/<int:empleado>/pagar/", views_entregas.pagar_comision, name="comision_pagar"),
     path("ventas/", views_ventas.ventas, name="ventas"),

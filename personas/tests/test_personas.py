@@ -172,8 +172,9 @@ class ClienteTests(TestCase):
         self.assertEqual(respuesta.status_code, 400)
         self.assertIn("primer_apellido", respuesta.json()["errores"])
 
-    def test_info_no_crea_clientes(self):
+    def test_info_crea_clientes_solo_con_la_creacion_rapida(self):
         self.client.force_login(self.info)
         respuesta = self.client.post(reverse("cliente_rapido"), {"primer_nombre": "A", "primer_apellido": "B"})
-        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(respuesta.status_code, 201)
         self.assertEqual(self.client.get(reverse("clientes")).status_code, 403)
+        self.assertEqual(self.client.post(reverse("clientes"), {"primer_nombre": "C", "primer_apellido": "D"}).status_code, 403)

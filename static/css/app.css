@@ -1496,3 +1496,50 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; }
 .aviso-cambios[hidden] { display: none; }
 .aviso-cambios span { display: inline-flex; align-items: center; gap: 8px; }
 .aviso-cambios .icono { width: 18px; height: 18px; flex: none; }
+
+/* ───── Créditos en En reparto (antes de la entrega) ───── */
+.reparto__creditos { margin: 4px 18px 12px; padding: 12px 14px 4px; border-radius: 12px; background: var(--crema); }
+.reparto__creditos-cabeza { display: flex; justify-content: space-between; align-items: baseline; }
+.reparto__creditos-cabeza b { color: var(--vinotinto); font-size: 15px; }
+.creditos-reparto { list-style: none; margin: 0; padding: 0; }
+.credito-reparto {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
+  padding: 12px 0; border-bottom: 1px solid rgba(122, 28, 42, .12);
+}
+.credito-reparto:last-child { border-bottom: none; }
+.credito-reparto__cliente { font-size: 14px; }
+.credito-reparto__valor { color: var(--vinotinto); font-size: 15px; white-space: nowrap; justify-self: end; }
+.credito-reparto__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; font-size: 12px; color: var(--texto-suave); }
+.credito-reparto .pastilla { font-size: 11px; padding: 2px 8px; }
+.credito-reparto__acciones { justify-self: end; flex-wrap: nowrap; }
+.credito-reparto__acciones form { margin: 0; }
+@media (max-width: 767px) {
+  .credito-reparto__acciones { grid-column: 1 / -1; }
+}
+.reparto__nota { margin: 0 0 10px; font-size: 12px; color: var(--vinotinto-700); }
+.reparto__acciones { flex-wrap: wrap; }
+.cobro-credito { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1.5px solid var(--borde); border-radius: 12px; }
+.cobro-credito .campo { border: none; margin: 0; padding: 0; min-width: 0; }
+p.campo__fijo { display: flex; align-items: center; margin: 0; }
+.segmentado--tres .segmentado__opcion span { padding: 0 8px; text-align: center; line-height: 1.15; }
+.credito-productos__lista { list-style: none; margin: 0; padding: 0; border: 1.5px solid var(--borde); border-radius: 12px; overflow: hidden; }
+.credito-producto {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px 10px;
+  padding: 10px 12px; border-bottom: 1px solid var(--borde); transition: background .15s;
+}
+.credito-producto:last-child { border-bottom: none; }
+.credito-producto--elegido { background: var(--crema); }
+.credito-producto--agotado { opacity: .55; }
+.credito-producto__datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+.credito-producto__valor { grid-column: 4; min-width: 76px; text-align: right; color: var(--vinotinto); white-space: nowrap; }
+.credito-producto__todo {
+  height: 38px; padding: 0 10px; border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio-sm);
+  background: #fff; color: var(--vinotinto-700); font: 600 13px var(--fuente-texto); cursor: pointer;
+}
+.credito-producto__todo:hover { border-color: var(--vinotinto); color: var(--vinotinto); }
+.credito-producto__todo:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .credito-producto { grid-template-columns: auto auto minmax(0, 1fr); }
+  .credito-producto__datos { grid-column: 1 / -1; }
+  .credito-producto__valor { grid-column: 3; }
+}

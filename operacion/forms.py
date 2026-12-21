@@ -7,7 +7,7 @@ from core.campos import CampoCOP
 from personas.models import Cliente, Empleado
 
 from . import servicios
-from .models import Pedido
+from .models import Credito, Pedido
 
 
 class ElegidoEnCombobox(forms.ModelChoiceField):
@@ -86,3 +86,41 @@ class CreditoForm(forms.Form):
             # Al editar se acepta el cliente ya elegido aunque después se haya desactivado.
             actual = Cliente.objects.filter(pk=credito.cliente_id)
             self.fields["cliente"].queryset = (self.fields["cliente"].queryset | actual).distinct()
+
+
+class CreditoRepartoForm(CreditoForm):
+    """Crédito desde En reparto: de lo despachado (todo o algunos productos) o un valor específico.
+
+    La fecha es la del despacho. Gestión o Admin pueden marcarlo ya cobrado. Las cantidades por
+    producto llegan como `cantidad_<item>` y las lee la vista (dependen del despacho).
+    """
+
+    TODO, PRODUCTOS, MONTO = "TODO", "PRODUCTOS", "MONTO"
+    MODOS = [(TODO, "Todo el despacho"), (PRODUCTOS, "Algunos productos"), (MONTO, "Otro valor")]
+
+    modo = forms.ChoiceField(choices=MODOS, initial=PRODUCTOS, error_messages={"required": "Elige qué quedó debiendo."})
+    cobrado = forms.BooleanField(label="El negocio ya lo cobró", required=False)
+    medio_pago = forms.ChoiceField(label="Medio del cobro", choices=Credito.Medio.choices, required=False)
+
+    def __init__(self, *args, puede_cobrar=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        del self.fields["fecha"]
+        self.fields["valor"].required = False
+        self.fields["detalle"].widget.attrs["placeholder"] = "Ej.: paga el viernes"
+        if not puede_cobrar:
+            del self.fields["cobrado"], self.fields["medio_pago"]
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("modo") == self.MONTO and not datos.get("valor"):
+            self.add_error("valor", "Escribe el valor de la deuda.")
+        if datos.get("cobrado") and not datos.get("medio_pago"):
+            self.add_error("medio_pago", "Elige cómo se cobró: efectivo o transferencia.")
+        return datos
+
+
+class CobroCreditoForm(forms.Form):
+    medio_pago = forms.ChoiceField(
+        label="Medio del cobro", choices=Credito.Medio.choices,
+        error_messages={"required": "Elige cómo se cobró: efectivo o transferencia.", "invalid_choice": "Elige efectivo o transferencia."},
+    )

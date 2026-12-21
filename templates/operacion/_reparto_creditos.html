@@ -1,0 +1,57 @@
+{% load formato %}
+{% comment %}Créditos del despacho en la tarjeta de En reparto: los mismos que se ven en Entregas, paso 2.{% endcomment %}
+{% if despacho.creditos %}
+<div class="reparto__creditos">
+  <div class="reparto__creditos-cabeza">
+    <span class="kpi__etiqueta">CRÉDITOS ({{ despacho.creditos|length }})</span>
+    <b>{{ despacho.total_creditos|cop }}</b>
+  </div>
+  <ul class="creditos-reparto">
+    {% for credito in despacho.creditos %}
+      <li class="credito-reparto">
+        <b class="credito-reparto__cliente">{{ credito.cliente.nombre_completo }}{% if credito.cliente.nombre_negocio %} · {{ credito.cliente.nombre_negocio }}{% endif %}</b>
+        <b class="credito-reparto__valor">{{ credito.valor|cop }}</b>
+        <span class="credito-reparto__meta">
+          {% if credito.pagado %}
+            <span class="credito__pagado" title="Cobrado el {{ credito.pagado_en|date:'j b Y' }} a las {{ credito.pagado_en|time:'g:i a' }}">{% icono "check" %}Cobrado por {{ credito.pagado_por }} · {{ credito.get_medio_pago_display|lower }}</span>
+          {% else %}
+            <span class="pastilla pastilla--borde">Pendiente</span>
+          {% endif %}
+          {% if credito.descripcion %}<span>{{ credito.descripcion }}</span>{% endif %}
+        </span>
+        {% if not despacho.cuenta_recibida %}
+          <div class="acciones credito-reparto__acciones">
+            {% if puede_cobrar and not credito.pagado %}
+              <button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'credito_cobrar' credito.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Marcar cobrado</button>
+            {% endif %}
+            {% if credito.pagado and puede_cobrar %}
+              <form method="post" action="{% url 'credito_deshacer_cobro' credito.pk %}"
+                    data-confirmar-titulo="Deshacer cobro"
+                    data-confirmar="El crédito de {{ credito.cliente.nombre_completo }} vuelve a quedar pendiente: el negocio no recibió ese dinero."
+                    data-confirmar-boton="Sí, deshacer">
+                {% csrf_token %}
+                <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+                <button type="submit" class="boton boton--borde boton--chico">Deshacer cobro</button>
+              </form>
+            {% endif %}
+            {% if puede_editar_credito and not credito.pagado %}
+              <button type="button" class="boton-icono boton-icono--editar" aria-label="Editar crédito de {{ credito.cliente }}" title="Editar" hx-get="{% url 'reparto_credito_editar' credito.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}</button>
+            {% endif %}
+            {% if puede_quitar_credito and not credito.pagado %}
+              <form method="post" action="{% url 'reparto_credito_quitar' credito.pk %}"
+                    data-confirmar-titulo="Quitar crédito"
+                    data-confirmar="El crédito de {{ credito.cliente.nombre_completo }} por {{ credito.valor|cop }} deja de descontarse en la entrega de {{ despacho.empleado.nombre_pila }}."
+                    data-confirmar-boton="Sí, quitar">
+                {% csrf_token %}
+                <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+                <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Quitar crédito de {{ credito.cliente }}" title="Quitar">{% icono "eliminar" %}</button>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if despacho.total_cobrados %}<p class="reparto__nota">{{ despacho.total_cobrados|cop }} ya los cobró el negocio: {{ despacho.empleado.nombre_pila }} no los entrega.</p>{% endif %}
+</div>
+{% endif %}

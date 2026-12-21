@@ -54,10 +54,10 @@ PERMISOS = {
     "ventas": {"ver": OPERACION, "crear": OPERACION, "anular": OPERACION},
     "creditos": {
         "ver": OPERACION,
-        "crear": OPERACION,
+        "crear": TODOS,  # desde En reparto, también Info (en Entregas además se exige recibir)
         "editar": OPERACION,  # solo antes de recibir la cuenta (se valida en operacion/entregas.py)
         "eliminar": OPERACION,
-        "cobrar": OPERACION,  # el cliente paga después: Gestión o Admin, desde el día de la deuda
+        "cobrar": OPERACION,  # el negocio cobró al cliente, antes o después de la entrega
     },
     "productos": {
         "ver": OPERACION,
@@ -78,6 +78,7 @@ PERMISOS = {
         "ver": OPERACION,
         "buscar": TODOS,  # Info busca clientes al programar un pedido.
         "crear": OPERACION,
+        "crear_rapido": TODOS,  # desde el buscador de los popups (Info registra créditos y pedidos)
         "editar": OPERACION,
         "eliminar": ADMINS,  # TODO(decidir): ¿Gestión puede desactivar clientes?
     },

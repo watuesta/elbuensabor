@@ -1,0 +1,39 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}Registrar cobro{% endblock %}
+{% block modal_subtitulo %}Crédito de {{ credito.cliente.nombre_completo }}{% endblock %}
+{% block contenido_modal %}
+{% url 'credito_cobrar' credito.pk as url_form %}
+<form method="post" action="{{ url_form }}" class="modal__form" novalidate hx-post="{{ url_form }}" hx-target="#modal" hx-swap="innerHTML">
+  {% csrf_token %}
+  <input type="hidden" name="volver" value="{{ volver }}">
+  <div class="modal__cuerpo">
+    {% if form.non_field_errors %}<div class="alerta alerta--error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    <div class="totales">
+      <div class="totales__fila"><span>Cliente</span><b>{{ credito.cliente.nombre_completo }}{% if credito.cliente.nombre_negocio %} · {{ credito.cliente.nombre_negocio }}{% endif %}</b></div>
+      <div class="totales__fila"><span>Vendió</span><b>{{ credito.vendedor.nombre_completo }} · {{ credito.fecha|date:"j b Y" }}</b></div>
+      {% if credito.detalle %}<div class="totales__fila"><span>Detalle</span><b>{{ credito.detalle }}</b></div>{% endif %}
+      <div class="totales__fila totales__fila--fuerte"><span>Valor cobrado</span><b>{{ credito.valor|cop }}</b></div>
+    </div>
+    <fieldset class="campo{% if form.medio_pago.errors %} campo--error{% endif %}">
+      <legend class="campo__etiqueta">Medio del cobro<span class="obligatorio" aria-hidden="true">*</span></legend>
+      <div class="segmentado">
+        {% for valor, etiqueta in medios %}
+          <label class="segmentado__opcion">
+            <input type="radio" name="{{ form.medio_pago.html_name }}" value="{{ valor }}"{% if form.medio_pago.value == valor %} checked{% endif %}>
+            <span>{{ etiqueta }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      {% for error in form.medio_pago.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </fieldset>
+    {% if not credito.cuenta.recibida %}
+      <p class="nota-pedidos">{% icono "info" %}<span>La cuenta de {{ credito.vendedor.nombre_pila }} aún no se recibe: en Entregas no entrega este valor, porque ya lo tiene el negocio. Su ganancia no cambia.</span></p>
+    {% endif %}
+  </div>
+  <footer class="modal__pie">
+    <button type="button" class="boton boton--borde" @click="cerrar()">Cancelar</button>
+    <button type="submit" class="boton boton--accion">{% icono "check" %}Registrar cobro</button>
+  </footer>
+</form>
+{% endblock %}

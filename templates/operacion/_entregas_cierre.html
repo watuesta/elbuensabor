@@ -3,6 +3,7 @@
 <div class="cierre__resumen">
   <div class="cierre__linea"><span>Total vendido</span><b x-text="pesos(vendido)"></b></div>
   <div class="cierre__linea"><span>Ventas a crédito ({{ n_creditos }})</span><b x-text="'− ' + pesos(creditos)"></b></div>
+  {% if cobrados %}<p class="cierre__nota">Incluye <b>{{ cobrados|cop }}</b> que ya cobró el negocio: el vendedor no los entrega.</p>{% endif %}
   <div class="cierre__linea"><span>Ganancia del vendedor ({{ porcentaje_texto }})</span><b x-text="(modo === 'PAGAR_HOY' ? '− ' : '') + pesos(comision)"></b></div>
   <fieldset class="segmentado cierre__modo">
     <legend class="visualmente-oculto">Ganancia del vendedor</legend>

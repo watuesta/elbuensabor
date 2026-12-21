@@ -145,7 +145,7 @@ def nueva_venta(request):
         "medios": Venta.Medio.choices,
         "nota": (datos or {}).get("nota", ""),
         "largo_nota": reglas.LARGO_NOTA,
-        "puede_crear_cliente": puede(request.user, "clientes", "crear"),
+        "puede_crear_cliente": puede(request.user, "clientes", "crear_rapido"),
     }
     # 200 también con errores: htmx no reemplaza el contenido de respuestas 4xx.
     return render_popup(request, "operacion/nueva_venta.html", contexto)
