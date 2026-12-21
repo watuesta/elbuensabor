@@ -13,7 +13,7 @@ from django.utils.formats import date_format, time_format
 
 from catalogo.models import Producto
 from core.festivos import festivos_entre
-from finanzas.totales import totales_entre
+from finanzas.totales import DIAS_AVISO, facturas_por_pagar, nombre_factura, pendientes_de_pago, totales_entre
 from operacion import calculos, entregas
 from operacion.models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Pedido, Recepcion, Venta, VentaItem
 
@@ -287,6 +287,15 @@ def para_atender(hoy, urls):
             "critica", f"Crédito de {credito.cliente.nombre_completo} sin pagar",
             f"{formato_cop(credito.valor)} · desde el {date_format(credito.fecha, 'j b')}", urls["credito"](credito),
         ))
+    for factura in pendientes_de_pago():
+        if factura.fecha_limite is None or factura.fecha_limite > hoy + timedelta(days=DIAS_AVISO):
+            continue
+        vencida = factura.fecha_limite < hoy
+        alertas.append(Alerta(
+            "critica" if vencida else "aviso",
+            f"{factura._meta.verbose_name.capitalize()} de {nombre_factura(factura)}: {factura.texto_vencimiento.lower()}",
+            f"{formato_cop(factura.valor)} por pagar · {factura.detalle}", urls["factura"](factura),
+        ))
     manana = hoy + timedelta(days=1)
     for pedido in Pedido.objects.filter(fecha_entrega=manana, estado=Pedido.Estado.ACTIVO).select_related("producto", "empleado"):
         alertas.append(Alerta(
@@ -336,4 +345,5 @@ def resumen(periodo, hoy, urls):
         "que_se_vende": que_se_vende(ventas),
         "alertas": para_atender(hoy, urls),
         "proximos": proximos_pedidos(hoy),
+        "facturas": facturas_por_pagar(hoy),
     }

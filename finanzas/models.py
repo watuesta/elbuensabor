@@ -4,6 +4,7 @@ docs/diseno/propuestas/finanzas). Eliminar es borrado lógico: el registro queda
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
 from core.models import Auditable
@@ -54,7 +55,8 @@ class Movimiento(Auditable):
 
     fecha = models.DateField("fecha")
     valor = models.PositiveIntegerField("valor (COP)", validators=[MinValueValidator(1)])
-    medio_pago = models.CharField("medio de pago", max_length=13, choices=Medio.choices, default=Medio.EFECTIVO)
+    # Vacío solo en una factura por pagar (Compras y Gastos): el medio se registra al pagarla.
+    medio_pago = models.CharField("medio de pago", max_length=13, choices=Medio.choices, default=Medio.EFECTIVO, blank=True)
     nota = models.CharField("nota", max_length=200, blank=True)
     activo = models.BooleanField("activo", default=True)
 
@@ -63,7 +65,50 @@ class Movimiento(Auditable):
         ordering = ["-fecha", "-pk"]
 
 
-class Compra(Movimiento):
+class Factura(models.Model):
+    """Compras y gastos pueden quedar por pagar (p. ej. la factura del maíz que se paga días después).
+
+    Solo pago total. Cuentan en la utilidad desde la fecha de la factura; la deuda se ve aparte.
+    """
+
+    PAGADA, POR_PAGAR, VENCIDA = "PAGADA", "POR_PAGAR", "VENCIDA"
+
+    pagada = models.BooleanField("pagada", default=True)
+    fecha_limite = models.DateField("fecha límite de pago", null=True, blank=True)
+    fecha_pago = models.DateField("fecha del pago", null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    def dias_para_vencer(self, hoy=None):
+        """Días que faltan hasta la fecha límite (negativo si ya venció); None si no tiene o ya se pagó."""
+        if self.pagada or self.fecha_limite is None:
+            return None
+        return (self.fecha_limite - (hoy or timezone.localdate())).days
+
+    @property
+    def estado_pago(self):
+        if self.pagada:
+            return self.PAGADA
+        dias = self.dias_para_vencer()
+        return self.VENCIDA if dias is not None and dias < 0 else self.POR_PAGAR
+
+    @property
+    def texto_vencimiento(self):
+        """«Vence hoy», «Faltan 5 días», «Vencida hace 2 días» o «Sin fecha límite»."""
+        dias = self.dias_para_vencer()
+        if dias is None:
+            return "" if self.pagada else "Sin fecha límite"
+        if dias < 0:
+            return f"Vencida hace {-dias} día{'s' if dias < -1 else ''}"
+        if dias == 0:
+            return "Vence hoy"
+        if dias == 1:
+            return "Vence mañana"
+        return f"Faltan {dias} días"
+
+
+class Compra(Factura, Movimiento):
     """Compra de insumos para producir (maíz, sal, empaques…)."""
 
     proveedor = models.ForeignKey(Proveedor, on_delete=models.PROTECT, related_name="compras")
@@ -79,7 +124,7 @@ class Compra(Movimiento):
         return f"{self.proveedor} · {self.detalle}"
 
 
-class Gasto(Movimiento):
+class Gasto(Factura, Movimiento):
     class Categoria(models.TextChoices):
         SERVICIOS = "SERVICIOS", "Servicios públicos"
         ARRIENDO = "ARRIENDO", "Arriendo"

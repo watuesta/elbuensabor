@@ -1283,7 +1283,7 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 
 .resumen__grilla {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start;
-  grid-template-areas: "grafica grafica numeros" "vendedores vende atender" "proximos proximos atender";
+  grid-template-areas: "grafica grafica numeros" "vendedores vende atender" "proximos proximos facturas";
 }
 .resumen__grilla > .tarjeta { display: flex; flex-direction: column; gap: 14px; }
 .resumen__grafica { grid-area: grafica; }
@@ -1292,6 +1292,19 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .resumen__vende { grid-area: vende; }
 .resumen__atender { grid-area: atender; }
 .resumen__proximos { grid-area: proximos; }
+.resumen__facturas { grid-area: facturas; }
+.facturas__total { display: flex; flex-direction: column; gap: 2px; }
+.facturas__vencido { color: var(--error); }
+.facturas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.factura { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0 10px 12px; border-bottom: 1px solid var(--borde); border-left: 3px solid var(--borde-fuerte); }
+.factura:last-child { border-bottom: none; }
+.factura--vencida { border-left-color: var(--error); }
+.factura--por_pagar { border-left-color: var(--dorado); }
+.factura__datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+.factura__lado { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 14px; white-space: nowrap; }
+.factura__dias { font-size: 12px; font-weight: 600; color: var(--vinotinto-700); }
+.factura--vencida .factura__dias { color: var(--error); }
+.facturas__enlaces { display: flex; justify-content: flex-end; align-items: baseline; gap: 16px; }
 .resumen__cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 .grafica { display: flex; flex-direction: column; gap: 6px; padding-top: 22px; }
@@ -1357,13 +1370,13 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 @media (max-width: 1199px) {
   .resumen__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .resumen__kpis .kpi--destacado { grid-column: 1 / -1; }
-  .resumen__grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "grafica grafica" "numeros atender" "vendedores vende" "proximos proximos"; }
+  .resumen__grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "grafica grafica" "numeros atender" "vendedores vende" "proximos facturas"; }
 }
 
 @media (max-width: 767px) {
   .resumen__kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .resumen__kpi-ganancia { display: none !important; }
-  .resumen__grilla { grid-template-columns: minmax(0, 1fr); grid-template-areas: "atender" "grafica" "numeros" "vendedores" "vende" "proximos"; }
+  .resumen__grilla { grid-template-columns: minmax(0, 1fr); grid-template-areas: "atender" "facturas" "grafica" "numeros" "vendedores" "vende" "proximos"; }
   .grafica__dias span:nth-child(even):not(.grafica__dia--hoy):not(.grafica__dia--festivo) { visibility: hidden; }
   .encabezado__acciones:has(.pestanas) { width: 100%; }
   .encabezado__acciones .pestanas { flex: 1 1 auto; }
@@ -1543,3 +1556,26 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
   .credito-producto__datos { grid-column: 1 / -1; }
   .credito-producto__valor { grid-column: 3; }
 }
+
+/* ───── Facturas por pagar (Compras y Gastos) ───── */
+.estado-pago { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.estado-pago .icono { width: 14px; height: 14px; flex: none; }
+.estado-pago--pagada { background: #E8F3EC; color: var(--exito); }
+.estado-pago--pendiente { background: var(--crema); color: var(--vinotinto-900); }
+.estado-pago--vencida { background: var(--alerta-fondo); color: var(--error); border: 1px solid var(--festivo-borde); }
+.fila-vencida td:first-child { box-shadow: inset 3px 0 0 var(--error); }
+.tarjeta-item .celda-pago { margin-top: 4px; }
+.kpi--por-pagar { border-color: var(--dorado); }
+.kpi--por-pagar .kpi__detalle b { color: var(--error); }
+.kpi--alerta { border-color: var(--festivo-borde); background: #FFF9F9; }
+.kpi--activo { box-shadow: 0 0 0 2px var(--dorado); }
+.factura-pago { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1.5px solid var(--borde); border-radius: 12px; }
+.celda-pago { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.boton-pagar {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none; cursor: pointer;
+  font: 700 12px var(--fuente-texto); color: var(--vinotinto); text-decoration: underline; text-underline-offset: 3px;
+}
+.boton-pagar .icono { width: 14px; height: 14px; }
+.boton-pagar:hover { color: var(--vinotinto-700); }
+.boton-pagar:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; border-radius: 4px; }
+.celda-doble { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
