@@ -13,6 +13,12 @@ Guía para Claude Code en el proyecto **elbuensabor**.
 ## Flujo de trabajo
 - Nunca trabajes directamente en `main`: crea una rama por función o arreglo
   (`feat/...`, `fix/...`).
+- Cada rama nueva sale de `main` actualizado (`git pull` antes de crearla) y su
+  PR apunta directo a `main`. No encadenes PRs uno sobre otro: si un cambio
+  depende de otro que aún no está fusionado, espera a que se fusione y luego
+  crea la rama desde `main`.
+- Después de que yo fusione un PR, actualiza `main` en local y, con mi
+  aprobación, borra la rama en local y en GitHub.
 - Haz commits pequeños, uno por cambio lógico, con mensajes en español.
 - Solo haz commit, push o PR cuando yo lo pida explícitamente.
 - Antes de abrir un PR, corre los tests y revisa los cambios con code-review.
