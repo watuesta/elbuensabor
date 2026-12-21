@@ -1,6 +1,6 @@
 {% comment %}
 Combobox con autocompletar. Parámetros:
-  url        endpoint de búsqueda (devuelve {"resultados": [{id, texto, detalle, iniciales}]})
+  url        endpoint de búsqueda (devuelve {"resultados": [{id, texto, detalle, iniciales, apodo?}]})
   nombre     name del campo (en modo filtro es el texto; en modo valor, el id en un campo oculto)
   modo       "valor" (por defecto) o "filtro"
   enviar     en modo valor, envía el formulario al elegir (p. ej. elegir empleado)
@@ -12,9 +12,10 @@ Combobox con autocompletar. Parámetros:
              escrito pero no elegido de la lista)
   etiqueta   texto para lectores de pantalla
   placeholder, texto (valor visible inicial), valor (id inicial)
+  apodo      apodo del empleado elegido: se ve como pastilla dentro de la caja mientras siga elegido
 {% endcomment %}
 {% load formato %}
-<div class="combobox" x-data="combobox({ url: '{{ url }}', modo: '{{ modo|default:"valor" }}', enviar: {{ enviar|yesno:"true,false" }}, crearUrl: '{{ crear_url|default:"" }}', crearTipo: '{{ crear_tipo|default:"cliente" }}', {% if init_js %}{{ init_js }}{% else %}texto: '{{ texto|default:""|escapejs }}', valor: '{{ valor|default:""|escapejs }}'{% endif %} })"
+<div class="combobox" x-data="combobox({ url: '{{ url }}', modo: '{{ modo|default:"valor" }}', enviar: {{ enviar|yesno:"true,false" }}, crearUrl: '{{ crear_url|default:"" }}', crearTipo: '{{ crear_tipo|default:"cliente" }}', {% if init_js %}{{ init_js }}{% else %}texto: '{{ texto|default:""|escapejs }}', valor: '{{ valor|default:""|escapejs }}', apodo: '{{ apodo|default:""|escapejs }}'{% endif %} })"
      @click.outside="cerrar()" @keydown.escape="if (abierto) { $event.stopPropagation(); cerrar() }">
   <div class="combobox__campo">
     {% icono "buscar" %}
@@ -24,6 +25,7 @@ Combobox con autocompletar. Parámetros:
            :aria-expanded="abierto" :aria-controls="$id('combobox') + '-lista'" :aria-activedescendant="idActivo"
            x-model="texto" @input="escribir()" @focus="abrir()" @click="abrir()"
            @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)" @keydown.enter="enter($event)">
+    <span class="pastilla pastilla--apodo pastilla--apodo-compacto combobox__apodo" x-show="valor && apodo" x-text="apodo" title="Apodo" x-cloak></span>
     {% if modo != "filtro" %}<input type="hidden" name="{{ nombre }}" :value="valor">{% endif %}
     <button type="button" class="combobox__abrir" tabindex="-1" aria-label="Mostrar opciones" @click="abierto ? cerrar() : buscar()">{% icono "chevron" %}</button>
   </div>
@@ -35,6 +37,7 @@ Combobox con autocompletar. Parámetros:
           <span class="combobox__iniciales" x-show="opcion.iniciales" x-text="opcion.iniciales" aria-hidden="true"></span>
           <span class="combobox__textos">
             <span class="combobox__texto"><template x-for="parte in partes(opcion.texto)"><span :class="parte.m && 'combobox__coincide'" x-text="parte.t"></span></template></span>
+            <span class="pastilla pastilla--apodo pastilla--apodo-compacto" x-show="opcion.apodo" title="Apodo"><template x-for="parte in partes(opcion.apodo || '')"><span :class="parte.m && 'combobox__coincide'" x-text="parte.t"></span></template></span>
             <span class="combobox__detalle" x-show="opcion.detalle" x-text="opcion.detalle"></span>
           </span>
         </li>

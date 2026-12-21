@@ -112,6 +112,40 @@ class EmpleadoTests(TestCase):
         self.assertEqual(textos("juan gomez"), ["Juan Carlos Gómez"])
         self.assertEqual(textos("RODRIGUEZ"), ["Carlos Rodríguez"])
 
+    def test_apodo_opcional_al_crear_y_editar(self):
+        self.client.force_login(self.gestion)
+        self.client.post(reverse("empleados"), DATOS_EMPLEADO)
+        empleado = Empleado.objects.get()
+        self.assertEqual(empleado.apodo, "")
+        self.assertEqual(empleado.nombre_con_apodo, "Ana Prueba")
+        self.client.post(reverse("empleado_editar", args=[empleado.pk]), {**DATOS_EMPLEADO, "apodo": "  La   Flaca "})
+        empleado.refresh_from_db()
+        self.assertEqual(empleado.apodo, "La Flaca")
+        self.assertEqual(empleado.nombre_con_apodo, "Ana Prueba (La Flaca)")
+
+    def test_buscar_empleados_por_apodo(self):
+        self.crear(primer_nombre="Carlos", primer_apellido="Rodríguez", apodo="Memín")
+        self.crear(primer_nombre="Pedro", primer_apellido="Pérez")
+        self.client.force_login(self.gestion)
+        buscar = lambda q: self.client.get(reverse("buscar_empleados"), {"q": q}).json()["resultados"]
+        textos = lambda q: [r["texto"] for r in buscar(q)]
+        self.assertEqual(textos("memin"), ["Carlos Rodríguez"])  # sin tilde
+        self.assertEqual(textos("MEMÍN"), ["Carlos Rodríguez"])
+        self.assertEqual(textos("carlos"), ["Carlos Rodríguez"])
+        self.assertEqual(textos("memin rodriguez"), ["Carlos Rodríguez"])  # apodo y apellido en la misma caja
+        self.assertEqual(textos("memin perez"), [])
+        self.assertEqual(buscar("memin")[0]["apodo"], "Memín")
+        self.assertEqual(buscar("pedro")[0]["apodo"], "")
+
+    def test_lista_filtra_y_muestra_el_apodo(self):
+        self.crear(primer_nombre="Carlos", primer_apellido="Rodríguez", apodo="Memín")
+        self.crear(primer_nombre="Pedro", primer_apellido="Pérez")
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("empleados"), {"q": "memin"})
+        self.assertContains(pagina, "Carlos Rodríguez")
+        self.assertContains(pagina, "pastilla--apodo")
+        self.assertNotContains(pagina, "Pedro Pérez")
+
     def test_info_busca_empleados_sin_ver_porcentaje(self):
         self.crear()
         self.client.force_login(self.info)
