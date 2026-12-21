@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% load formato %}
 
+{% block subtitulo %}{% include "componentes/en_vivo.html" with modo="refresco" %}{% endblock %}
+
 {% block acciones %}
   <form method="get" class="filtros-reparto">
     <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
@@ -14,6 +16,8 @@
 {% endblock %}
 
 {% block contenido %}
+{# En vivo: se refresca cada 30 s (y al volver a la pestaña), salvo con un popup abierto o escribiendo. #}
+<div id="trabajo" class="zona-en-vivo" hx-get="{{ request.get_full_path }}" hx-trigger="every 30s [puedeRefrescar()], visibilitychange[!document.hidden && puedeRefrescar()] from:document" hx-headers='{"X-En-Vivo": "1"}' data-en-vivo hx-select="#trabajo" hx-target="this" hx-swap="outerHTML" hx-disinherit="*" hx-select-oob="#en-vivo">
   <div class="kpis kpis--reparto">
     <div class="kpi"><span class="kpi__etiqueta">PEDIDOS EN REPARTO</span><span class="kpi__valor">{{ despachos|length }}</span></div>
     <div class="kpi kpi--destacado"><span class="kpi__etiqueta">TOTAL DESPACHADO {% if es_hoy %}HOY{% else %}{{ fecha|date:"j M"|upper }}{% endif %}</span><span class="kpi__valor">{{ total_dia|cop }}</span></div>
@@ -71,4 +75,5 @@
       {% if puede_ver_detalle %}<a class="boton boton--primario" href="{% url 'despachos' %}">Ir a Despachos</a>{% endif %}
     </section>
   {% endif %}
+</div>
 {% endblock %}

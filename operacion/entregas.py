@@ -6,17 +6,18 @@ Las vistas solo llaman a estas funciones; los montos que valen se calculan aquí
 
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from hashlib import sha1
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Count, Max, Q, Sum
 from django.utils import timezone
 
 from core.formato import formato_cop
 from personas.models import Empleado
 
 from . import calculos
-from .models import ComisionMovimiento, CuentaDia, Credito, Despacho, Recepcion
+from .models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Recepcion, Venta
 from .servicios import CANTIDAD_MAXIMA, TOTAL_MAXIMO, _guardar
 
 LARGO_DETALLE = 200
@@ -87,6 +88,16 @@ def sumas_libro(desde=None, hasta=None):
 def saldo_comision(empleado):
     """Ganancia acumulada sin pagar del vendedor: Σ causadas − Σ reversadas − Σ pagadas."""
     return ComisionMovimiento.objects.filter(empleado=empleado).aggregate(**sumas_libro())["saldo"]
+
+
+def version():
+    """Huella de lo que muestra Entregas: cambia si algo se crea, edita o borra en despachos, cuentas,
+    créditos, recepciones, ventas o comisiones. La página la compara cada 30 s para avisar de cambios."""
+    partes = []
+    for modelo in (Despacho, DespachoItem, CuentaDia, Credito, Recepcion, ComisionMovimiento, Venta):
+        datos = modelo.objects.aggregate(n=Count("pk"), ultimo=Max("actualizado_en"))
+        partes.append(f"{datos['n']}:{datos['ultimo'].isoformat() if datos['ultimo'] else '-'}")
+    return sha1("|".join(partes).encode()).hexdigest()[:16]
 
 
 # ───────── Lectura de lo que escribe el usuario ─────────
