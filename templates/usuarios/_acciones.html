@@ -7,7 +7,10 @@
       <button type="submit" class="boton-icono boton-icono--editar" aria-label="Generar enlace de contraseña para {{ item }}" title="Generar enlace de contraseña">{% icono "enlace" %}</button>
     </form>
     {% if item != user %}
-      <form method="post" action="{% url 'usuario_desactivar' item.pk %}" @submit="if (!confirm('¿Desactivar a {{ item|escapejs }}? Ya no podrá entrar.')) $event.preventDefault()">
+      <form method="post" action="{% url 'usuario_desactivar' item.pk %}"
+            data-confirmar-titulo="Desactivar usuario"
+            data-confirmar="{{ item }} ya no podrá entrar a la app. Su historial queda igual y se puede volver a activar desde Editar."
+            data-confirmar-boton="Sí, desactivar">
         {% csrf_token %}
         <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Desactivar {{ item }}" title="Desactivar">{% icono "desactivar" %}</button>
       </form>

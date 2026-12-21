@@ -32,7 +32,9 @@
       {% endif %}
       {% if puede_cancelar %}
         <form method="post" action="{% url 'pedido_cancelar' pedido.pk %}?volver={{ volver|urlencode }}"
-              @submit="if (!confirm('¿Cancelar el pedido #{{ pedido.pk }}? No tiene vuelta atrás.')) $event.preventDefault()">
+              data-confirmar-titulo="Cancelar pedido #{{ pedido.pk }}"
+              data-confirmar="{{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} para {{ pedido.cliente.nombre_completo }}, el {{ pedido.fecha_entrega|date:'j b' }}. Un pedido cancelado no tiene vuelta atrás: sale del calendario y queda solo en el filtro «Cancelados»."
+              data-confirmar-boton="Sí, cancelar pedido">
           {% csrf_token %}
           <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Cancelar pedido #{{ pedido.pk }}" title="Cancelar">{% icono "cerrar" %}</button>
         </form>

@@ -51,6 +51,118 @@ window.pesos = (valor) => (valor < 0 ? "-$" : "$") + window.miles(Math.abs(valor
   });
 })();
 
+// Confirmaciones con la marca en vez de confirm() del navegador (componentes/confirmacion.html).
+// Un formulario con data-confirmar se detiene al enviarse; si la persona acepta, se envía de nuevo.
+(() => {
+  let pendiente = null; // { formulario, boton }
+
+  document.addEventListener(
+    "submit",
+    (evento) => {
+      const formulario = evento.target;
+      if (!formulario.matches("form[data-confirmar]")) return;
+      if (formulario.dataset.confirmado === "1") {
+        delete formulario.dataset.confirmado; // ya aceptado: que siga (también con htmx)
+        return;
+      }
+      const dialogo = document.getElementById("confirmacion");
+      if (!dialogo || typeof dialogo.showModal !== "function") return; // sin <dialog>: se envía sin preguntar
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      pendiente = { formulario, boton: evento.submitter };
+      dialogo.querySelector("#confirmacion-titulo").textContent = formulario.dataset.confirmarTitulo || "¿Seguro?";
+      dialogo.querySelector("#confirmacion-texto").textContent = formulario.dataset.confirmar;
+      dialogo.querySelector("[data-aceptar]").textContent = formulario.dataset.confirmarBoton || "Confirmar";
+      dialogo.returnValue = "";
+      dialogo.showModal();
+      dialogo.querySelector("[data-volver]").focus(); // lo seguro primero
+    },
+    true,
+  );
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const dialogo = document.getElementById("confirmacion");
+    if (!dialogo) return;
+    // Clic en el fondo oscuro = Volver.
+    dialogo.addEventListener("click", (evento) => {
+      if (evento.target === dialogo) dialogo.close("no");
+    });
+    dialogo.addEventListener("close", () => {
+      const datos = pendiente;
+      pendiente = null;
+      if (!datos || dialogo.returnValue !== "si") {
+        datos?.boton?.focus();
+        return;
+      }
+      datos.formulario.dataset.confirmado = "1";
+      datos.formulario.requestSubmit(datos.boton || undefined);
+    });
+  });
+})();
+
+// Validación del navegador con mensajes de la app: en lugar del globo nativo («Completa este
+// campo»), el campo se marca en rojo con el texto debajo, como los errores del servidor.
+(() => {
+  const mensaje = (campo) => {
+    const v = campo.validity;
+    if (v.valueMissing) return campo.type === "radio" || campo.type === "checkbox" ? "Elige una opción." : "Este campo es obligatorio.";
+    if (v.typeMismatch) return campo.type === "email" ? "Escribe un correo válido, por ejemplo nombre@correo.com." : "Revisa el formato.";
+    if (v.badInput) return "Escribe un valor válido.";
+    if (v.rangeUnderflow) return `El valor mínimo es ${campo.min}.`;
+    if (v.rangeOverflow) return `El valor máximo es ${campo.max}.`;
+    if (v.tooLong) return `Máximo ${campo.maxLength} caracteres.`;
+    if (v.tooShort) return `Mínimo ${campo.minLength} caracteres.`;
+    if (v.stepMismatch) return "Revisa el valor: no tiene el formato esperado.";
+    if (v.patternMismatch) return campo.title || "Revisa el formato.";
+    return campo.validationMessage;
+  };
+  const contenedor = (campo) => campo.closest(".campo") || campo.parentElement;
+  const limpiar = (campo) => {
+    const caja = contenedor(campo);
+    caja?.querySelectorAll(".campo__error[data-cliente]").forEach((p) => p.remove());
+    if (caja && !caja.querySelector(".campo__error")) caja.classList.remove("campo--error");
+    campo.removeAttribute("aria-invalid");
+  };
+  let primero = null;
+
+  document.addEventListener(
+    "invalid",
+    (evento) => {
+      const campo = evento.target;
+      evento.preventDefault(); // sin globo del navegador
+      limpiar(campo);
+      const caja = contenedor(campo);
+      if (caja) {
+        const p = document.createElement("p");
+        p.className = "campo__error";
+        p.dataset.cliente = "";
+        p.id = `${campo.id || campo.name}-error-cliente`;
+        p.textContent = mensaje(campo);
+        caja.classList.add("campo--error");
+        caja.append(p);
+        campo.setAttribute("aria-describedby", p.id);
+      }
+      campo.setAttribute("aria-invalid", "true");
+      // Enfocar solo el primer campo con problema de cada intento de envío.
+      if (!primero) {
+        primero = campo;
+        requestAnimationFrame(() => {
+          primero?.focus();
+          primero = null;
+        });
+      }
+    },
+    true,
+  );
+  // Al corregir, el aviso se va.
+  ["input", "change"].forEach((tipo) =>
+    document.addEventListener(tipo, (evento) => {
+      const campo = evento.target;
+      if (campo.hasAttribute?.("aria-invalid") && campo.validity?.valid) limpiar(campo); // validity no dispara «invalid»
+    }),
+  );
+})();
+
 // Entregas: vista previa del cierre de una o varias cuentas (fórmulas de 02-reglas-de-negocio.md).
 document.addEventListener("alpine:init", () => {
   window.Alpine.data("cierreCuenta", (datos) => ({
