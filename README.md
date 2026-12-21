@@ -129,7 +129,7 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
   teléfono y negocio (estos dos opcionales).
 - **Doble clic en un día** (de hoy en adelante) abre «Programar pedido» con esa fecha. Los días
   pasados no, porque no se programan pedidos en el pasado; los chips de pedido siguen abriendo su detalle.
-- **Pedidos programados:** de a **5 por página**, lo más reciente arriba; la página conserva el mes,
+- **Pedidos programados:** de a **10 por página**, lo más reciente arriba; la página conserva el mes,
   el estado y los filtros de empleado y cliente (`core/paginacion.py`, el mismo componente de Reportes).
 - **Entregar al empleado:** pasa el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de **hoy**
   de ese empleado (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).

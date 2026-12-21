@@ -283,12 +283,12 @@ class PaginacionYDobleClicTests(BaseCalendario):
     def setUp(self):
         self.client.force_login(self.gestion)
 
-    def test_pedidos_programados_de_a_cinco(self):
-        pedidos = [self.pedido(cantidad=str(n + 1)) for n in range(7)]  # mismo día y hora: manda el más nuevo
+    def test_pedidos_programados_de_a_diez(self):
+        pedidos = [self.pedido(cantidad=str(n + 1)) for n in range(12)]  # mismo día y hora: manda el más nuevo
         mes = f"{pedidos[0].fecha_entrega:%Y-%m}"
         primera = self.client.get(reverse("calendario"), {"mes": mes})
-        self.assertEqual(len(primera.context["pedidos"]), 5)
-        self.assertContains(primera, "Pedidos 1–5 de 7")
+        self.assertEqual(len(primera.context["pedidos"]), 10)
+        self.assertContains(primera, "Pedidos 1–10 de 12")
         self.assertContains(primera, f"?mes={mes}&amp;estado=todos&pagina=2")
         segunda = self.client.get(reverse("calendario"), {"mes": mes, "pagina": "2", "empleado": self.carlos.pk})
         self.assertEqual(len(segunda.context["pedidos"]), 2)

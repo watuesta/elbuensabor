@@ -25,7 +25,7 @@ from .forms import PedidoForm
 from .models import Pedido
 from .views import es_htmx, leer_fecha, mensajes_de, pk_o_none, render_popup, volver_seguro
 
-PEDIDOS_POR_PAGINA = 5
+PEDIDOS_POR_PAGINA = 10
 ESTADOS_FILTRO = {"activos": Pedido.Estado.ACTIVO, "entregados": Pedido.Estado.ENTREGADO, "cancelados": Pedido.Estado.CANCELADO}
 
 
