@@ -127,6 +127,10 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 - **Programar pedido:** producto, cantidad, fecha y hora de entrega, cliente y empleado. Si el
   cliente no existe se crea desde el mismo buscador («+ Crear cliente «…»»), con nombre, apellido,
   teléfono y negocio (estos dos opcionales).
+- **Doble clic en un día** (de hoy en adelante) abre «Programar pedido» con esa fecha. Los días
+  pasados no, porque no se programan pedidos en el pasado; los chips de pedido siguen abriendo su detalle.
+- **Pedidos programados:** de a **5 por página**, lo más reciente arriba; la página conserva el mes,
+  el estado y los filtros de empleado y cliente (`core/paginacion.py`, el mismo componente de Reportes).
 - **Entregar al empleado:** pasa el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de **hoy**
   de ese empleado (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).
   Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.
