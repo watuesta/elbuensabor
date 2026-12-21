@@ -97,3 +97,81 @@ class PeriodoTests(TestCase):
         self.assertEqual(periodo_reporte({"desde": "2026-11-01", "hasta": "2026-11-30"}, hoy)[2], "mes-anterior")
         desde, hasta, _ = periodo_reporte({"desde": "2020-01-01", "hasta": "2026-12-20"}, hoy)
         self.assertEqual(hasta - desde, timedelta(days=400))
+
+
+class PaginacionYExcelTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.gestion = crear_usuario(R.GESTION)
+        cls.carlos = crear_empleado(cls.gestion)
+        cls.hoy = timezone.localdate()
+        # 23 productos distintos en un despacho: 23 filas en el reporte de despachos.
+        for n in range(23):
+            producto = crear_producto(cls.gestion, f"PRODUCTO {n:02d}", costo=1000)
+            servicios.agregar_item(cls.carlos, cls.hoy, producto, Decimal("1"), cls.gestion)
+
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def pedir(self, **extra):
+        return self.client.get(reverse("reportes"), {"reporte": "despachos", "atajo": "hoy", **extra})
+
+    def despachar(self):
+        from operacion.models import Despacho
+
+        servicios.despachar(Despacho.objects.get(), self.gestion)
+
+    def test_diez_filas_por_pagina_y_totales_completos(self):
+        self.despachar()
+        primera = self.pedir()
+        self.assertEqual(len(primera.context["filas"]), 10)
+        self.assertContains(primera, "Filas 1–10 de 23")
+        self.assertContains(primera, "$23.000")  # el total es de todo el periodo
+        self.assertContains(primera, "Para imprimir todo")  # aviso que solo sale al imprimir
+        tercera = self.pedir(pagina=3)
+        self.assertContains(tercera, '<span class="paginacion__boton paginacion__boton--actual" aria-current="page">3</span>')
+        self.assertEqual(len(tercera.context["filas"]), 3)
+        self.assertEqual(len(self.pedir(pagina=99).context["filas"]), 3)  # fuera de rango: la última
+
+    def test_imprimir_trae_todo(self):
+        self.despachar()
+        pagina = self.pedir(imprimir="1")
+        self.assertEqual(len(pagina.context["filas"]), 23)
+        self.assertContains(pagina, "window.print()")
+        self.assertNotContains(pagina, "Filas 1–10")
+
+    def test_excel_con_marca(self):
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        self.despachar()
+        respuesta = self.pedir(formato="xlsx")
+        self.assertEqual(respuesta["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        self.assertIn(".xlsx", respuesta["Content-Disposition"])
+        hoja = load_workbook(BytesIO(respuesta.content)).active
+        self.assertEqual(hoja.title, "Despachos")
+        self.assertEqual(hoja["A1"].value, "Arepas El Buen Sabor del Tolima")
+        self.assertEqual(hoja["A1"].fill.start_color.rgb[-6:], "7A0E1D")
+        self.assertEqual(hoja["A5"].value, "Fecha")
+        self.assertEqual(hoja.max_row, 5 + 23 + 1)  # encabezado, 23 filas y totales: todo, sin paginar
+        self.assertEqual(hoja.cell(row=29, column=9).value, 23000)
+
+    def test_excel_no_deja_formulas(self):
+        from tablero import excel
+
+        reporte = reportes.Reporte("Prueba", "", [reportes.Columna("Cliente"), reportes.Columna("Valor", reportes.PESOS),
+                                                  reportes.Columna("Cantidad", reportes.NUMERO)],
+                                   [['=HYPERLINK("x")', -5000, Decimal("2")], ["Gas\x0bcocina", 1000, Decimal("2.5")]],
+                                   usa_periodo=False)
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        hoja = load_workbook(BytesIO(excel.libro(reporte, self.hoy, self.hoy, timezone.localtime(), "Prueba"))).active
+        self.assertEqual(hoja["A6"].data_type, "s")
+        self.assertEqual(hoja["A6"].value, '=HYPERLINK("x")')
+        self.assertEqual(hoja["B6"].value, -5000)
+        self.assertEqual(hoja["A7"].value, "Gascocina")  # sin el carácter de control
+        self.assertEqual((hoja["C6"].number_format, hoja["C7"].number_format), ("#,##0", "#,##0.0#"))
+        self.assertIn("A hoy,", hoja["A3"].value)

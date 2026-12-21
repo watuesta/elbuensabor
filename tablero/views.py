@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from urllib.parse import urlencode
 
+from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
@@ -11,7 +12,7 @@ from django.utils import timezone
 from core.permisos import requiere_permiso
 from operacion.views_entregas import url_entregas
 
-from . import kpis, reportes
+from . import excel, kpis, reportes
 
 
 def urls_alertas():
@@ -38,7 +39,8 @@ def resumen(request):
 # ───────── Reportes ─────────
 
 ATAJOS = {"hoy": "Hoy", "semana": "Esta semana", "mes": "Este mes", "mes-anterior": "Mes pasado"}
-MAX_DIAS = 400  # un año y algo: suficiente para comparar y sin consultas eternas
+MAX_DIAS = 400
+FILAS_POR_PAGINA = 10  # un año y algo: suficiente para comparar y sin consultas eternas
 
 
 def rango_atajo(atajo, hoy):
@@ -77,8 +79,7 @@ def celda_csv(valor, tipo):
 
 def descargar_csv(reporte, clave, desde, hasta):
     respuesta = HttpResponse(content_type="text/csv; charset=utf-8")
-    nombre = f"{clave}_{desde:%Y-%m-%d}_{hasta:%Y-%m-%d}.csv" if reporte.usa_periodo else f"{clave}_{hasta:%Y-%m-%d}.csv"
-    respuesta["Content-Disposition"] = f'attachment; filename="{nombre}"'
+    respuesta["Content-Disposition"] = f'attachment; filename="{nombre_archivo(reporte, clave, desde, hasta, "csv")}"'
     respuesta.write("\ufeff")  # BOM: Excel abre las tildes bien
     escritor = csv.writer(respuesta, delimiter=";")
     escritor.writerow([c.titulo for c in reporte.columnas])
@@ -89,6 +90,21 @@ def descargar_csv(reporte, clave, desde, hasta):
     return respuesta
 
 
+def nombre_archivo(reporte, clave, desde, hasta, extension):
+    if reporte.usa_periodo:
+        return f"{clave}_{desde:%Y-%m-%d}_{hasta:%Y-%m-%d}.{extension}"
+    return f"{clave}_{timezone.localdate():%Y-%m-%d}.{extension}"  # «a hoy»: no depende del periodo
+
+
+def descargar_xlsx(reporte, clave, desde, hasta, usuario):
+    respuesta = HttpResponse(
+        excel.libro(reporte, desde, hasta, timezone.localtime(), usuario, timezone.localdate()),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    respuesta["Content-Disposition"] = f'attachment; filename="{nombre_archivo(reporte, clave, desde, hasta, "xlsx")}"'
+    return respuesta
+
+
 @requiere_permiso("reportes")
 def reportes_vista(request):
     hoy = timezone.localdate()
@@ -96,8 +112,16 @@ def reportes_vista(request):
     tipo = next((r for r in disponibles if r.clave == request.GET.get("reporte")), disponibles[0])
     desde, hasta, atajo = periodo_reporte(request.GET, hoy)
     reporte = tipo.funcion(desde, hasta, hoy)
-    if request.GET.get("formato") == "csv":
+    formato = request.GET.get("formato")
+    if formato == "csv":
         return descargar_csv(reporte, tipo.clave, desde, hasta)
+    if formato == "xlsx":
+        return descargar_xlsx(reporte, tipo.clave, desde, hasta, request.user)
+    # En pantalla, de a FILAS_POR_PAGINA; para imprimir (?imprimir=1), todo el reporte.
+    imprimir = request.GET.get("imprimir") == "1"
+    pagina = None
+    if not imprimir:
+        pagina = Paginator(reporte.filas, FILAS_POR_PAGINA).get_page(request.GET.get("pagina"))
     grupos = {}
     for r in disponibles:
         grupos.setdefault(r.grupo, []).append(r)
@@ -115,7 +139,15 @@ def reportes_vista(request):
             "atajos": ATAJOS,
             "hoy": hoy,
             "ahora": timezone.localtime(),
+            "filas": pagina.object_list if pagina else reporte.filas,
+            "pagina": pagina,
+            # Números alrededor de la página actual: 1 … 14 15 16 … 20.
+            "rango_paginas": list(pagina.paginator.get_elided_page_range(pagina.number, on_each_side=1, on_ends=1)) if pagina else [],
+            "imprimir": imprimir,
+            "consulta_qs": urlencode(consulta),
             "url_csv": f"?{urlencode({**consulta, 'formato': 'csv'})}",
+            "url_xlsx": f"?{urlencode({**consulta, 'formato': 'xlsx'})}",
+            "url_imprimir": f"?{urlencode({**consulta, 'imprimir': '1'})}",
             "periodo_qs": urlencode({"desde": desde.isoformat(), "hasta": hasta.isoformat()}),
         },
     )

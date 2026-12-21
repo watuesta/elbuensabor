@@ -2,8 +2,13 @@
 {% load formato %}
 
 {% block acciones %}
-  <a class="boton boton--borde" href="{{ url_csv }}" download>{% icono "descargar" %}Descargar CSV</a>
-  <button type="button" class="boton boton--borde" onclick="window.print()">{% icono "imprimir" %}Imprimir o PDF</button>
+  <a class="boton boton--primario" href="{{ url_xlsx }}" download>{% icono "descargar" %}Excel</a>
+  <a class="boton boton--borde" href="{{ url_csv }}" download>{% icono "descargar" %}CSV</a>
+  {% if imprimir %}
+    <button type="button" class="boton boton--borde" onclick="window.print()">{% icono "imprimir" %}Imprimir o PDF</button>
+  {% else %}
+    <a class="boton boton--borde" href="{{ url_imprimir }}">{% icono "imprimir" %}Imprimir o PDF</a>
+  {% endif %}
 {% endblock %}
 
 {% block contenido %}
@@ -20,6 +25,12 @@
   </nav>
 
   <section class="tarjeta reportes__hoja" aria-labelledby="titulo-reporte">
+    {% if imprimir %}
+      <div class="alerta alerta--info no-imprimir" role="status">
+        <p>Vista para imprimir con todas las filas. En el diálogo de impresión puedes elegir «Guardar como PDF». <a href="?{{ consulta_qs }}">Volver al reporte</a></p>
+      </div>
+      <script>window.addEventListener("load", () => window.print());</script>
+    {% endif %}
     {% if reporte.usa_periodo %}
       <form method="get" class="reportes__periodo">
         <input type="hidden" name="reporte" value="{{ tipo.clave }}">
@@ -51,7 +62,7 @@
         <table class="tabla tabla--reporte">
           <thead><tr>{% for c in reporte.columnas %}<th scope="col"{% if c.tipo == "pesos" or c.tipo == "numero" %} class="num"{% endif %}>{{ c.titulo }}</th>{% endfor %}</tr></thead>
           <tbody>
-            {% for fila in reporte.filas %}
+            {% for fila in filas %}
               <tr>{% for valor in fila %}{% celda_reporte valor reporte.columnas forloop.counter0 %}{% endfor %}</tr>
             {% endfor %}
           </tbody>
@@ -61,7 +72,24 @@
         </table>
       </div>
       {% if reporte.nota %}<p class="tenue texto-chico">{{ reporte.nota }}</p>{% endif %}
-      <p class="tenue texto-chico no-imprimir">{{ reporte.filas|length }} fila{{ reporte.filas|length|pluralize }}. El CSV abre en Excel con tildes y columnas separadas.</p>
+      {% if pagina and pagina.paginator.num_pages > 1 %}
+        <nav class="paginacion no-imprimir" aria-label="Páginas del reporte">
+          <span class="paginacion__resumen">Filas {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }} · los totales son de todo el periodo</span>
+          <div class="paginacion__botones">
+            {% if pagina.has_previous %}<a class="paginacion__boton" href="?{{ consulta_qs }}&pagina={{ pagina.previous_page_number }}" aria-label="Página anterior">{% icono "izquierda" %}</a>{% else %}<span class="paginacion__boton paginacion__boton--inactivo" aria-hidden="true">{% icono "izquierda" %}</span>{% endif %}
+            {% for numero in rango_paginas %}
+              {% if numero == pagina.paginator.ELLIPSIS %}<span class="paginacion__puntos">…</span>
+              {% elif numero == pagina.number %}<span class="paginacion__boton paginacion__boton--actual" aria-current="page">{{ numero }}</span>
+              {% else %}<a class="paginacion__boton" href="?{{ consulta_qs }}&pagina={{ numero }}">{{ numero }}</a>{% endif %}
+            {% endfor %}
+            {% if pagina.has_next %}<a class="paginacion__boton" href="?{{ consulta_qs }}&pagina={{ pagina.next_page_number }}" aria-label="Página siguiente">{% icono "derecha" %}</a>{% else %}<span class="paginacion__boton paginacion__boton--inactivo" aria-hidden="true">{% icono "derecha" %}</span>{% endif %}
+          </div>
+        </nav>
+        {# Ctrl+P en la vista paginada: que el papel diga que faltan filas. #}
+        <p class="tenue texto-chico solo-impresion">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} (filas {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}); los totales son de todo el periodo. Para imprimir todo usa «Imprimir o PDF».</p>
+      {% else %}
+        <p class="tenue texto-chico no-imprimir">{{ reporte.filas|length }} fila{{ reporte.filas|length|pluralize }}.</p>
+      {% endif %}
     {% else %}
       <div class="lista-vacia"><p class="lista-vacia__texto">No hay datos para este reporte en el periodo elegido.</p></div>
     {% endif %}

@@ -1405,6 +1405,21 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; }
 .tabla--reporte tfoot th, .tabla--reporte tfoot td { font-weight: 700; }
 .tabla .negativo { color: var(--error); }
 .solo-impresion { display: none; }
+.alerta--info { background: var(--crema); color: var(--vinotinto-900); }
+.alerta--info a { color: var(--vinotinto); font-weight: 700; }
+.paginacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.paginacion__resumen { font-size: 13px; color: var(--texto-suave); }
+.paginacion__botones { display: flex; align-items: center; gap: 6px; }
+.paginacion__boton {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 10px;
+  border: 1px solid var(--borde-fuerte); border-radius: var(--radio-sm); background: #fff;
+  font-size: 14px; font-weight: 600; color: var(--vinotinto); text-decoration: none;
+}
+.paginacion__boton:hover { background: var(--fondo); }
+.paginacion__boton .icono { width: 16px; height: 16px; }
+.paginacion__boton--actual { background: var(--vinotinto); border-color: var(--vinotinto); color: #fff; }
+.paginacion__boton--inactivo { opacity: .4; }
+.paginacion__puntos { padding: 0 4px; color: var(--texto-suave); }
 
 @media (max-width: 1199px) {
   .reportes { grid-template-columns: minmax(0, 1fr); }
