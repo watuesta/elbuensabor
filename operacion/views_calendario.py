@@ -168,7 +168,7 @@ def permisos_calendario(usuario):
         "puede_editar": puede(usuario, "calendario", "editar"),
         "puede_entregar": puede(usuario, "calendario", "entregar"),
         "puede_cancelar": puede(usuario, "calendario", "cancelar"),
-        "puede_crear_cliente": puede(usuario, "clientes", "crear"),
+        "puede_crear_cliente": puede(usuario, "clientes", "crear_rapido"),
     }
 
 

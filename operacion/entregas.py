@@ -17,8 +17,8 @@ from core.formato import formato_cop
 from personas.models import Empleado
 
 from . import calculos
-from .models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Recepcion, Venta
-from .servicios import CANTIDAD_MAXIMA, TOTAL_MAXIMO, _guardar
+from .models import ComisionMovimiento, CuentaDia, Credito, CreditoItem, Despacho, DespachoItem, Recepcion, Venta
+from .servicios import CANTIDAD_MAXIMA, TOTAL_MAXIMO, _guardar, total_linea
 
 LARGO_DETALLE = 200
 
@@ -164,6 +164,7 @@ def guardar_devoluciones(cuenta, devueltos, usuario):
     cuenta = _cuenta_bloqueada(cuenta.pk)
     _exigir_sin_recibir(cuenta)
     items = {item.pk: item for item in cuenta.despacho.items.select_related("producto")}
+    en_credito = acreditados(cuenta.despacho)
     cambiados = 0
     for item_id, cantidad in devueltos.items():
         item = items.get(item_id)
@@ -172,6 +173,11 @@ def guardar_devoluciones(cuenta, devueltos, usuario):
         if cantidad > item.cantidad:
             raise ValidationError(
                 f"{item.producto}: no se pueden devolver más de {item.cantidad.normalize():f} {item.producto.unidad_corta} (lo entregado)."
+            )
+        if cantidad > item.cantidad - en_credito.get(item.pk, 0):
+            raise ValidationError(
+                f"{item.producto}: {_cant(en_credito[item.pk])} {item.producto.unidad_corta} quedaron en crédito; "
+                f"se pueden devolver máximo {_cant(item.cantidad - en_credito[item.pk])}."
             )
         if cantidad != item.devuelto:
             item.devuelto = cantidad
@@ -185,6 +191,71 @@ def guardar_devoluciones(cuenta, devueltos, usuario):
 # ───────── Paso 2: ventas a crédito ─────────
 
 
+def _cant(valor):
+    return f"{Decimal(valor).normalize():f}".replace(".", ",")
+
+
+def acreditados(despacho, sin_credito=None):
+    """{item_id: cantidad} de cada producto del despacho que ya quedó en algún crédito."""
+    filas = (
+        CreditoItem.objects.filter(item__despacho=despacho)
+        .exclude(credito_id=sin_credito)
+        .values("item")
+        .annotate(total=Sum("cantidad"))
+        .values_list("item", "total")
+    )
+    return dict(filas)
+
+
+def disponibles(cuenta, sin_credito=None):
+    """[(item, cantidad)] de lo despachado que todavía se puede dejar en crédito.
+
+    Disponible = entregado − devuelto − lo que ya está en otros créditos de la cuenta.
+    """
+    en_credito = acreditados(cuenta.despacho, sin_credito)
+    return [
+        (item, max(item.cantidad - item.devuelto - en_credito.get(item.pk, 0), Decimal("0")))
+        for item in cuenta.despacho.items.select_related("producto")
+    ]
+
+
+def _armar_lineas(cuenta, lineas, sin_credito=None):
+    """{item_id: cantidad} -> [(item, cantidad, valor)], validado contra lo disponible."""
+    disponible = {item.pk: (item, cantidad) for item, cantidad in disponibles(cuenta, sin_credito)}
+    armadas = []
+    for item_id, cantidad in lineas.items():
+        if not cantidad:
+            continue
+        if item_id not in disponible:
+            raise ValidationError("Uno de los productos ya no está en este despacho. Recarga la página.")
+        item, maximo = disponible[item_id]
+        if cantidad < 0 or cantidad > maximo:
+            raise ValidationError(
+                f"{item.producto}: se pueden dejar en crédito máximo {_cant(maximo)} {item.producto.unidad_corta} "
+                "(lo despachado menos devoluciones y otros créditos)."
+            )
+        armadas.append((item, cantidad, total_linea(cantidad, item.precio_unitario)))
+    if not armadas:
+        raise ValidationError("Elige al menos un producto con su cantidad, o escribe un valor.")
+    return armadas
+
+
+def _guardar_lineas(credito, armadas, usuario):
+    """Deja en el crédito solo estas líneas; cada alta, cambio o baja queda en el historial."""
+    actuales = {linea.item_id: linea for linea in credito.items.all()}
+    for item, cantidad, valor in armadas:
+        linea = actuales.pop(item.pk, None)
+        if linea and (linea.cantidad, linea.valor) == (cantidad, valor):
+            continue
+        linea = linea or CreditoItem(credito=credito, item=item)
+        linea.cantidad, linea.precio_unitario, linea.valor = cantidad, item.precio_unitario, valor
+        linea._history_user = usuario
+        linea.save()
+    for linea in actuales.values():
+        linea._history_user = usuario
+        linea.delete()
+
+
 def _validar_credito(valor, fecha, detalle):
     if valor is None or valor <= 0:
         raise ValidationError("El valor de la deuda debe ser mayor que cero.")
@@ -196,50 +267,114 @@ def _validar_credito(valor, fecha, detalle):
         raise ValidationError(f"El detalle puede tener máximo {LARGO_DETALLE} caracteres.")
 
 
+def _validar_tope(cuenta, valor, sin=None):
+    """Los créditos de un día no pueden superar lo que se le entregó al vendedor."""
+    otros = cuenta.creditos.exclude(pk=sin).aggregate(total=Sum("valor"))["total"] or 0
+    entregado = cuenta.despacho.total
+    if otros + valor > entregado:
+        raise ValidationError(
+            f"Los créditos del día ({formato_cop(otros + valor)}) superarían lo despachado a "
+            f"{cuenta.empleado} ({formato_cop(entregado)}). Revisa el valor."
+        )
+
+
+def _exigir_sin_cobrar(credito):
+    if credito.pagado:
+        raise ValidationError(
+            f"El negocio ya cobró el crédito de {credito.cliente}: deshaz el cobro antes de cambiarlo o quitarlo."
+        )
+
+
+def _validar_medio(medio):
+    if medio not in Credito.Medio.values:
+        raise ValidationError("Elige cómo se cobró: efectivo o transferencia.")
+
+
+def _marcar_cobrado(credito, medio, usuario):
+    credito.pagado = True
+    credito.pagado_en = timezone.now()
+    credito.pagado_por = usuario
+    credito.medio_pago = medio
+    return _guardar(credito, usuario, "Pago del cliente")
+
+
 @transaction.atomic
-def agregar_credito(cuenta, cliente, valor, fecha, detalle, usuario):
-    """Lo que un cliente quedó debiendo. Queda a nombre del cliente y del vendedor de la cuenta."""
+def agregar_credito(cuenta, cliente, valor, fecha, detalle, usuario, cobrado_con="", lineas=None):
+    """Lo que un cliente quedó debiendo. Queda a nombre del cliente y del vendedor de la cuenta.
+
+    Con `lineas` ({item_id: cantidad}) es un crédito por productos del despacho y su valor sale de
+    sus precios; sin ellas, un monto. Con `cobrado_con` (medio de pago) queda ya cobrado por el negocio.
+    """
     cuenta = _cuenta_bloqueada(cuenta.pk)
     _exigir_sin_recibir(cuenta)
+    armadas = _armar_lineas(cuenta, lineas) if lineas is not None else None
+    if armadas:
+        valor = sum(v for _, _, v in armadas)
     detalle = (detalle or "").strip()
     _validar_credito(valor, fecha, detalle)
+    _validar_tope(cuenta, valor)
+    if cobrado_con:
+        _validar_medio(cobrado_con)
     credito = Credito(cliente=cliente, vendedor=cuenta.empleado, cuenta=cuenta, valor=valor, fecha=fecha, detalle=detalle)
     _guardar(credito, usuario)
+    if armadas:
+        _guardar_lineas(credito, armadas, usuario)
+    if cobrado_con:
+        _marcar_cobrado(credito, cobrado_con, usuario)
     _marcar_en_proceso(cuenta, usuario)
     return credito
 
 
 @transaction.atomic
-def editar_credito(credito, cliente, valor, fecha, detalle, usuario):
+def editar_credito(credito, cliente, valor, fecha, detalle, usuario, lineas=None):
+    """Sin `lineas` queda como crédito por monto (se quitan los productos que tuviera)."""
     cuenta = _cuenta_bloqueada(credito.cuenta_id)
     _exigir_sin_recibir(cuenta)
     credito = Credito.objects.select_for_update().get(pk=credito.pk)
+    _exigir_sin_cobrar(credito)
+    armadas = _armar_lineas(cuenta, lineas, sin_credito=credito.pk) if lineas is not None else []
+    if armadas:
+        valor = sum(v for _, _, v in armadas)
     detalle = (detalle or "").strip()
     _validar_credito(valor, fecha, detalle)
+    _validar_tope(cuenta, valor, sin=credito.pk)
     credito.cliente, credito.valor, credito.fecha, credito.detalle = cliente, valor, fecha, detalle
-    return _guardar(credito, usuario)
+    _guardar(credito, usuario)
+    _guardar_lineas(credito, armadas, usuario)
+    return credito
 
 
 @transaction.atomic
 def quitar_credito(credito, usuario):
     cuenta = _cuenta_bloqueada(credito.cuenta_id)
     _exigir_sin_recibir(cuenta)
+    _exigir_sin_cobrar(Credito.objects.select_for_update().get(pk=credito.pk))
     credito._change_reason = f"Quitado por {usuario}"
     credito.delete()
 
 
 @transaction.atomic
-def cobrar_credito(credito, usuario):
-    """El cliente pagó su deuda después: Gestión o Admin lo registran desde el día de la deuda."""
+def cobrar_credito(credito, medio, usuario):
+    """El cliente pagó su deuda al negocio (Gestión o Admin), antes o después de la entrega.
+
+    Si fue antes, el vendedor tampoco entrega ese valor: ya lo tiene el negocio. Su ganancia no cambia.
+    """
     credito = Credito.objects.select_for_update().select_related("cuenta").get(pk=credito.pk)
     if credito.pagado:
-        raise ValidationError(f"El crédito de {credito.cliente} ya estaba pagado.")
-    if not credito.cuenta.recibida:
-        raise ValidationError("Primero recibe la cuenta de ese día. Mientras tanto el crédito se puede editar o quitar.")
-    credito.pagado = True
-    credito.pagado_en = timezone.now()
-    credito.pagado_por = usuario
-    return _guardar(credito, usuario, "Pago del cliente")
+        raise ValidationError(f"El crédito de {credito.cliente} ya estaba cobrado.")
+    _validar_medio(medio)
+    return _marcar_cobrado(credito, medio, usuario)
+
+
+@transaction.atomic
+def deshacer_cobro(credito, usuario):
+    """Corrige un cobro marcado por error, solo mientras la cuenta del vendedor no se haya recibido."""
+    _exigir_sin_recibir(_cuenta_bloqueada(credito.cuenta_id))
+    credito = Credito.objects.select_for_update().get(pk=credito.pk)
+    if not credito.pagado:
+        raise ValidationError(f"El crédito de {credito.cliente} no estaba cobrado.")
+    credito.pagado, credito.pagado_en, credito.pagado_por, credito.medio_pago = False, None, None, ""
+    return _guardar(credito, usuario, "Cobro deshecho")
 
 
 # ───────── Paso 3: cerrar la cuenta ─────────

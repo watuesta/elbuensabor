@@ -9,13 +9,13 @@ from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, Sum
 from django.utils import timezone
 
 from catalogo.models import Producto
 
 from .calculos import valor_linea
-from .models import CuentaDia, Despacho, DespachoItem, Pedido
+from .models import CreditoItem, CuentaDia, Despacho, DespachoItem, Pedido
 
 
 CANTIDAD_MAXIMA = Decimal("100000")
@@ -193,6 +193,10 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
             )
 
     actuales = {item.pk: item for item in despacho.items.select_related("producto")}
+    # Lo que quedó en créditos por productos ya se vendió: no se puede bajar, cambiar ni quitar.
+    en_credito = dict(
+        CreditoItem.objects.filter(item__despacho=despacho).values("item").annotate(total=Sum("cantidad")).values_list("item", "total")
+    )
     # Las líneas de pedidos del calendario ya entregados no se tocan: deben coincidir con el pedido.
     del_calendario = {pk: item for pk, item in actuales.items() if item.pedido_id}
     if del_calendario:
@@ -223,6 +227,8 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
             precio = precio_actual(producto)
             item = DespachoItem(despacho=despacho, producto=producto, precio_unitario=precio)
         elif item.producto_id != producto.pk:
+            if item.pk in en_credito:
+                raise ValidationError(f"{item.producto} está en un crédito: no se puede cambiar de producto.")
             if item.devuelto:
                 raise ValidationError(f"{item.producto} ya tiene devoluciones en Entregas: no se puede cambiar de producto.")
             item.producto = producto
@@ -231,7 +237,11 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
             conservados.add(item.pk)
             if item.cantidad == cantidad:
                 continue
-        if cantidad < item.devuelto:
+        if cantidad < item.devuelto + en_credito.get(item.pk, 0):
+            if item.pk in en_credito:
+                raise ValidationError(
+                    f"{item.producto}: hay {en_credito[item.pk].normalize():f} en créditos y {item.devuelto.normalize():f} devueltos; la cantidad no puede ser menor."
+                )
             raise ValidationError(
                 f"{item.producto}: ya se registraron {item.devuelto.normalize():f} devueltos en Entregas; la cantidad no puede ser menor."
             )
@@ -242,6 +252,8 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
 
     for item_id, item in actuales.items():
         if item_id not in conservados:
+            if item.pk in en_credito:
+                raise ValidationError(f"{item.producto} está en un crédito: no se puede quitar del despacho.")
             if item.devuelto:
                 raise ValidationError(f"{item.producto} ya tiene devoluciones en Entregas: no se puede quitar del despacho.")
             item._change_reason = motivo

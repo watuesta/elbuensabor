@@ -51,8 +51,9 @@
               {% endfor %}
             </ul>
           </div>
+          {% include "operacion/_reparto_creditos.html" %}
           {# Con las cuentas ya entregadas el despacho no se cambia: no se ofrece editarlo. #}
-          {% if puede_ver_detalle or puede_editar and not despacho.cuenta_recibida %}
+          {% if puede_ver_detalle or not despacho.cuenta_recibida and puede_editar or not despacho.cuenta_recibida and puede_agregar_credito %}
           <div class="reparto__acciones">
             {# El detalle muestra el porcentaje y lo que se le paga: Info no lo ve. #}
             {% if puede_ver_detalle %}
@@ -60,6 +61,9 @@
             {% endif %}
             {% if puede_editar and not despacho.cuenta_recibida %}
               <button type="button" class="boton boton--primario boton--chico" hx-get="{% url 'despacho_editar' despacho.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar despacho</button>
+            {% endif %}
+            {% if puede_agregar_credito and not despacho.cuenta_recibida and despacho.cuenta %}
+              <button type="button" class="boton boton--accion boton--chico" hx-get="{% url 'reparto_credito_nuevo' despacho.cuenta.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}Agregar crédito</button>
             {% endif %}
           </div>
           {% endif %}

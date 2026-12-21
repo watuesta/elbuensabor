@@ -1,0 +1,109 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}{% if credito %}Editar crédito{% else %}Agregar crédito{% endif %}{% endblock %}
+{% block modal_subtitulo %}{{ cuenta.empleado.nombre_completo }} · despacho del {{ cuenta.fecha|date:"j b Y" }}{% endblock %}
+{% block contenido_modal %}
+{% if credito %}{% url 'reparto_credito_editar' credito.pk as url_form %}{% else %}{% url 'reparto_credito_nuevo' cuenta.pk as url_form %}{% endif %}
+<form method="post" action="{{ url_form }}" class="modal__form" novalidate
+      hx-post="{{ url_form }}" hx-target="#modal" hx-swap="innerHTML"
+      x-data="creditoDespacho(JSON.parse(document.getElementById('lineas-credito').textContent), '{{ modo }}', {% if form.cobrado.value %}true{% else %}false{% endif %})">
+  {{ lineas_js|json_script:"lineas-credito" }}
+  {% csrf_token %}
+  <input type="hidden" name="volver" value="{{ volver }}">
+  <div class="modal__cuerpo">
+    {% if form.non_field_errors %}<div class="alerta alerta--error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+
+    <div class="campo{% if form.cliente.errors %} campo--error{% endif %}">
+      <span class="campo__etiqueta">Cliente<span class="obligatorio" aria-hidden="true">*</span></span>
+      {% url 'buscar_clientes' as url_clientes %}
+      {% if puede_crear_cliente %}{% url 'cliente_rapido' as url_crear_cliente %}{% endif %}
+      {% include "componentes/combobox.html" with url=url_clientes nombre="cliente" modo="valor" texto=cliente_sel.nombre_completo valor=cliente_sel.pk etiqueta="Cliente" placeholder="Busca por nombre o negocio…" crear_url=url_crear_cliente %}
+      {% for error in form.cliente.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+      {% if puede_crear_cliente and not credito %}<p class="campo__ayuda">Si no existe, escríbelo y elige «Crear cliente…».</p>{% endif %}
+    </div>
+
+    <fieldset class="campo">
+      <legend class="campo__etiqueta">¿Qué quedó debiendo?<span class="obligatorio" aria-hidden="true">*</span></legend>
+      <div class="segmentado segmentado--tres">
+        {% for valor, etiqueta in modos %}
+          <label class="segmentado__opcion">
+            <input type="radio" name="{{ form.modo.html_name }}" value="{{ valor }}" x-model="modo"{% if modo == valor %} checked{% endif %}>
+            <span>{{ etiqueta }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    {# Productos del despacho: en «Todo» se ve lo que entra completo; en «Algunos» se elige la cantidad. #}
+    <div class="credito-productos" x-show="modo !== 'MONTO'" x-cloak>
+      <ul class="credito-productos__lista">
+        <template x-for="linea in lineas" :key="linea.id">
+          <li class="credito-producto" :class="{ 'credito-producto--elegido': cantidadDe(linea) > 0, 'credito-producto--agotado': disponible(linea) <= 0 }">
+            <div class="credito-producto__datos">
+              <b x-text="linea.nombre"></b>
+              <span class="linea__meta" x-text="disponible(linea) > 0 ? 'Disponible ' + linea.disponible + ' ' + linea.unidad + ' · ' + pesos(linea.precio) + ' c/u' : 'Ya devuelto o en otro crédito'"></span>
+            </div>
+            <template x-if="modo === 'PRODUCTOS' && disponible(linea) > 0">
+              <div class="stepper stepper--chico">
+                <button type="button" class="stepper__boton" aria-label="Quitar uno" @click="linea.cantidad = pasoCantidad(linea.cantidad || 0, -1, 0, disponible(linea))">−</button>
+                <input class="stepper__valor" type="text" inputmode="decimal" :name="'cantidad_' + linea.id" x-model="linea.cantidad" placeholder="0"
+                       :aria-label="'Cantidad en crédito de ' + linea.nombre" autocomplete="off">
+                <span class="stepper__unidad" x-text="linea.unidad"></span>
+                <button type="button" class="stepper__boton" aria-label="Sumar uno" @click="linea.cantidad = pasoCantidad(linea.cantidad || 0, 1, 0, disponible(linea))">+</button>
+              </div>
+            </template>
+            <template x-if="modo === 'PRODUCTOS' && disponible(linea) > 0">
+              <button type="button" class="credito-producto__todo" @click="linea.cantidad = linea.disponible">Todo</button>
+            </template>
+            <b class="credito-producto__valor" x-text="pesos(valorDe(linea))"></b>
+          </li>
+        </template>
+      </ul>
+    </div>
+
+    <div class="campos-par">
+      <div x-show="modo === 'MONTO'" x-cloak>
+        {% include "componentes/campo.html" with campo=form.valor prefijo="$" etiqueta="Valor de la deuda" %}
+      </div>
+      <div class="campo" x-show="modo !== 'MONTO'">
+        <span class="campo__etiqueta">Valor de la deuda</span>
+        <p class="campo__fijo campo__fijo--fuerte" x-text="pesos(total)">$0</p>
+      </div>
+      <div class="campo">
+        <span class="campo__etiqueta">Fecha</span>
+        <p class="campo__fijo">{{ cuenta.fecha|date:"j b Y" }}</p>
+      </div>
+    </div>
+    {% include "componentes/campo.html" with campo=form.detalle %}
+
+    {% if puede_cobrar %}
+      <div class="cobro-credito">
+        <label class="interruptor">
+          <span class="interruptor__etiqueta">El negocio ya lo cobró</span>
+          <input type="checkbox" name="{{ form.cobrado.html_name }}" role="switch" x-model="cobrado">
+          <span class="interruptor__pista" aria-hidden="true"></span>
+        </label>
+        <fieldset class="campo{% if form.medio_pago.errors %} campo--error{% endif %}" x-show="cobrado" x-cloak>
+          <legend class="campo__etiqueta">Medio del cobro<span class="obligatorio" aria-hidden="true">*</span></legend>
+          <div class="segmentado">
+            {% for valor, etiqueta in medios %}
+              <label class="segmentado__opcion">
+                <input type="radio" name="{{ form.medio_pago.html_name }}" value="{{ valor }}"{% if form.medio_pago.value == valor %} checked{% endif %}>
+                <span>{{ etiqueta }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {% for error in form.medio_pago.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+        </fieldset>
+        <p class="campo__ayuda" x-show="cobrado" x-cloak>{{ cuenta.empleado.nombre_pila }} no entrega este valor en Entregas, pero sí cuenta para su ganancia.</p>
+      </div>
+    {% endif %}
+
+    <p class="nota-pedidos">{% icono "info" %}<span>Queda a nombre del cliente y de {{ cuenta.empleado.nombre_pila }}. En Entregas se descuenta de lo que entrega{% if not credito %}; la venta sí cuenta para su ganancia{% endif %}.</span></p>
+  </div>
+  <footer class="modal__pie">
+    <button type="button" class="boton boton--borde" @click="cerrar()">Cancelar</button>
+    <button type="submit" class="boton boton--accion">{% icono "check" %}{% if credito %}Guardar crédito{% else %}Agregar crédito{% endif %}</button>
+  </footer>
+</form>
+{% endblock %}

@@ -81,26 +81,41 @@
       <div class="credito{% if credito == credito_editando %} credito--editando{% endif %}">
         <div class="credito__datos">
           <b>{{ credito.cliente.nombre_completo }}{% if credito.cliente.nombre_negocio %} · {{ credito.cliente.nombre_negocio }}{% endif %}</b>
-          <span class="credito__meta">{% if credito.detalle %}{{ credito.detalle }} · {% endif %}{{ credito.fecha|date:"j b Y" }} · vendió {{ cuenta.empleado.nombre_pila }}</span>
-          {% if credito.pagado %}<span class="credito__meta credito__pagado">{% icono "check" %}Pagado el {{ credito.pagado_en|date:"j b Y" }} · registró {{ credito.pagado_por }}</span>{% endif %}
+          <span class="credito__meta">{% if credito.descripcion %}{{ credito.descripcion }} · {% endif %}{{ credito.fecha|date:"j b Y" }} · vendió {{ cuenta.empleado.nombre_pila }}</span>
+          {% if credito.pagado %}<span class="credito__meta credito__pagado">{% icono "check" %}Cobrado por el negocio el {{ credito.pagado_en|date:"j b Y" }}{% if credito.medio_pago %} ({{ credito.get_medio_pago_display|lower }}){% endif %} · registró {{ credito.pagado_por }}{% if credito.cobrado_antes_de_entregar %} · antes de la entrega{% endif %}</span>{% endif %}
         </div>
         <b class="credito__valor">− {{ credito.valor|cop }}</b>
-        {% if not cuenta.recibida %}
-          <div class="acciones">
-            {% if puede_credito %}<a class="boton-icono boton-icono--editar" href="{% entregas_url nav credito=credito.pk %}" aria-label="Editar crédito de {{ credito.cliente }}" title="Editar">{% icono "editar" %}</a>{% endif %}
-            {% if puede_credito %}
-              <form method="post" action="{% url 'credito_quitar' credito.pk %}?{{ consulta }}" hx-include="[name^='devuelto_']">
-                {% csrf_token %}
-                <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Quitar crédito de {{ credito.cliente }}" title="Quitar">{% icono "eliminar" %}</button>
-              </form>
+        <div class="acciones">
+          {% if not credito.pagado and puede_cobrar %}
+            <button type="button" class="boton boton--{% if cuenta.recibida %}primario{% else %}borde{% endif %} boton--chico" hx-get="{% url 'credito_cobrar' credito.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">{% icono "check" %}{% if cuenta.recibida %}Registrar pago{% else %}Marcar cobrado{% endif %}</button>
+          {% endif %}
+          {% if credito.pagado and not cuenta.recibida and puede_cobrar %}
+            <form method="post" action="{% url 'credito_deshacer_cobro' credito.pk %}"
+                  data-confirmar-titulo="Deshacer cobro"
+                  data-confirmar="El crédito de {{ credito.cliente.nombre_completo }} vuelve a quedar pendiente: el negocio no recibió ese dinero."
+                  data-confirmar-boton="Sí, deshacer">
+              {% csrf_token %}
+              <input type="hidden" name="volver" value="{% entregas_url nav %}">
+              <button type="submit" class="boton boton--borde boton--chico">Deshacer cobro</button>
+            </form>
+          {% endif %}
+          {% if not cuenta.recibida and not credito.pagado and puede_credito %}
+            {% if credito.items.all %}
+              {# Crédito por productos del despacho: se edita en el mismo popup de En reparto. #}
+              <button type="button" class="boton-icono boton-icono--editar" aria-label="Editar crédito de {{ credito.cliente }}" title="Editar"
+                      hx-get="{% url 'reparto_credito_editar' credito.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">{% icono "editar" %}</button>
+            {% else %}
+            <a class="boton-icono boton-icono--editar" href="{% entregas_url nav credito=credito.pk %}" aria-label="Editar crédito de {{ credito.cliente }}" title="Editar">{% icono "editar" %}</a>
             {% endif %}
-          </div>
-        {% elif not credito.pagado and puede_cobrar %}
-          <form method="post" action="{% url 'credito_cobrar' credito.pk %}?{{ consulta }}">
-            {% csrf_token %}
-            <button type="submit" class="boton boton--primario boton--chico">{% icono "check" %}Registrar pago</button>
-          </form>
-        {% endif %}
+            <form method="post" action="{% url 'credito_quitar' credito.pk %}?{{ consulta }}" hx-include="[name^='devuelto_']"
+                  data-confirmar-titulo="Quitar crédito"
+                  data-confirmar="El crédito de {{ credito.cliente.nombre_completo }} por {{ credito.valor|cop }} deja de descontarse de lo que entrega {{ cuenta.empleado.nombre_pila }}."
+                  data-confirmar-boton="Sí, quitar">
+              {% csrf_token %}
+              <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Quitar crédito de {{ credito.cliente }}" title="Quitar">{% icono "eliminar" %}</button>
+            </form>
+          {% endif %}
+        </div>
       </div>
     {% empty %}
       <p class="paso__vacio">Sin ventas a crédito {% if cuenta.recibida %}este día{% else %}por ahora{% endif %}.</p>
@@ -143,6 +158,7 @@
         <div class="cierre__resumen">
           <div class="cierre__linea"><span>Total vendido</span><b>{{ t.vendido|cop }}</b></div>
           <div class="cierre__linea"><span>Ventas a crédito ({{ creditos|length }})</span><b>− {{ t.creditos|cop }}</b></div>
+          {% if cobrados %}<p class="cierre__nota">Incluye <b>{{ cobrados|cop }}</b> que ya había cobrado el negocio.</p>{% endif %}
           <div class="cierre__linea"><span>Ganancia del vendedor ({{ t.porcentaje|porcentaje }}) · {{ cuenta.get_comision_modo_display|lower }}</span><b>{% if cuenta.comision_modo == "PAGAR_HOY" %}− {% endif %}{{ t.comision|cop }}</b></div>
           <div class="cierre__total"><span>Dinero a recibir</span><b>{{ cuenta.dinero_esperado|cop }}</b></div>
         </div>

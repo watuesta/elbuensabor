@@ -191,10 +191,13 @@ def cuentas_recibidas(desde, hasta, hoy):
 def creditos_pendientes(desde, hasta, hoy):
     columnas = [Columna("Desde", FECHA), Columna("Cliente"), Columna("Negocio"), Columna("Teléfono"),
                 Columna("Vendedor"), Columna("Días", NUMERO), Columna("Detalle"), Columna("Valor", PESOS)]
-    creditos = Credito.objects.filter(pagado=False).select_related("cliente", "vendedor").order_by("fecha", "pk")
+    creditos = (
+        Credito.objects.filter(pagado=False).select_related("cliente", "vendedor")
+        .prefetch_related("items__item__producto").order_by("fecha", "pk")
+    )
     filas = [
         [c.fecha, c.cliente.nombre_completo, c.cliente.nombre_negocio, c.cliente.telefono, c.vendedor.nombre_completo,
-         (hoy - c.fecha).days, c.detalle, c.valor]
+         (hoy - c.fecha).days, c.descripcion, c.valor]
         for c in creditos
     ]
     totales = [None] * len(columnas)

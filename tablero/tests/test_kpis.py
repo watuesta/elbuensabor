@@ -85,7 +85,7 @@ class KpisTests(TestCase):
         self.armar_mockup()
         from operacion.models import Credito
 
-        entregas.cobrar_credito(Credito.objects.get(), self.gestion)
+        entregas.cobrar_credito(Credito.objects.get(), "EFECTIVO", self.gestion)
         self.assertEqual(kpis.kpis_periodo(self.hoy, self.hoy, self.hoy)["creditos"], 0)
 
     def test_ventas_del_rango_restan_devoluciones(self):

@@ -184,8 +184,11 @@ class ReglasDeEntregasTests(BaseEntregas):
         self.assertEqual((recepcion.monto_efectivo, recepcion.monto_transferencia), (40000, 4640))
 
     def test_creditos_no_superan_lo_vendido(self):
-        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 1)])
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 3)])
+        with self.assertRaisesMessage(ValidationError, "superarían lo despachado"):
+            entregas.agregar_credito(cuenta, self.cliente, 7000, self.hoy, "", self.gestion)
         entregas.agregar_credito(cuenta, self.cliente, 5000, self.hoy, "", self.gestion)
+        entregas.guardar_devoluciones(cuenta, {cuenta.despacho.items.get().pk: Decimal("2")}, self.gestion)
         with self.assertRaisesMessage(ValidationError, "superan lo vendido"):
             entregas.recibir_cuentas([cuenta], PAGAR, 0, EFECTIVO, self.gestion)
 
@@ -210,15 +213,37 @@ class ReglasDeEntregasTests(BaseEntregas):
     def test_cobrar_credito_despues(self):
         cuenta = self.caso_b()
         credito = Credito.objects.get()
-        with self.assertRaisesMessage(ValidationError, "Primero recibe"):
-            entregas.cobrar_credito(credito, self.gestion)
         entregas.recibir_cuentas([cuenta], PAGAR, 44640, EFECTIVO, self.gestion)
-        entregas.cobrar_credito(credito, self.gestion)
+        with self.assertRaisesMessage(ValidationError, "efectivo o transferencia"):
+            entregas.cobrar_credito(credito, "", self.gestion)
+        entregas.cobrar_credito(credito, "EFECTIVO", self.gestion)
         credito.refresh_from_db()
         self.assertTrue(credito.pagado)
-        self.assertEqual(credito.pagado_por, self.gestion)
-        with self.assertRaisesMessage(ValidationError, "ya estaba pagado"):
-            entregas.cobrar_credito(credito, self.gestion)
+        self.assertEqual((credito.pagado_por, credito.medio_pago), (self.gestion, "EFECTIVO"))
+        self.assertFalse(credito.cobrado_antes_de_entregar)
+        with self.assertRaisesMessage(ValidationError, "ya estaba cobrado"):
+            entregas.cobrar_credito(credito, "EFECTIVO", self.gestion)
+
+    def test_credito_cobrado_antes_de_la_entrega(self):
+        """El negocio cobró en la tarde: el vendedor no entrega ese valor y su ganancia no cambia."""
+        cuenta = self.caso_b()
+        credito = Credito.objects.get()
+        entregas.cobrar_credito(credito, "TRANSFERENCIA", self.gestion)
+        credito.refresh_from_db()
+        self.assertTrue(credito.cobrado_antes_de_entregar)
+        t = entregas.totales(cuenta)
+        self.assertEqual((t.creditos, t.dinero_a_recibir(PAGAR)), (20000, 44640))
+        entregas.recibir_cuentas([cuenta], PAGAR, 44640, EFECTIVO, self.gestion)
+        credito.refresh_from_db()
+        self.assertTrue(credito.cobrado_antes_de_entregar)
+
+    def test_credito_ya_cobrado_al_registrarlo(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 5)])
+        credito = entregas.agregar_credito(cuenta, self.cliente, 4000, self.hoy, "", self.gestion, "EFECTIVO")
+        self.assertTrue(credito.pagado)
+        self.assertEqual((credito.medio_pago, credito.pagado_por), ("EFECTIVO", self.gestion))
+        with self.assertRaisesMessage(ValidationError, "efectivo o transferencia"):
+            entregas.agregar_credito(cuenta, self.cliente, 1000, self.hoy, "", self.gestion, "CHEQUE")
 
     def test_pagar_ganancia_acumulada(self):
         cuenta = self.caso_b()
@@ -358,9 +383,12 @@ class VistasEntregasTests(BaseEntregas):
         respuesta = self.client.get(reverse("entregas"), {"fecha": jueves.isoformat(), "pestana": "dia", "cuenta": cuenta.pk})
         self.assertContains(respuesta, "Registrar pago")
         credito = Credito.objects.get()
-        self.client.post(reverse("credito_cobrar", args=[credito.pk]))
+        self.assertContains(self.client.get(reverse("credito_cobrar", args=[credito.pk])), "Medio del cobro")
+        self.client.post(reverse("credito_cobrar", args=[credito.pk]), {"medio_pago": "TRANSFERENCIA"})
         credito.refresh_from_db()
         self.assertTrue(credito.pagado)
+        self.assertEqual(credito.medio_pago, "TRANSFERENCIA")
+        self.assertFalse(credito.cobrado_antes_de_entregar)
 
     def test_recibir_juntos(self):
         jueves = self.caso_b(self.hoy - timedelta(days=2))

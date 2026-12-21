@@ -294,3 +294,26 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 });
+
+// Popup «Agregar crédito» (En reparto): qué quedó debiendo de lo despachado.
+// TODO = todo lo disponible · PRODUCTOS = cantidades elegidas · MONTO = un valor escrito.
+document.addEventListener("alpine:init", () => {
+  window.Alpine.data("creditoDespacho", (lineas, modo, cobrado) => ({
+    lineas,
+    modo,
+    cobrado,
+    disponible(linea) {
+      return numero(linea.disponible);
+    },
+    cantidadDe(linea) {
+      if (this.modo === "TODO") return this.disponible(linea);
+      return Math.min(numero(linea.cantidad), this.disponible(linea));
+    },
+    valorDe(linea) {
+      return Math.round(this.cantidadDe(linea) * linea.precio);
+    },
+    get total() {
+      return this.lineas.reduce((suma, linea) => suma + this.valorDe(linea), 0);
+    },
+  }));
+});

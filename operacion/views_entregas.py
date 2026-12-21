@@ -206,7 +206,7 @@ def render_entregas(request, form_credito=None, credito_editando=None, cierre=No
         "puede_credito": puede(request.user, "creditos", "crear"),
         "puede_cobrar": puede(request.user, "creditos", "cobrar"),
         "puede_pagar_comision": puede(request.user, "entregas", "pagar_comision"),
-        "puede_crear_cliente": puede(request.user, "clientes", "crear"),
+        "puede_crear_cliente": puede(request.user, "clientes", "crear_rapido"),
         "modos": CuentaDia.ModoComision,
         "medios": Recepcion.Medio.choices,
     }
@@ -253,10 +253,18 @@ def cuenta_js(cuenta, t):
     }
 
 
+def cobrados_antes(cuentas):
+    """Créditos que el negocio cobró antes de recibir la cuenta: el vendedor no entrega ese valor."""
+    return sum(c.valor for cuenta in cuentas for c in cuenta.creditos.all() if c.cobrado_antes_de_entregar)
+
+
 def detalle_cuenta(request, cuenta, form_credito, credito_editando, cierre):
     t = servicio.totales(cuenta)
     if credito_editando is None and not cuenta.recibida:
-        credito_editando = cuenta.creditos.filter(pk=pk_o_none(request.GET.get("credito"))).select_related("cliente").first()
+        # Los créditos por productos se editan en su popup, no en este formulario de monto.
+        credito_editando = (
+            cuenta.creditos.filter(pk=pk_o_none(request.GET.get("credito")), items__isnull=True).select_related("cliente").first()
+        )
     if form_credito is None:
         if credito_editando:
             form_credito = CreditoForm(
@@ -274,7 +282,7 @@ def detalle_cuenta(request, cuenta, form_credito, credito_editando, cierre):
     contexto = {
         "cuenta": cuenta,
         "items": cuenta.despacho.items.all(),
-        "creditos": cuenta.creditos.all(),
+        "creditos": cuenta.creditos.prefetch_related("items__item__producto"),
         "t": t,
         "form_credito": form_credito,
         "credito_editando": credito_editando,
@@ -282,6 +290,7 @@ def detalle_cuenta(request, cuenta, form_credito, credito_editando, cierre):
         "cierre": cierre,
         "cierre_js": {"cuentas": [cuenta_js(cuenta, t)], **cierre},
         "a_recibir_pagando": t.dinero_a_recibir(CuentaDia.ModoComision.PAGAR_HOY),
+        "cobrados": cobrados_antes([cuenta]),
     }
     if cuenta.recibida and cuenta.recepcion_id:
         contexto["recibidas_juntas"] = list(
@@ -301,6 +310,7 @@ def detalle_juntos(cuentas, cierre):
         "juntas_creditos_n": sum(len(c.creditos.all()) for c, _ in filas),
         "juntas_porcentajes_texto": " / ".join(formato_porcentaje(p) for p in sorted({t.porcentaje for _, t in filas})),
         "etiqueta_juntos": f"Recibir los {len(filas)} días",
+        "cobrados": cobrados_antes(c for c, _ in filas),
         "cierre": cierre,
         "cierre_js": {"cuentas": [cuenta_js(c, t) for c, t in filas], **cierre},
     }
@@ -376,6 +386,7 @@ def _formulario_credito(request, cuenta, credito=None):
 
 
 @require_POST
+@requiere_permiso("entregas", "recibir")  # en Entregas, además, se guardan las devoluciones
 @requiere_permiso("creditos", "crear")
 def agregar_credito(request, pk):
     return _formulario_credito(request, _cuenta_o_404(pk))
@@ -384,7 +395,7 @@ def agregar_credito(request, pk):
 @require_POST
 @requiere_permiso("creditos", "editar")
 def editar_credito(request, pk):
-    credito = get_object_or_404(Credito.objects.select_related("cuenta__despacho__empleado"), pk=pk)
+    credito = get_object_or_404(Credito.objects.select_related("cuenta__despacho__empleado"), pk=pk, items__isnull=True)  # por productos: popup
     return _formulario_credito(request, credito.cuenta, credito)
 
 
@@ -399,18 +410,6 @@ def quitar_credito(request, pk):
     except ValidationError as error:
         avisar(request, error)
     return volver_a(request, cuenta=credito.cuenta_id)
-
-
-@require_POST
-@requiere_permiso("creditos", "cobrar")
-def cobrar_credito(request, pk):
-    credito = get_object_or_404(Credito.objects.select_related("cliente", "cuenta"), pk=pk)
-    try:
-        servicio.cobrar_credito(credito, request.user)
-        messages.success(request, f"Pago registrado: {credito.cliente} pagó {servicio.formato_cop(credito.valor)}.")
-    except ValidationError as error:
-        avisar(request, error)
-    return volver_a(request, cuenta=credito.cuenta_id, juntos=None)
 
 
 @require_POST

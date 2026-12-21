@@ -101,7 +101,7 @@ def buscar_clientes(request):
 
 
 @require_POST
-@requiere_permiso("clientes", "crear")
+@requiere_permiso("clientes", "crear_rapido")
 def cliente_rapido(request):
     form = ClienteRapidoForm(request.POST)
     if not form.is_valid():

@@ -214,8 +214,14 @@ class Credito(Auditable):
     """Venta a crédito: lo que un cliente quedó debiendo. Queda a nombre del cliente y del vendedor.
 
     Cuenta como vendido (la comisión se calcula sobre todo lo vendido) pero no llega en el dinero
-    del día. Cuando el cliente paga, Gestión o Admin lo marcan pagado desde el día de la deuda.
+    del día. Se puede registrar desde En reparto antes de la entrega. Cuando el cliente paga
+    (antes o después de la entrega), Gestión o Admin lo marcan cobrado con su medio de pago: el
+    vendedor tampoco entrega ese valor, porque el dinero lo recibió el negocio.
     """
+
+    class Medio(models.TextChoices):
+        EFECTIVO = "EFECTIVO", "Efectivo"
+        TRANSFERENCIA = "TRANSFERENCIA", "Transferencia"
 
     cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="creditos")
     vendedor = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="creditos")
@@ -228,6 +234,7 @@ class Credito(Auditable):
     pagado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
+    medio_pago = models.CharField("medio del cobro", max_length=13, choices=Medio.choices, blank=True)
     history = HistoricalRecords(verbose_name="historial del crédito")
 
     class Meta:
@@ -238,6 +245,43 @@ class Credito(Auditable):
 
     def __str__(self):
         return f"{self.cliente} · {self.valor}"
+
+    @property
+    def descripcion(self):
+        """Qué quedó debiendo: los productos (si es por productos) y el detalle escrito."""
+        partes = [str(linea) for linea in self.items.all()]
+        if self.detalle:
+            partes.append(self.detalle)
+        return " · ".join(partes)
+
+    @property
+    def cobrado_antes_de_entregar(self):
+        """El negocio lo cobró antes de recibir la cuenta del vendedor (solo trazabilidad)."""
+        recepcion = self.cuenta.recepcion if self.cuenta.recibida else None
+        return self.pagado and (recepcion is None or self.pagado_en < recepcion.creado_en)
+
+
+class CreditoItem(models.Model):
+    """Producto del despacho que el cliente quedó debiendo («de este pedido quedó debiendo…»).
+
+    Un crédito por productos suma sus líneas; uno por monto no tiene líneas. Lo acreditado de un
+    producto no se puede devolver ni quitar del despacho (ya se vendió).
+    """
+
+    credito = models.ForeignKey(Credito, on_delete=models.CASCADE, related_name="items")
+    item = models.ForeignKey(DespachoItem, on_delete=models.PROTECT, related_name="en_credito")
+    cantidad = models.DecimalField("cantidad", max_digits=9, decimal_places=2)
+    precio_unitario = models.PositiveIntegerField("precio unitario")
+    valor = models.PositiveIntegerField("valor")
+    history = HistoricalRecords(verbose_name="historial del producto en crédito")
+
+    class Meta:
+        verbose_name = "producto en crédito"
+        verbose_name_plural = "productos en crédito"
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"{self.cantidad.normalize():f} {self.item.producto.unidad_corta} {self.item.producto}"
 
 
 class Venta(Auditable):

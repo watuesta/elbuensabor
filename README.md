@@ -141,6 +141,25 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
   «Cuentas entregadas» (en En reparto, en Despachos y en el detalle) y ya no ofrece «Editar
   despacho»; el servidor también lo rechaza. Para venderle algo más a ese repartidor se usa **Ventas**.
 - **Exportar** abre el reporte de Despachos del día (verlo, descargarlo en CSV o imprimirlo).
+- **Créditos antes de la entrega:** cada despacho en reparto tiene **«Agregar crédito»**. Abre un
+  popup con el buscador de clientes (y «+ Crear cliente» si no existe) y **qué quedó debiendo**:
+  - **Todo el despacho:** todo lo que queda disponible de cada producto.
+  - **Algunos productos** (la opción por defecto): la cantidad de cada producto, con «Todo» por fila.
+  - **Otro valor:** un monto específico, como antes.
+
+  El valor de los productos sale de los precios guardados en el despacho. Disponible = despachado −
+  devuelto − lo que ya está en otros créditos; lo que queda en crédito ya se vendió, así que no se
+  puede devolver en Entregas ni bajar o quitar del despacho. La fecha es la del despacho y el
+  crédito es el mismo del paso 2 de Entregas (allí se ven sus productos; si es por productos se
+  edita en este mismo popup). Los créditos del día no pueden superar lo despachado.
+  - **Quién:** cualquier rol lo registra (Info incluido). Editarlo, quitarlo y marcarlo cobrado
+    solo lo hacen Gestión, Admin y Super admin, y solo mientras la cuenta no esté recibida.
+  - **Ya cobrado por el negocio:** si el admin le cobró al cliente antes de la entrega, se marca
+    en el mismo popup («El negocio ya lo cobró») o después con **«Marcar cobrado»**, con su medio
+    de pago (efectivo o transferencia). El vendedor no entrega ese valor y su ganancia no cambia; en
+    Entregas el crédito sale como «cobrado por el negocio… antes de la entrega» y el cierre lo aclara.
+  - **Un crédito cobrado no se edita ni se quita.** Si se marcó por error, **«Deshacer cobro»**
+    (Gestión, Admin y Super admin) lo devuelve a pendiente mientras la cuenta no esté recibida.
 
 ## Calendario de pedidos
 
@@ -162,7 +181,7 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
   Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.
 - **Despachados:** solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
 - **Rol Info:** ve el calendario y agrega pedidos, sin valores en dinero y sin entregar, editar ni
-  cancelar. También ve **En reparto** (con los valores en pesos) pero no el botón «Ver detalle»,
+  cancelar. Puede crear clientes **solo** desde el buscador («+ Crear cliente»), sin la vista Clientes. También ve **En reparto** (con los valores en pesos) pero no el botón «Ver detalle»,
   porque ahí aparece el porcentaje y lo que se le paga a cada repartidor.
 - Pendiente: avisar al programar en un festivo (`TODO(decidir)`).
 
@@ -186,8 +205,9 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
   porcentaje del empleado no altera lo cerrado. Una cuenta recibida bloquea su despacho.
 - **Ganancia acumulada:** libro por vendedor (causada − pagada). Se paga en Entregas, todo o una
   parte, desde el estado de cuenta.
-- **Cobro posterior de créditos:** cada crédito por cobrar enlaza al día de la deuda, donde Gestión
-  o Admin registran el pago.
+- **Cobro de créditos:** cada crédito por cobrar enlaza al día de la deuda, donde Gestión o Admin
+  registran el pago en un popup con el medio (efectivo o transferencia). También se puede marcar
+  cobrado antes de recibir la cuenta (desde aquí o desde En reparto).
 
 ## Ventas
 
