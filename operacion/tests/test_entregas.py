@@ -612,6 +612,114 @@ class HallazgosDeRevisionTests(BaseEntregas):
         self.assertNotContains(respuesta, "volver=%2Fentregas%2Frecibir")
 
 
+class CobroCreditosAnterioresTests(BaseEntregas):
+    """El repartidor trae cobrado un crédito de un día ya recibido: solo su valor, sin comisión."""
+
+    HTMX = {"HTTP_HX_REQUEST": "true"}
+
+    def dia_recibido(self, empleado, valores, dias_atras=1):
+        """Un día ya recibido de 5 paquetes ($10.000) con créditos por estos valores, sin pagar."""
+        cuenta, _ = self.despachar(empleado, [(self.paquete, 5)], self.hoy - timedelta(days=dias_atras))
+        creditos = [entregas.agregar_credito(cuenta, self.cliente, v, cuenta.fecha, "", self.gestion) for v in valores]
+        t = entregas.totales(cuenta)
+        entregas.recibir_cuentas([cuenta], PAGAR, t.dinero_a_recibir(PAGAR), EFECTIVO, self.gestion)
+        return creditos
+
+    def test_suma_solo_el_valor_y_lo_deja_pagado(self):
+        (anterior,) = self.dia_recibido(self.carlos, [4000])
+        hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])  # $20.000, ganancia $4.000 → entrega $16.000
+        recepcion = entregas.recibir_cuentas([hoy], PAGAR, 20000, EFECTIVO, self.gestion, creditos=[anterior.pk])
+        self.assertEqual((recepcion.dinero_esperado, recepcion.total_creditos_cobrados, recepcion.diferencia), (20000, 4000, 0))
+        hoy.refresh_from_db()
+        self.assertEqual((hoy.dinero_esperado, hoy.comision), (16000, 4000))  # el día no cambia: sin comisión extra
+        anterior.refresh_from_db()
+        self.assertTrue(anterior.pagado)
+        self.assertEqual((anterior.cobrado_en, anterior.medio_pago, anterior.pagado_por), (recepcion, "EFECTIVO", self.gestion))
+        self.assertEqual(entregas.saldo_comision(self.carlos), 0)
+
+    def test_solo_los_marcados_quedan_pagados(self):
+        a, b, c = self.dia_recibido(self.carlos, [1000, 2000, 3000])
+        hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        entregas.recibir_cuentas([hoy], PAGAR, 18000, EFECTIVO, self.gestion, creditos=[b.pk])
+        estados = {cr.pk: cr.pagado for cr in Credito.objects.filter(pk__in=[a.pk, b.pk, c.pk])}
+        self.assertEqual(estados, {a.pk: False, b.pk: True, c.pk: False})
+        # Los otros dos vuelven a salir en la próxima entrega de Carlos y siguen por cobrar.
+        manana, _ = self.despachar(self.carlos, [(self.paquete, 5)], self.hoy + timedelta(days=1))
+        self.assertEqual(list(entregas.creditos_para_cobrar_en_entrega(self.carlos, [manana])), [a, c])
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("entregas"), {"cuenta": manana.pk})
+        self.assertContains(pagina, "¿Trae pago de créditos anteriores?")
+        self.assertEqual([cr.pk for cr in pagina.context["creditos_anteriores"]], [a.pk, c.pk])
+
+    def test_rechaza_creditos_que_no_corresponden(self):
+        (de_juan,) = self.dia_recibido(self.juan, [3000])
+        (pagado,) = self.dia_recibido(self.carlos, [2000], dias_atras=2)
+        entregas.cobrar_credito(pagado, "EFECTIVO", self.gestion)
+        sin_recibir, _ = self.despachar(self.carlos, [(self.paquete, 5)], self.hoy - timedelta(days=1))
+        pendiente = entregas.agregar_credito(sin_recibir, self.cliente, 1000, sin_recibir.fecha, "", self.gestion)
+        hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        propio = entregas.agregar_credito(hoy, self.cliente, 1000, self.hoy, "", self.gestion)
+        for credito, mensaje in ((de_juan, "otro repartidor"), (pagado, "ya estaba cobrado"),
+                                 (pendiente, "todavía no se ha recibido"), (propio, "todavía no se ha recibido")):
+            with self.subTest(mensaje), self.assertRaisesMessage(ValidationError, mensaje):
+                entregas.recibir_cuentas([hoy], PAGAR, 0, EFECTIVO, self.gestion, creditos=[credito.pk])
+        self.assertNotIn(pendiente, entregas.creditos_para_cobrar_en_entrega(self.carlos, [hoy]))
+
+    def test_si_falla_no_cambia_ningun_credito(self):
+        (bueno,) = self.dia_recibido(self.carlos, [4000])
+        (de_juan,) = self.dia_recibido(self.juan, [3000])
+        hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        with self.assertRaises(ValidationError):
+            entregas.recibir_cuentas([hoy], PAGAR, 20000, EFECTIVO, self.gestion, creditos=[bueno.pk, de_juan.pk])
+        bueno.refresh_from_db()
+        hoy.refresh_from_db()
+        self.assertFalse(bueno.pagado)
+        self.assertFalse(hoy.recibida)
+
+    def test_dias_juntos_y_pago_mixto(self):
+        (anterior,) = self.dia_recibido(self.carlos, [4000], dias_atras=3)
+        dia1, _ = self.despachar(self.carlos, [(self.paquete, 5)], self.hoy - timedelta(days=1))
+        dia2, _ = self.despachar(self.carlos, [(self.paquete, 5)])
+        # $20.000 vendido, ganancia $4.000 → $16.000 + $4.000 del crédito = $20.000.
+        recepcion = entregas.recibir_cuentas([dia1, dia2], PAGAR, 20000, Recepcion.Medio.MIXTO, self.gestion,
+                                             efectivo=15000, transferencia=5000, creditos=[anterior.pk])
+        self.assertEqual((recepcion.dinero_esperado, recepcion.diferencia), (20000, 0))
+        anterior.refresh_from_db()
+        self.assertEqual((anterior.pagado, anterior.medio_pago, anterior.cobrado_en), (True, "", recepcion))
+
+    def test_desde_la_vista(self):
+        (anterior,) = self.dia_recibido(self.carlos, [4000])
+        hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        self.client.force_login(self.gestion)
+        url = reverse("entrega_recibir") + f"?cuenta={hoy.pk}"
+        # Sin monto: error, el crédito sigue marcado en pantalla y sin pagar.
+        error = self.client.post(url, {"cuentas": hoy.pk, "modo": PAGAR, "monto": "", "medio": EFECTIVO, "cobrar_credito": anterior.pk})
+        self.assertContains(error, f'value="{anterior.pk}" x-model="cobrar" checked')
+        anterior.refresh_from_db()
+        self.assertFalse(anterior.pagado)
+        self.client.post(url, {"cuentas": hoy.pk, "modo": PAGAR, "monto": "20.000", "medio": EFECTIVO, "cobrar_credito": anterior.pk})
+        anterior.refresh_from_db()
+        self.assertTrue(anterior.pagado)
+        # Trazabilidad: en la cuenta recibida de hoy y en el día de la deuda.
+        hoy_pagina = self.client.get(reverse("entregas"), {"fecha": self.hoy.isoformat(), "pestana": "dia", "cuenta": hoy.pk})
+        self.assertContains(hoy_pagina, "Créditos anteriores que trajo")
+        deuda = self.client.get(reverse("entregas"), {"fecha": anterior.cuenta.fecha.isoformat(), "pestana": "dia", "cuenta": anterior.cuenta_id})
+        self.assertContains(deuda, "Cobrado en la entrega del")
+
+    def test_un_id_raro_no_rompe_la_pagina(self):
+        hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        self.client.force_login(self.gestion)
+        url = reverse("entrega_recibir") + f"?cuenta={hoy.pk}"
+        for monto in ("", "16.000"):
+            respuesta = self.client.post(url, {"cuentas": hoy.pk, "modo": PAGAR, "monto": monto, "medio": EFECTIVO, "cobrar_credito": "²"})
+            self.assertIn(respuesta.status_code, (200, 302))
+
+    def test_sin_creditos_anteriores_no_sale_el_bloque(self):
+        hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        self.client.force_login(self.gestion)
+        self.assertNotContains(self.client.get(reverse("entregas"), {"cuenta": hoy.pk}), "¿Trae pago de créditos anteriores?")
+
+
 class RecibirSinTransaccionTests(TransactionTestCase):
     """Como en el servidor real: sin la transacción que TestCase pone alrededor de cada test."""
 

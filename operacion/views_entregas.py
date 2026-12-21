@@ -68,7 +68,7 @@ def avisar(request, error):
 
 def cuentas_base():
     items = Prefetch("despacho__items", queryset=DespachoItem.objects.select_related("producto").order_by("pk"))
-    creditos = Prefetch("creditos", queryset=Credito.objects.select_related("cliente", "pagado_por").order_by("fecha", "pk"))
+    creditos = Prefetch("creditos", queryset=Credito.objects.select_related("cliente", "pagado_por", "cobrado_en").order_by("fecha", "pk"))
     return CuentaDia.objects.select_related(
         "despacho__empleado", "recepcion__creado_por", "actualizado_por"
     ).prefetch_related(items, creditos)
@@ -230,7 +230,9 @@ def render_entregas(request, cierre=None):
 
 
 def datos_cierre(cierre, modo_por_defecto=CuentaDia.ModoComision.PAGAR_HOY):
+    marcados = cierre.getlist("cobrar_credito") if hasattr(cierre, "getlist") else []
     return {
+        "cobrar": [pk for pk in map(pk_o_none, marcados) if pk],  # créditos anteriores que trae (con error, se conservan)
         "modo": cierre.get("modo") or modo_por_defecto,
         "monto": cierre.get("monto", ""),
         "medio": cierre.get("medio") or Recepcion.Medio.EFECTIVO,
@@ -267,16 +269,28 @@ def ganancia_pagada_al_recibir(cuenta):
     return pagadas.aggregate(s=Sum("valor"))["s"] or 0
 
 
+def creditos_anteriores(vendedor, cuentas, cierre):
+    """Créditos de días ya recibidos que el repartidor puede traer cobrados (y su parte para Alpine)."""
+    lista = list(servicio.creditos_para_cobrar_en_entrega(vendedor, cuentas))
+    return {
+        "creditos_anteriores": lista,
+        "anteriores_js": [{"id": c.pk, "valor": c.valor} for c in lista],
+        "cobrar": [pk for pk in cierre["cobrar"] if pk in {c.pk for c in lista}],
+    }
+
+
 def detalle_cuenta(cuenta, cierre):
     t = servicio.totales(cuenta)
     cierre = datos_cierre(cierre)
+    anteriores = creditos_anteriores(cuenta.empleado, [cuenta], cierre) if not cuenta.recibida else {}
     contexto = {
         "cuenta": cuenta,
         "items": cuenta.despacho.items.all(),
         "creditos": cuenta.creditos.prefetch_related("items__item__producto"),
         "t": t,
         "cierre": cierre,
-        "cierre_js": {"cuentas": [cuenta_js(cuenta, t)], **cierre},
+        "cierre_js": {"cuentas": [cuenta_js(cuenta, t)], **cierre, **_js_anteriores(anteriores)},
+        **anteriores,
         "a_recibir_pagando": t.dinero_a_recibir(CuentaDia.ModoComision.PAGAR_HOY),
         # Cuenta recibida: qué parte de su ganancia se quedó ese día y cuál quedó acumulada.
         # (del libro: con varios días juntos, el reparto entre días lo hizo el servidor al recibir).
@@ -285,15 +299,21 @@ def detalle_cuenta(cuenta, cierre):
         "cobrados": cobrados_antes([cuenta]),
     }
     if cuenta.recibida and cuenta.recepcion_id:
+        contexto["cobrados_en_entrega"] = list(cuenta.recepcion.creditos_cobrados.select_related("cliente", "cuenta__despacho"))
         contexto["recibidas_juntas"] = list(
             CuentaDia.objects.filter(recepcion_id=cuenta.recepcion_id).exclude(pk=cuenta.pk).select_related("despacho").order_by("despacho__fecha")
         )
     return contexto
 
 
+def _js_anteriores(anteriores):
+    return {"anteriores": anteriores.get("anteriores_js", []), "cobrar": anteriores.get("cobrar", [])}
+
+
 def detalle_juntos(cuentas, cierre):
     filas = [(cuenta, servicio.totales(cuenta)) for cuenta in cuentas]
     cierre = datos_cierre(cierre)
+    anteriores = creditos_anteriores(cuentas[0].empleado, cuentas, cierre)
     return {
         "juntas": filas,
         "juntas_vendido": sum(t.vendido for _, t in filas),
@@ -304,7 +324,8 @@ def detalle_juntos(cuentas, cierre):
         "etiqueta_juntos": f"Recibir los {len(filas)} días",
         "cobrados": cobrados_antes(c for c, _ in filas),
         "cierre": cierre,
-        "cierre_js": {"cuentas": [cuenta_js(c, t) for c, t in filas], **cierre},
+        "cierre_js": {"cuentas": [cuenta_js(c, t) for c, t in filas], **cierre, **_js_anteriores(anteriores)},
+        **anteriores,
     }
 
 
@@ -403,8 +424,9 @@ def recibir(request):
         if medio == Recepcion.Medio.MIXTO:
             efectivo = servicio.leer_pesos(datos.get("efectivo"), "lo recibido en efectivo")
             transferencia = servicio.leer_pesos(datos.get("transferencia"), "lo recibido por transferencia")
+        creditos = [pk_o_none(valor) for valor in datos.getlist("cobrar_credito")]
         recepcion = servicio.recibir_cuentas(
-            cuentas, datos.get("modo", ""), monto, medio, request.user, efectivo=efectivo, transferencia=transferencia
+            cuentas, datos.get("modo", ""), monto, medio, request.user, efectivo=efectivo, transferencia=transferencia, creditos=creditos
         )
     except ValidationError as error:
         avisar(request, error)
@@ -416,7 +438,9 @@ def recibir(request):
     messages.success(
         request,
         f"Cuenta{'s' if len(cuentas) > 1 else ''} de {recepcion.vendedor} recibida{'s' if len(cuentas) > 1 else ''} ({dias} {cuentas[0].fecha:%m/%Y}). "
-        f"Recibido {servicio.formato_cop(recepcion.monto_recibido)}. {cuadre}",
+        f"Recibido {servicio.formato_cop(recepcion.monto_recibido)}"
+        + (f", con {servicio.formato_cop(recepcion.total_creditos_cobrados)} de créditos anteriores" if recepcion.total_creditos_cobrados else "")
+        + f". {cuadre}",
     )
     return volver_a(request, cuenta=None, juntos=None)
 

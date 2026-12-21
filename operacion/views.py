@@ -27,7 +27,7 @@ def es_htmx(request):
 def pk_o_none(valor):
     """Id numérico o None: un valor raro en la URL no debe romper la página."""
     valor = str(valor or "").strip()
-    return int(valor) if valor.isdigit() else None
+    return int(valor) if valor.isascii() and valor.isdigit() else None  # «²» o «٣» pasan isdigit() pero no int()
 
 
 def volver_seguro(request, valor, defecto):

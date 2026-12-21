@@ -100,7 +100,7 @@
               <div class="credito__datos">
                 <span class="credito__cliente"><b>{{ credito.cliente.nombre_completo }}</b>{% if credito.cliente.nombre_negocio %} <span class="tenue">· {{ credito.cliente.nombre_negocio }}</span>{% endif %}</span>
                 <span class="credito__meta">{% if credito.descripcion %}{{ credito.descripcion }} · {% endif %}{{ credito.fecha|date:"j b" }} · vendió {{ cuenta.empleado.nombre_pila }}</span>
-                {% if credito.pagado %}<span class="credito__meta credito__pagado">{% icono "check" %}Cobrado por el negocio el {{ credito.pagado_en|date:"j b Y" }}{% if credito.medio_pago %} ({{ credito.get_medio_pago_display|lower }}){% endif %} · registró {{ credito.pagado_por }}{% if credito.cobrado_antes_de_entregar %} · antes de la entrega{% endif %}</span>{% endif %}
+                {% if credito.pagado %}<span class="credito__meta credito__pagado">{% icono "check" %}{% if credito.cobrado_en %}Cobrado en la entrega del {{ credito.cobrado_en.creado_en|date:"j b Y" }}{% if credito.medio_pago %} ({{ credito.get_medio_pago_display|lower }}){% endif %} · lo trajo {{ cuenta.empleado.nombre_pila }} · registró {{ credito.pagado_por }}{% else %}Cobrado por el negocio el {{ credito.pagado_en|date:"j b Y" }}{% if credito.medio_pago %} ({{ credito.get_medio_pago_display|lower }}){% endif %} · registró {{ credito.pagado_por }}{% if credito.cobrado_antes_de_entregar %} · antes de la entrega{% endif %}{% endif %}</span>{% endif %}
               </div>
               <b class="credito__valor">−{{ credito.valor|cop }}</b>
               <div class="acciones credito__acciones">
@@ -176,6 +176,12 @@
             {% if recibidas_juntas %}<p class="cierre__nota">Se recibió junto con otros días: lo que entregó y su ganancia se calcularon sobre el total cobrado.</p>{% endif %}
           </div>
           <div class="cierre__recibido">
+            {% if cobrados_en_entrega %}
+              <div class="cobros-trajo">
+                <p class="cierre__dato"><span>Créditos anteriores que trajo</span><b>+{{ cuenta.recepcion.total_creditos_cobrados|cop }}</b></p>
+                <ul>{% for c in cobrados_en_entrega %}<li><span>{{ c.cliente.nombre_completo }} · {{ c.cuenta.despacho.fecha|date:"j b" }}</span><span>{{ c.valor|cop }}</span></li>{% endfor %}</ul>
+              </div>
+            {% endif %}
             <p class="cierre__dato"><span>Recibido</span><b>{{ cuenta.recepcion.monto_recibido|cop }}</b></p>
             <p class="cierre__dato"><span>Medio de pago</span><b>{{ cuenta.recepcion.get_medio_pago_display }}{% if cuenta.recepcion.medio_pago == "MIXTO" %} ({{ cuenta.recepcion.monto_efectivo|cop }} efectivo · {{ cuenta.recepcion.monto_transferencia|cop }} transferencia){% endif %}</b></p>
             <div class="diferencia{% if cuenta.recepcion.diferencia == 0 %} diferencia--cuadra{% else %} diferencia--descuadre{% endif %}">
