@@ -172,12 +172,16 @@ def _marcar_en_proceso(cuenta, usuario):
 
 
 @transaction.atomic
-def guardar_devoluciones(cuenta, devueltos, usuario):
-    """Guarda las unidades devueltas por producto (≤ entregadas). Devuelve cuántas líneas cambiaron."""
+def guardar_devoluciones(cuenta, devueltos, usuario, sin_credito=None):
+    """Guarda las unidades devueltas por producto (≤ entregadas). Devuelve cuántas líneas cambiaron.
+
+    `sin_credito`: crédito que se está editando en la misma transacción; sus líneas viejas no
+    cuentan aquí (las nuevas se validan después contra estas devoluciones).
+    """
     cuenta = _cuenta_bloqueada(cuenta.pk)
     _exigir_sin_recibir(cuenta)
     items = {item.pk: item for item in cuenta.despacho.items.select_related("producto")}
-    en_credito = acreditados(cuenta.despacho)
+    en_credito = acreditados(cuenta.despacho, sin_credito)
     cambiados = 0
     for item_id, cantidad in devueltos.items():
         item = items.get(item_id)
@@ -220,14 +224,16 @@ def acreditados(despacho, sin_credito=None):
     return dict(filas)
 
 
-def disponibles(cuenta, sin_credito=None):
+def disponibles(cuenta, sin_credito=None, devueltos=None):
     """[(item, cantidad)] de lo despachado que todavía se puede dejar en crédito.
 
     Disponible = entregado − devuelto − lo que ya está en otros créditos de la cuenta.
+    `devueltos` ({item_id: cantidad}): devoluciones escritas en Entregas que aún no se guardan.
     """
     en_credito = acreditados(cuenta.despacho, sin_credito)
+    devueltos = devueltos or {}
     return [
-        (item, max(item.cantidad - item.devuelto - en_credito.get(item.pk, 0), Decimal("0")))
+        (item, max(item.cantidad - devueltos.get(item.pk, item.devuelto) - en_credito.get(item.pk, 0), Decimal("0")))
         for item in cuenta.despacho.items.select_related("producto")
     ]
 

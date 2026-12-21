@@ -6,6 +6,7 @@ operacion/entregas.py): lo que se registra aquí aparece allá al recibir la cue
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -77,29 +78,34 @@ def lineas_js(disponibles, credito=None, datos=None):
     return filas
 
 
+def devoluciones_de_entregas(request):
+    """Devoluciones escritas en el paso 1 de Entregas que viajan con el popup (aún sin guardar).
+
+    Solo cuentan para quien puede recibir cuentas; desde En reparto no llegan.
+    -> ({item_id: cantidad}, [(campo, texto)] para reenviarlas ocultas al guardar)
+    """
+    datos = request.POST if request.method == "POST" else request.GET
+    campos = [(clave, valor) for clave, valor in datos.items() if clave.startswith("devuelto_") and clave[9:].isdigit()]
+    if not campos or not puede(request.user, "entregas", "recibir"):
+        return {}, []
+    try:
+        return servicio.leer_devueltos(dict(campos)), campos
+    except ValidationError:
+        return {}, campos  # al guardar, guardar_devoluciones dice qué está mal
+
+
 def _popup_credito(request, cuenta, credito=None):
     usuario = request.user
     puede_cobrar = credito is None and puede(usuario, "creditos", "cobrar")
     form = CreditoRepartoForm(request.POST or None, credito=credito, puede_cobrar=puede_cobrar)
     volver = _volver(request, cuenta)
-    disponibles = servicio.disponibles(cuenta, sin_credito=credito.pk if credito else None)
+    devueltos, campos_devueltos = devoluciones_de_entregas(request)
+    disponibles = servicio.disponibles(cuenta, sin_credito=credito.pk if credito else None, devueltos=devueltos)
     if request.method == "POST" and form.is_valid():
         datos = form.cleaned_data
         try:
-            lineas = leer_lineas(request.POST, datos["modo"], disponibles)
-            if credito is None:
-                cobrado_con = datos.get("medio_pago", "") if datos.get("cobrado") else ""
-                guardado = servicio.agregar_credito(
-                    cuenta, datos["cliente"], datos["valor"], cuenta.fecha, datos["detalle"], usuario, cobrado_con, lineas
-                )
-                texto = f"Crédito agregado: {guardado.cliente} · {formato_cop(guardado.valor)}"
-                texto += " (ya cobrado por el negocio)." if cobrado_con else "."
-            else:
-                guardado = servicio.editar_credito(
-                    credito, datos["cliente"], datos["valor"], credito.fecha, datos["detalle"], usuario, lineas
-                )
-                texto = f"Crédito de {guardado.cliente} guardado."
-            messages.success(request, texto)
+            with transaction.atomic():
+                _guardar_credito(request, cuenta, credito, datos, disponibles, campos_devueltos)
             return _ir(request, volver)
         except ValidationError as error:
             for mensaje in mensajes_de(error):
@@ -121,9 +127,34 @@ def _popup_credito(request, cuenta, credito=None):
         # Solo un modo conocido llega al x-data del popup (nunca el texto enviado tal cual).
         "modo": form["modo"].value() if form["modo"].value() in dict(CreditoRepartoForm.MODOS) else CreditoRepartoForm.PRODUCTOS,
         "lineas_js": lineas_js(disponibles, credito, request.POST if form.is_bound else None),
+        "campos_devueltos": campos_devueltos,
     }
     # 200 también con errores: htmx no reemplaza el contenido de respuestas 4xx.
     return render_popup(request, "operacion/credito_reparto.html", contexto)
+
+
+def _guardar_credito(request, cuenta, credito, datos, disponibles, campos_devueltos):
+    """Guarda el crédito (y antes las devoluciones que vienen de Entregas, en la misma transacción)."""
+    usuario = request.user
+    if campos_devueltos:
+        servicio.guardar_devoluciones(
+            cuenta, servicio.leer_devueltos(dict(campos_devueltos)), usuario, sin_credito=credito.pk if credito else None
+        )
+        disponibles = servicio.disponibles(cuenta, sin_credito=credito.pk if credito else None)
+    lineas = leer_lineas(request.POST, datos["modo"], disponibles)
+    if credito is None:
+        cobrado_con = datos.get("medio_pago", "") if datos.get("cobrado") else ""
+        guardado = servicio.agregar_credito(
+            cuenta, datos["cliente"], datos["valor"], cuenta.fecha, datos["detalle"], usuario, cobrado_con, lineas
+        )
+        texto = f"Crédito agregado: {guardado.cliente} · {formato_cop(guardado.valor)}"
+        texto += " (ya cobrado por el negocio)." if cobrado_con else "."
+    else:
+        guardado = servicio.editar_credito(
+            credito, datos["cliente"], datos["valor"], credito.fecha, datos["detalle"], usuario, lineas
+        )
+        texto = f"Crédito de {guardado.cliente} guardado."
+    messages.success(request, texto)
 
 
 @requiere_permiso("creditos", "crear")

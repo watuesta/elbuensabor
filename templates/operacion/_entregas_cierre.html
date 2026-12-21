@@ -1,40 +1,45 @@
 {% load formato %}
-{# Paso 3 compartido (un día o varios juntos). Vista previa con Alpine (cierreCuenta); el servidor recalcula al recibir. #}
+{# Paso «Recibir el dinero», compartido (un día o varios juntos). Vista previa con Alpine (cierreCuenta); el servidor recalcula al recibir. #}
 <div class="cierre__resumen">
-  <div class="cierre__linea"><span>Total vendido</span><b x-text="pesos(vendido)"></b></div>
-  <div class="cierre__linea"><span>− Ventas a crédito ({{ n_creditos }})</span><b x-text="'− ' + pesos(creditos)"></b></div>
-  {% if cobrados %}<p class="cierre__nota">Incluye <b>{{ cobrados|cop }}</b> que ya cobró el negocio: el vendedor no los entrega.</p>{% endif %}
-  <div class="cierre__linea cierre__subtotal"><span>= Cobrado por el repartidor</span><b x-text="pesos(cobrado)"></b></div>
-  <fieldset class="segmentado cierre__modo">
-    <legend class="cierre__leyenda">Su ganancia</legend>
-    {% for valor, etiqueta in modos.choices %}
-      <label class="segmentado__opcion">
-        <input type="radio" name="modo" value="{{ valor }}" x-model="modo"{% if cierre.modo == valor %} checked{% endif %}>
-        <span>{{ etiqueta }}</span>
-      </label>
-    {% endfor %}
-  </fieldset>
-  <div class="cierre__linea"><span>− Su ganancia que se queda hoy</span><b x-text="'− ' + pesos(pagadaHoy)"></b></div>
-  <div class="cierre__total"><span>Debe entregar</span><b x-text="pesos(aRecibir)"></b></div>
+  <div class="cierre__lineas">
+    <div class="cierre__linea"><span>Total vendido</span><b x-text="pesos(vendido)"></b></div>
+    <div class="cierre__linea"><span>Ventas a crédito ({{ n_creditos }})</span><b x-text="'−' + pesos(creditos)"></b></div>
+    {% if cobrados %}<p class="cierre__nota">Incluye <b>{{ cobrados|cop }}</b> que ya cobró el negocio: el vendedor no los entrega.</p>{% endif %}
+    <div class="cierre__linea cierre__subtotal"><span>Cobrado por el repartidor</span><b x-text="pesos(cobrado)"></b></div>
+  </div>
 
   {# Su ganancia completa: sobre todo lo vendido (la venta a crédito también se hizo). #}
   <div class="ganancia-cierre">
-    <div class="ganancia-cierre__total"><span>Ganancia del repartidor ({{ porcentaje_texto }} de lo vendido)</span><b x-text="pesos(comision)"></b></div>
+    <div class="ganancia-cierre__total"><span>Su ganancia ({{ porcentaje_texto }})</span><b x-text="pesos(comision)"></b></div>
+    <fieldset class="segmentado cierre__modo">
+      <legend class="visualmente-oculto">Su ganancia</legend>
+      {% for valor, etiqueta in modos.choices %}
+        <label class="segmentado__opcion">
+          <input type="radio" name="modo" value="{{ valor }}" x-model="modo"{% if cierre.modo == valor %} checked{% endif %}>
+          <span>{{ etiqueta }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
     <div class="ganancia-cierre__linea"><span>Se la queda hoy de lo cobrado</span><b x-text="pesos(pagadaHoy)"></b></div>
-    <div class="ganancia-cierre__linea" x-show="acumulada > 0" x-cloak><span>Queda acumulada para pagarle después</span><b x-text="pesos(acumulada)"></b></div>
-    <p class="cierre__nota" x-show="modo === 'PAGAR_HOY' && acumulada > 0" x-cloak>Lo cobrado no alcanza para toda su ganancia: lo que falta se acumula y se le paga en Entregas, desde su estado de cuenta.</p>
-    <p class="cierre__nota" x-show="modo === 'ACUMULAR' && acumulada > 0" x-cloak>Se le paga después; se ve en su estado de cuenta.</p>
+    <div class="ganancia-cierre__linea" x-show="acumulada > 0" x-cloak><span>Se acumula para pagarle después</span><b x-text="pesos(acumulada)"></b></div>
+    <p class="ganancia-cierre__nota">
+      <span x-show="modo === 'PAGAR_HOY' && acumulada > 0" x-cloak>Lo cobrado no alcanza para toda su ganancia: lo que falta se le paga después, desde su estado de cuenta.</span>
+      <span x-show="modo === 'ACUMULAR'" x-cloak>Se le paga después, desde su estado de cuenta.</span>
+      Acumulado sin pagar: {{ saldo_comision|cop }}.
+    </p>
   </div>
+
+  <div class="cierre__total"><span>Debe entregar</span><b x-text="pesos(aRecibir)"></b></div>
 </div>
 
 <div class="cierre__recibido">
   <div class="campo">
     <label class="campo__etiqueta" for="monto-recibido">Monto recibido<span class="obligatorio" aria-hidden="true">*</span></label>
     <span class="campo__grupo cierre__monto"><span class="campo__afijo">$</span><input id="monto-recibido" name="monto" inputmode="numeric" autocomplete="off" x-model="monto" :placeholder="miles(aRecibir)" value="{{ cierre.monto }}"></span>
-    <button type="button" class="enlace-boton" @click="monto = miles(aRecibir)">Recibí exactamente <span x-text="pesos(aRecibir)"></span></button>
+    <button type="button" class="ficha-exacto" @click="monto = miles(aRecibir)">Recibí exacto <span x-text="pesos(aRecibir)"></span></button>
   </div>
-  <fieldset class="segmentado">
-    <legend class="visualmente-oculto">Medio de pago</legend>
+  <fieldset class="segmentado cierre__medio">
+    <legend class="campo__etiqueta">Medio de pago</legend>
     {% for valor, etiqueta in medios %}
       <label class="segmentado__opcion">
         <input type="radio" name="medio" value="{{ valor }}" x-model="medio"{% if cierre.medio == valor %} checked{% endif %}>
@@ -57,10 +62,10 @@
     <span>Diferencia</span>
     <b>
       <span x-text="hayMonto ? pesos(diferencia) : '—'">—</span>
-      <span class="pastilla pastilla--activo" x-show="hayMonto && diferencia === 0" x-cloak>{% icono "check" %}Cuadra</span>
-      <span class="pastilla pastilla--arepas" x-show="hayMonto && diferencia > 0" x-cloak>Sobra</span>
-      <span class="pastilla pastilla--activo" x-show="hayMonto && diferencia < 0" x-cloak>Falta</span>
+      <span x-show="hayMonto && diferencia === 0" x-cloak>· Cuadra{% icono "check" %}</span>
+      <span x-show="hayMonto && diferencia > 0" x-cloak>· Sobra</span>
+      <span x-show="hayMonto && diferencia < 0" x-cloak>· Falta</span>
     </b>
   </div>
-  <button type="submit" class="boton cierre__boton">{% icono "check" %}{{ etiqueta_boton }}{% if fecha_boton %} {{ fecha_boton|date:"j b" }}{% endif %}</button>
+  <button type="submit" class="boton cierre__boton">{{ etiqueta_boton }}{% if fecha_boton %} {{ fecha_boton|date:"j b" }}{% endif %}</button>
 </div>

@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import dateformat, timezone
 
 from catalogo.models import Producto
 from core.tests.utils import crear_usuario
@@ -314,7 +314,6 @@ class VistasEntregasTests(BaseEntregas):
         self.client.force_login(crear_usuario(R.INFO))
         self.assertEqual(self.client.get(reverse("entregas")).status_code, 403)
         self.assertEqual(self.client.post(reverse("entrega_recibir"), {"cuentas": cuenta.pk}).status_code, 403)
-        self.assertEqual(self.client.post(reverse("credito_agregar", args=[cuenta.pk])).status_code, 403)
 
     def test_pagina_muestra_el_caso_b(self):
         cuenta = self.caso_b()
@@ -325,27 +324,111 @@ class VistasEntregasTests(BaseEntregas):
         self.assertContains(respuesta, "$80.800")
         self.assertContains(respuesta, "Recibir cuenta del")
 
+    def test_estado_de_cuenta_es_un_popup(self):
+        cuenta = self.caso_b()
+        pagina = self.client.get(reverse("entregas"), {"cuenta": cuenta.pk})
+        url = reverse("entregas_estado", args=[self.juan.pk])
+        self.assertContains(pagina, url)
+        self.assertNotContains(pagina, "Días por recibir y últimos recibidos")  # ya no va en la página
+        popup = self.client.get(url, {"actual": cuenta.pk, "volver": reverse("entregas")}, **self.HTMX)
+        self.assertEqual(popup.status_code, 200)
+        self.assertTemplateUsed(popup, "componentes/modal.html")
+        self.assertContains(popup, "Días por recibir y últimos recibidos")
+        self.assertContains(popup, "$20.000")  # crédito por cobrar
+        self.assertContains(popup, f"cuenta={cuenta.pk}")  # enlace al día de la deuda
+        self.assertContains(popup, 'class="fila-activa"')
+        # Sin HTMX es una página propia; un «volver» externo se ignora.
+        pagina_popup = self.client.get(url, {"volver": "https://otro.sitio/"})
+        self.assertEqual(pagina_popup.status_code, 200)
+        self.assertNotContains(pagina_popup, "otro.sitio")
+
+    def test_ficha_muestra_la_antiguedad_y_el_mes(self):
+        hace_40 = self.hoy - timedelta(days=40)
+        self.despachar(self.carlos, [(self.paquete, 5)], hace_40)
+        pagina = self.client.get(reverse("entregas"))
+        self.assertContains(pagina, "Hace 40 días")
+        self.assertContains(pagina, dateformat.format(hace_40, "D j b"))
+
+    def test_elegir_un_dia_abre_este_dia_y_actualiza_el_navegador(self):
+        ayer = self.hoy - timedelta(days=1)
+        self.despachar(self.carlos, [(self.paquete, 5)], ayer)
+        pagina = self.client.get(reverse("entregas"), **self.HTMX)
+        # La tira y las flechas llevan a «Este día» de esa fecha (en «Todo pendiente» el día no cambia nada).
+        self.assertContains(pagina, f'href="/entregas/?fecha={ayer.isoformat()}&amp;pestana=dia"')
+        # El navegador de arriba (fuera de la zona que se recarga) viaja aparte para no quedar en otra fecha.
+        self.assertContains(pagina, 'hx-select-oob="#mensajes,#navegador-entregas"')
+        self.assertContains(pagina, 'id="navegador-entregas"')
+        dia = self.client.get(reverse("entregas"), {"fecha": ayer.isoformat(), "pestana": "dia"})
+        self.assertContains(dia, f'value="{ayer.isoformat()}"')
+        self.assertEqual(dia.context["cuenta"].fecha, ayer)
+
+    def test_estado_de_cuenta_permisos(self):
+        self.client.force_login(crear_usuario(R.INFO))
+        self.assertEqual(self.client.get(reverse("entregas_estado", args=[self.juan.pk])).status_code, 403)
+
+    def test_pagar_ganancia_desde_el_estado_de_cuenta(self):
+        cuenta = self.caso_b()
+        entregas.recibir_cuentas([cuenta], ACUMULAR, 60800, EFECTIVO, self.gestion)
+        popup = self.client.get(reverse("entregas_estado", args=[self.juan.pk]), {"volver": "/entregas/?cuenta=1"}, **self.HTMX)
+        self.assertContains(popup, reverse("comision_pagar", args=[self.juan.pk]))
+        self.assertContains(popup, "volver=/entregas/%3Fcuenta%3D1")
+
+    def test_agregar_credito_abre_el_popup_de_en_reparto(self):
+        cuenta, (item,) = self.despachar(self.carlos, [(self.paquete, 10)])
+        pagina = self.client.get(reverse("entregas"), {"cuenta": cuenta.pk})
+        self.assertContains(pagina, reverse("reparto_credito_nuevo", args=[cuenta.pk]))
+        self.assertContains(pagina, "hx-include=\"[name^='devuelto_']\"")
+        self.assertNotContains(pagina, 'class="form-credito"')
+        # Las devoluciones escritas (sin guardar) cuentan para lo disponible del popup.
+        url = reverse("reparto_credito_nuevo", args=[cuenta.pk])
+        popup = self.client.get(url, {"volver": "/entregas/", f"devuelto_{item.pk}": "2"}, **self.HTMX)
+        self.assertContains(popup, '"disponible": "8"')
+        self.assertContains(popup, f'name="devuelto_{item.pk}" value="2"')
+
     def test_agregar_credito_guarda_tambien_las_devoluciones(self):
         cuenta, (item,) = self.despachar(self.carlos, [(self.paquete, 10)])
+        volver = reverse("entregas") + f"?cuenta={cuenta.pk}"
         respuesta = self.client.post(
-            reverse("credito_agregar", args=[cuenta.pk]) + f"?cuenta={cuenta.pk}",
-            {"cliente": self.cliente.pk, "valor": "6.000", "fecha": self.hoy.isoformat(), f"devuelto_{item.pk}": "2"},
+            reverse("reparto_credito_nuevo", args=[cuenta.pk]),
+            {"cliente": self.cliente.pk, "modo": "PRODUCTOS", f"cantidad_{item.pk}": "3", "detalle": "", "volver": volver, f"devuelto_{item.pk}": "2"},
+            **self.HTMX,
         )
-        self.assertRedirects(respuesta, reverse("entregas") + f"?cuenta={cuenta.pk}")
+        self.assertEqual(respuesta["HX-Redirect"], volver)
         item.refresh_from_db()
         self.assertEqual(item.devuelto, 2)
-        self.assertEqual(Credito.objects.get().valor, 6000)
+        self.assertEqual(Credito.objects.get().valor, 3 * self.paquete.costo_unitario)
 
-    def test_credito_con_errores_conserva_lo_escrito(self):
-        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+    def test_editar_credito_y_subir_devoluciones_a_la_vez(self):
+        # 10 entregados, crédito A de 5. Devuelve 6 y baja A a 4: 6 + 4 = 10, cabe.
+        cuenta, (item,) = self.despachar(self.carlos, [(self.paquete, 10)])
+        credito = entregas.agregar_credito(cuenta, self.cliente, 0, self.hoy, "", self.gestion, lineas={item.pk: Decimal("5")})
+        url = reverse("reparto_credito_editar", args=[credito.pk])
+        datos = {"cliente": self.cliente.pk, "modo": "PRODUCTOS", "detalle": "", "volver": "/entregas/", f"devuelto_{item.pk}": "6"}
+        popup = self.client.get(url, {f"devuelto_{item.pk}": "6"}, **self.HTMX)
+        self.assertContains(popup, '"disponible": "4"')
+        # A en 5 no cabe con 6 devueltos: no se guarda nada.
+        self.assertContains(self.client.post(url, {**datos, f"cantidad_{item.pk}": "5"}, **self.HTMX), "máximo 4")
+        item.refresh_from_db()
+        self.assertEqual(item.devuelto, 0)
+        respuesta = self.client.post(url, {**datos, f"cantidad_{item.pk}": "4"}, **self.HTMX)
+        self.assertEqual(respuesta["HX-Redirect"], "/entregas/")
+        item.refresh_from_db()
+        credito.refresh_from_db()
+        self.assertEqual((item.devuelto, credito.items.get().cantidad), (6, 4))
+
+    def test_credito_que_no_cabe_no_guarda_las_devoluciones(self):
+        # 10 entregados, devuelve 8 → solo quedan 2: pedir 3 en crédito falla y no guarda nada.
+        cuenta, (item,) = self.despachar(self.carlos, [(self.paquete, 10)])
         respuesta = self.client.post(
-            reverse("credito_agregar", args=[cuenta.pk]) + f"?cuenta={cuenta.pk}",
-            {"cliente": "", "valor": "6.000", "fecha": self.hoy.isoformat(), "detalle": "fiado"},
+            reverse("reparto_credito_nuevo", args=[cuenta.pk]),
+            {"cliente": self.cliente.pk, "modo": "PRODUCTOS", f"cantidad_{item.pk}": "3", "detalle": "fiado", "volver": "/entregas/", f"devuelto_{item.pk}": "8"},
             **self.HTMX,
         )
         self.assertEqual(respuesta.status_code, 200)
-        self.assertContains(respuesta, "Elige un cliente")
+        self.assertContains(respuesta, "máximo 2")
         self.assertContains(respuesta, 'value="fiado"')
+        item.refresh_from_db()
+        self.assertEqual(item.devuelto, 0)
         self.assertFalse(Credito.objects.exists())
 
     def test_recibir_desde_la_vista(self):

@@ -17,7 +17,6 @@ from core.permisos import puede, requiere_permiso
 from personas.models import Empleado
 
 from . import entregas as servicio
-from .forms import CreditoForm
 from .models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Recepcion
 from .views import es_htmx, leer_fecha, mensajes_de, pk_o_none, render_popup, volver_seguro
 
@@ -39,14 +38,13 @@ def parametros(request):
     }
 
 
-def consulta(fecha=None, pestana="todo", vendedor=None, cuenta=None, juntos=None, credito=None, **_):
+def consulta(fecha=None, pestana="todo", vendedor=None, cuenta=None, juntos=None, **_):
     valores = {
         "fecha": fecha.isoformat() if fecha and fecha != timezone.localdate() else None,
         "pestana": pestana if pestana != "todo" else None,
         "vendedor": vendedor,
         "cuenta": cuenta,
         "juntos": juntos,
-        "credito": credito,  # crédito que se está editando
     }
     return urlencode({clave: valor for clave, valor in valores.items() if valor})
 
@@ -141,7 +139,7 @@ def version_entregas(request):
     return JsonResponse({"version": servicio.version()})
 
 
-def render_entregas(request, form_credito=None, credito_editando=None, cierre=None):
+def render_entregas(request, cierre=None):
     p = parametros(request)
     hoy = timezone.localdate()
     fecha = p["fecha"]
@@ -204,6 +202,7 @@ def render_entregas(request, form_credito=None, credito_editando=None, cierre=No
         "version": servicio.version(),
         "puede_recibir": puede(request.user, "entregas", "recibir"),
         "puede_credito": puede(request.user, "creditos", "crear"),
+        "puede_editar_credito": puede(request.user, "creditos", "editar"),
         "puede_cobrar": puede(request.user, "creditos", "cobrar"),
         "puede_pagar_comision": puede(request.user, "entregas", "pagar_comision"),
         "puede_crear_cliente": puede(request.user, "clientes", "crear_rapido"),
@@ -215,12 +214,12 @@ def render_entregas(request, form_credito=None, credito_editando=None, cierre=No
         contexto.update(detalle_juntos(juntas, cierre))
         vendedor_sel = juntas[0].empleado
     elif seleccion:
-        contexto.update(detalle_cuenta(request, seleccion, form_credito, credito_editando, cierre))
+        contexto.update(detalle_cuenta(seleccion, cierre))
         vendedor_sel = seleccion.empleado
     else:
         vendedor_sel = None
-    if vendedor_sel:
-        contexto.update(estado_de_cuenta(vendedor_sel, hoy))
+    # Lo acumulado de días anteriores (el detalle completo está en el popup «Estado de cuenta»).
+    contexto["saldo_comision"] = servicio.saldo_comision(vendedor_sel) if vendedor_sel else 0
     contexto["vendedor_sel"] = vendedor_sel
     respuesta = render(request, "operacion/entregas.html", contexto)
     if request.method == "POST":
@@ -268,35 +267,14 @@ def ganancia_pagada_al_recibir(cuenta):
     return pagadas.aggregate(s=Sum("valor"))["s"] or 0
 
 
-def detalle_cuenta(request, cuenta, form_credito, credito_editando, cierre):
+def detalle_cuenta(cuenta, cierre):
     t = servicio.totales(cuenta)
-    if credito_editando is None and not cuenta.recibida:
-        # Los créditos por productos se editan en su popup, no en este formulario de monto.
-        credito_editando = (
-            cuenta.creditos.filter(pk=pk_o_none(request.GET.get("credito")), items__isnull=True).select_related("cliente").first()
-        )
-    if form_credito is None:
-        if credito_editando:
-            form_credito = CreditoForm(
-                credito=credito_editando,
-                initial={"cliente": credito_editando.cliente_id, "valor": credito_editando.valor, "fecha": credito_editando.fecha, "detalle": credito_editando.detalle},
-            )
-        else:
-            form_credito = CreditoForm(initial={"fecha": cuenta.fecha})
-    cliente_sel = None
-    if form_credito.is_bound:
-        cliente_sel = form_credito.cleaned_data.get("cliente") if hasattr(form_credito, "cleaned_data") else None
-    elif credito_editando:
-        cliente_sel = credito_editando.cliente
     cierre = datos_cierre(cierre)
     contexto = {
         "cuenta": cuenta,
         "items": cuenta.despacho.items.all(),
         "creditos": cuenta.creditos.prefetch_related("items__item__producto"),
         "t": t,
-        "form_credito": form_credito,
-        "credito_editando": credito_editando,
-        "cliente_sel": cliente_sel,
         "cierre": cierre,
         "cierre_js": {"cuentas": [cuenta_js(cuenta, t)], **cierre},
         "a_recibir_pagando": t.dinero_a_recibir(CuentaDia.ModoComision.PAGAR_HOY),
@@ -338,15 +316,34 @@ def estado_de_cuenta(vendedor, hoy):
     dias = sorted((con_datos(c, hoy) for c in sin_recibir + recibidas), key=lambda c: c.fecha)
     for cuenta in dias:
         cuenta.total_creditos_vista = sum(cr.valor for cr in cuenta.creditos.all())
+        cuenta.url = url_entregas(fecha=cuenta.fecha, pestana="dia", cuenta=cuenta.pk)
     creditos = list(
         Credito.objects.filter(vendedor=vendedor, pagado=False).select_related("cliente", "cuenta__despacho").order_by("fecha", "pk")
     )
+    for credito in creditos:
+        credito.url = url_entregas(fecha=credito.cuenta.despacho.fecha, pestana="dia", cuenta=credito.cuenta_id)
     return {
         "estado_dias": dias,
+        "estado_por_recibir": sum(c.despachado for c in sin_recibir),
+        "estado_n_por_recibir": len(sin_recibir),
         "estado_creditos": creditos,
         "estado_creditos_total": sum(c.valor for c in creditos),
         "saldo_comision": servicio.saldo_comision(vendedor),
     }
+
+
+@requiere_permiso("entregas")
+def estado_cuenta(request, empleado):
+    """Popup «Estado de cuenta» del repartidor, desde la cabecera de su cuenta en Entregas."""
+    vendedor = get_object_or_404(Empleado, pk=empleado)
+    contexto = {
+        "vendedor": vendedor,
+        "actual": pk_o_none(request.GET.get("actual")),
+        "volver": volver_seguro(request, request.GET.get("volver"), reverse("entregas")),
+        "puede_pagar_comision": puede(request.user, "entregas", "pagar_comision"),
+        **estado_de_cuenta(vendedor, timezone.localdate()),
+    }
+    return render_popup(request, "operacion/estado_cuenta.html", contexto)
 
 
 # ───────── Acciones ─────────
@@ -374,43 +371,6 @@ def guardar_devoluciones(request, pk):
     except ValidationError as error:
         avisar(request, error)
     return volver_a(request, cuenta=cuenta.pk)
-
-
-def _formulario_credito(request, cuenta, credito=None):
-    try:
-        _guardar_devoluciones_del_post(request, cuenta)
-    except ValidationError as error:
-        avisar(request, error)
-        return volver_a(request, cuenta=cuenta.pk)
-    form = CreditoForm(request.POST, credito=credito)
-    if form.is_valid():
-        datos = form.cleaned_data
-        try:
-            if credito is None:
-                guardado = servicio.agregar_credito(cuenta, datos["cliente"], datos["valor"], datos["fecha"], datos["detalle"], request.user)
-                messages.success(request, f"Crédito agregado: {guardado.cliente} debe {servicio.formato_cop(guardado.valor)}.")
-            else:
-                guardado = servicio.editar_credito(credito, datos["cliente"], datos["valor"], datos["fecha"], datos["detalle"], request.user)
-                messages.success(request, f"Crédito de {guardado.cliente} guardado.")
-            return volver_a(request, cuenta=cuenta.pk)
-        except ValidationError as error:
-            form.add_error(None, error)
-    # Con errores se vuelve a mostrar la página con lo escrito (200: htmx no reemplaza respuestas 4xx).
-    return render_entregas(request, form_credito=form, credito_editando=credito)
-
-
-@require_POST
-@requiere_permiso("entregas", "recibir")  # en Entregas, además, se guardan las devoluciones
-@requiere_permiso("creditos", "crear")
-def agregar_credito(request, pk):
-    return _formulario_credito(request, _cuenta_o_404(pk))
-
-
-@require_POST
-@requiere_permiso("creditos", "editar")
-def editar_credito(request, pk):
-    credito = get_object_or_404(Credito.objects.select_related("cuenta__despacho__empleado"), pk=pk, items__isnull=True)  # por productos: popup
-    return _formulario_credito(request, credito.cuenta, credito)
 
 
 @require_POST

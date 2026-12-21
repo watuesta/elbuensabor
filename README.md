@@ -152,8 +152,8 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
   El valor de los productos sale de los precios guardados en el despacho. Disponible = despachado −
   devuelto − lo que ya está en otros créditos; lo que queda en crédito ya se vendió, así que no se
   puede devolver en Entregas ni bajar o quitar del despacho. La fecha es la del despacho y el
-  crédito es el mismo del paso 2 de Entregas (allí se ven sus productos; si es por productos se
-  edita en este mismo popup). Los créditos del día no pueden superar lo despachado.
+  crédito es el mismo del paso 2 de Entregas, que usa este mismo popup para agregar y editar.
+  Los créditos del día no pueden superar lo despachado.
   - **Quién:** cualquier rol lo registra (Info incluido). Editarlo, quitarlo y marcarlo cobrado
     solo lo hacen Gestión, Admin y Super admin, y solo mientras la cuenta no esté recibida.
   - **Ya cobrado por el negocio:** si el admin le cobró al cliente antes de la entrega, se marca
@@ -192,12 +192,24 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 Cierre de la cuenta de cada repartidor por día despachado (`operacion/entregas.py`). Al despachar
 se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) → *Recibida*.
 
-- **Navegación:** día por día, tira de 5 días con sus pendientes, pestañas *Este día* / *Todo
-  pendiente*, buscador de vendedor y alerta cuando alguien lleva varios días sin entregar.
-- **1 · Devoluciones** por producto (nunca más de lo entregado).
-- **2 · Ventas a crédito:** cliente (con creación al vuelo), valor, fecha y detalle. Queda a nombre
-  del cliente y del vendedor; se edita o quita mientras la cuenta no esté recibida.
-- **3 · Cerrar la cuenta:** desglose paso a paso — total vendido − ventas a crédito = **cobrado
+- **Navegación:** día por día, tira de 5 días con sus pendientes y alerta cuando alguien lleva
+  varios días sin entregar. Debajo, la barra **Por recibir**: pestañas *Este día* / *Todo pendiente*,
+  una ficha por cuenta (vendedor · día · despachado) y buscador de vendedor.
+  Elegir un día (tira, flechas, calendario u «Hoy») abre *Este día* de esa fecha; *Todo pendiente*
+  muestra todo lo que falta por recibir, sin importar el día.
+- **Diseño:** en escritorio, los pasos 1 y 2 a la izquierda y «Recibir el dinero» fijo a la derecha;
+  en tablet una columna (el cierre en dos columnas dentro de su tarjeta); en móvil todo apilado, las
+  fichas se desplazan de lado y los productos se ven como tarjetas.
+- **Estado de cuenta** (botón en la cabecera de la cuenta): popup con lo que tiene por recibir, sus
+  créditos por cobrar, su ganancia sin pagar (con «Pagar») y sus días recientes, cada uno con enlace.
+- **1 · ¿Devolvió producto?** por producto (nunca más de lo entregado). Se guarda al recibir, al
+  agregar un crédito o con «Guardar ahora».
+- **2 · ¿Algún cliente quedó debiendo?** «+ Agregar crédito» y el lápiz abren el **mismo popup de En
+  reparto** (todo el despacho, algunos productos u otro valor; cliente con creación al vuelo). Lleva
+  las devoluciones escritas en el paso 1 aunque no se hayan guardado: con ellas calcula lo
+  disponible, y al guardar se guardan junto con el crédito (todo o nada). Queda a nombre del cliente
+  y del vendedor; se marca cobrado, se edita o se quita mientras la cuenta no esté recibida.
+- **3 · Recibir el dinero:** desglose paso a paso — total vendido − ventas a crédito = **cobrado
   por el repartidor** − su ganancia que se queda hoy = **debe entregar** — y un recuadro con su
   **ganancia total** y de dónde sale (lo que se queda hoy y lo que queda acumulado). La ganancia se
   **paga hoy** (se la queda de lo cobrado) o se **acumula**; se registran el monto recibido y el
@@ -214,7 +226,7 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
 - **Foto al recibir:** la cuenta guarda sus totales y el porcentaje aplicado; cambiar después el
   porcentaje del empleado no altera lo cerrado. Una cuenta recibida bloquea su despacho.
 - **Ganancia acumulada:** libro por vendedor (causada − pagada). Se paga en Entregas, todo o una
-  parte, desde el estado de cuenta.
+  parte, desde el popup «Estado de cuenta».
 - **Cobro de créditos:** cada crédito por cobrar enlaza al día de la deuda, donde Gestión o Admin
   registran el pago en un popup con el medio (efectivo o transferencia). También se puede marcar
   cobrado antes de recibir la cuenta (desde aquí o desde En reparto).

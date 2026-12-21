@@ -10,6 +10,7 @@
   {{ lineas_js|json_script:"lineas-credito" }}
   {% csrf_token %}
   <input type="hidden" name="volver" value="{{ volver }}">
+  {% for campo, valor in campos_devueltos %}<input type="hidden" name="{{ campo }}" value="{{ valor }}">{% endfor %}
   <div class="modal__cuerpo">
     {% if form.non_field_errors %}<div class="alerta alerta--error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
 
