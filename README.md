@@ -122,14 +122,18 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 
 ## Calendario de pedidos
 
-- **Calendario mensual** con los pedidos por estado (Activo, Entregado, Cancelado) y los
+- **Calendario mensual** con los pedidos activos y entregados (los cancelados no se ven) y los
   **festivos de Colombia automáticos** (librería `holidays`, con Ley Emiliani).
+- **Casillas de tamaño fijo:** cada día muestra hasta 3 filas (el festivo ocupa una). Si hay más
+  pedidos, se ven los primeros y un botón **«+N más»** que abre todos los pedidos del día, con
+  «Programar otro este día». En móvil, los puntos (máximo 3 y «+N») abren el mismo listado.
 - **Programar pedido:** producto, cantidad, fecha y hora de entrega, cliente y empleado. Si el
   cliente no existe se crea desde el mismo buscador («+ Crear cliente «…»»), con nombre, apellido,
   teléfono y negocio (estos dos opcionales).
 - **Doble clic en un día** (de hoy en adelante) abre «Programar pedido» con esa fecha. Los días
   pasados no, porque no se programan pedidos en el pasado; los chips de pedido siguen abriendo su detalle.
-- **Pedidos programados:** de a **10 por página**, lo más reciente arriba; la página conserva el mes,
+- **Pedidos programados:** de a **10 por página**, lo más reciente arriba. **Todos** son los activos
+  y entregados; los cancelados solo salen en su filtro **Cancelados**; la página conserva el mes,
   el estado y los filtros de empleado y cliente (`core/paginacion.py`, el mismo componente de Reportes).
 - **Entregar al empleado:** pasa el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de **hoy**
   de ese empleado (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).
