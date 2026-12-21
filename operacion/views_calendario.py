@@ -8,7 +8,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -45,27 +45,42 @@ def mover_mes(primero, pasos):
     return date(indice // 12, indice % 12 + 1, 1)
 
 
+CHIPS_POR_DIA = 3  # filas que caben en una casilla sin agrandarla (el festivo ocupa una)
+
+
+def chips_del_dia(pedidos, festivo):
+    """(pedidos que se ven, cuántos quedan en «+N más»). Si no caben todos, el último lugar es el «+N más»."""
+    cupo = CHIPS_POR_DIA - (1 if festivo else 0)
+    if len(pedidos) <= cupo:
+        return pedidos, 0
+    return pedidos[: cupo - 1], len(pedidos) - (cupo - 1)
+
+
 def semanas_del_mes(primero, pedidos):
-    """Semanas de lunes a domingo con sus días, festivos y pedidos."""
+    """Semanas de lunes a domingo con sus días, festivos y pedidos (sin los cancelados)."""
     semanas = calendar.Calendar(firstweekday=0).monthdatescalendar(primero.year, primero.month)
     festivos = festivos_entre(semanas[0][0], semanas[-1][-1])
     por_dia = {}
     for pedido in pedidos:
         por_dia.setdefault(pedido.fecha_entrega, []).append(pedido)
     hoy = timezone.localdate()
-    return [
-        [
-            {
+    filas = []
+    for semana in semanas:
+        fila = []
+        for dia in semana:
+            del_dia = por_dia.get(dia, [])
+            visibles, mas = chips_del_dia(del_dia, festivos.get(dia))
+            fila.append({
                 "fecha": dia,
                 "otro_mes": dia.month != primero.month,
                 "es_hoy": dia == hoy,
                 "festivo": festivos.get(dia),
-                "pedidos": por_dia.get(dia, []),
-            }
-            for dia in semana
-        ]
-        for semana in semanas
-    ]
+                "pedidos": del_dia,
+                "visibles": visibles,
+                "mas": mas,
+            })
+        filas.append(fila)
+    return filas
 
 
 def url_calendario(request):
@@ -78,7 +93,8 @@ def calendario_vista(request):
     semanas_qs = calendar.Calendar(firstweekday=0).monthdatescalendar(primero.year, primero.month)
     desde, hasta = semanas_qs[0][0], semanas_qs[-1][-1]
     base = Pedido.objects.select_related("producto", "cliente", "empleado", "item_despacho", "creado_por")
-    del_calendario = list(base.filter(fecha_entrega__range=(desde, hasta)))
+    # Lo cancelado no se ve en la cuadrícula: solo en la lista, con su filtro.
+    del_calendario = list(base.filter(fecha_entrega__range=(desde, hasta)).exclude(estado=Pedido.Estado.CANCELADO))
 
     pestana = "despachados" if request.GET.get("vista") == "despachados" else "calendario"
     estado = request.GET.get("estado", "todos")
@@ -91,12 +107,16 @@ def calendario_vista(request):
     if cliente:
         del_mes = del_mes.filter(cliente=cliente)
     conteos = del_mes.aggregate(
-        todos=Count("pk"),
+        todos=Count("pk", filter=~Q(estado=Pedido.Estado.CANCELADO)),
         activos=Count("pk", filter=Q(estado=Pedido.Estado.ACTIVO)),
         entregados=Count("pk", filter=Q(estado=Pedido.Estado.ENTREGADO)),
         cancelados=Count("pk", filter=Q(estado=Pedido.Estado.CANCELADO)),
     )
-    lista = del_mes.filter(estado=ESTADOS_FILTRO[estado]) if estado in ESTADOS_FILTRO else del_mes
+    # «Todos» son los vigentes (activos y entregados); los cancelados solo salen en su filtro.
+    if estado in ESTADOS_FILTRO:
+        lista = del_mes.filter(estado=ESTADOS_FILTRO[estado])
+    else:
+        lista = del_mes.exclude(estado=Pedido.Estado.CANCELADO)
     # Lo más reciente arriba: la lista se acumula durante el mes.
     lista = lista.order_by("-fecha_entrega", "-hora_entrega", "-pk")
     pagina, rango_paginas = paginar(lista, request.GET.get("pagina"), PEDIDOS_POR_PAGINA)
@@ -225,6 +245,28 @@ def editar_pedido(request, pk):
     if not pedido.activo:
         raise PermissionDenied
     return formulario_pedido(request, pedido)
+
+
+@requiere_permiso("calendario")
+def pedidos_del_dia(request, fecha):
+    """Popup «+N más»: todos los pedidos de un día (sin los cancelados)."""
+    dia = leer_fecha(fecha, None)
+    if dia is None or dia.isoformat() != fecha:
+        raise Http404
+    pedidos = (
+        Pedido.objects.filter(fecha_entrega=dia).exclude(estado=Pedido.Estado.CANCELADO)
+        .select_related("producto", "cliente", "empleado")
+        .order_by("hora_entrega", "pk")
+    )
+    contexto = {
+        "dia": dia,
+        "pedidos": pedidos,
+        "festivo": festivos_entre(dia, dia).get(dia),
+        "programable": dia >= timezone.localdate(),
+        "volver": url_calendario(request),
+        **permisos_calendario(request.user),
+    }
+    return render_popup(request, "operacion/pedidos_dia.html", contexto)
 
 
 @requiere_permiso("calendario")

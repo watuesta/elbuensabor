@@ -39,7 +39,6 @@
         <ul class="leyenda" aria-label="Leyenda">
           <li><span class="leyenda__color leyenda__color--activo"></span>Activo</li>
           <li><span class="leyenda__color leyenda__color--entregado"></span>Entregado</li>
-          <li><span class="leyenda__color leyenda__color--cancelado"></span>Cancelado</li>
           <li><span class="leyenda__color leyenda__color--festivo"></span>Festivo (Colombia, automático)</li>
         </ul>
       </header>
@@ -53,20 +52,28 @@
               {% for dia in semana %}
                 {# Doble clic en un día (de hoy en adelante) abre «Programar pedido» con esa fecha. Los chips no lo disparan. #}
                                 <td class="dia{% if dia.otro_mes %} dia--otro{% endif %}{% if dia.festivo %} dia--festivo{% endif %}{% if dia.es_hoy %} dia--hoy{% endif %}{% if puede_crear and dia.fecha >= hoy %} dia--programable{% endif %}"
-                    {% if puede_crear and dia.fecha >= hoy %}hx-get="{% url 'pedido_programar' %}?fecha={{ dia.fecha|date:'Y-m-d' }}&volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" hx-trigger="dblclick[!event.target.closest('.chip-dia')]"{% endif %}
+                    {% if puede_crear and dia.fecha >= hoy %}hx-get="{% url 'pedido_programar' %}?fecha={{ dia.fecha|date:'Y-m-d' }}&volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" hx-trigger="dblclick[!event.target.closest('.chip-dia, .dia__puntos')]"{% endif %}
                     title="{% if dia.festivo %}Festivo · {{ dia.festivo }}{% endif %}{% if puede_crear and dia.fecha >= hoy %}{% if dia.festivo %} · {% endif %}Doble clic para programar un pedido el {{ dia.fecha|date:'j b' }}{% endif %}">
                   <span class="dia__numero"{% if dia.es_hoy %} aria-label="Hoy, {{ dia.fecha|date:'j' }}"{% endif %}>{{ dia.fecha|date:"j" }}</span>
                   {% if dia.festivo %}
-                    <span class="chip-dia chip-dia--festivo solo-amplio">★ Festivo · {{ dia.festivo }}</span>
+                    <span class="chip-dia chip-dia--festivo solo-amplio" title="Festivo · {{ dia.festivo }}">★ Festivo · {{ dia.festivo }}</span>
                     <span class="solo-movil dia__estrella" aria-label="Festivo">★</span>
                   {% endif %}
-                  {% for pedido in dia.pedidos %}
+                  {% for pedido in dia.visibles %}
                     <button type="button" class="chip-dia chip-dia--{{ pedido.estado|lower }} solo-amplio"
+                            title="#{{ pedido.pk }} {{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.empleado.nombre_pila }} · {{ pedido.hora_entrega|time:'g:i a' }}"
                             hx-get="{% url 'pedido_ver' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">
                       {% if pedido.estado == "ENTREGADO" %}✓ {% endif %}#{{ pedido.pk }} {{ pedido.producto.get_tipo_display }} {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.empleado.primer_nombre }}{% if pedido.activo %} · {{ pedido.hora_entrega|time:"G:i" }}{% endif %}
                     </button>
                   {% endfor %}
-                  {% if dia.pedidos %}<span class="solo-movil dia__puntos">{% for pedido in dia.pedidos %}<i class="punto punto--{{ pedido.estado|lower }}"></i>{% endfor %}</span>{% endif %}
+                  {# Más de los que caben: la casilla no crece, se ven todos en un popup. #}
+                  {% if dia.mas %}
+                    <button type="button" class="chip-dia chip-dia--mas solo-amplio"
+                            hx-get="{% url 'pedidos_dia' dia.fecha|date:'Y-m-d' %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML"
+                            aria-label="Ver los {{ dia.pedidos|length }} pedidos del {{ dia.fecha|date:'j b' }}">+{{ dia.mas }} más</button>
+                  {% endif %}
+                  {# Móvil: puntos (máximo 3 y «+N»); al tocarlos se ven los pedidos del día. #}
+                  {% if dia.pedidos %}<button type="button" class="solo-movil dia__puntos" hx-get="{% url 'pedidos_dia' dia.fecha|date:'Y-m-d' %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" aria-label="Ver los pedidos del {{ dia.fecha|date:'j b' }}">{% for pedido in dia.pedidos|slice:":3" %}<i class="punto punto--{{ pedido.estado|lower }}"></i>{% endfor %}{% if dia.pedidos|length > 3 %}<span class="dia__mas">+{{ dia.pedidos|length|add:"-3" }}</span>{% endif %}</button>{% endif %}
                 </td>
               {% endfor %}
             </tr>

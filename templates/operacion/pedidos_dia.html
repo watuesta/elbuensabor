@@ -1,0 +1,29 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}Pedidos del {{ dia|date:"l j" }}{% endblock %}
+{% block modal_subtitulo %}{{ dia|date:"F \d\e Y"|capfirst }} · {{ pedidos|length }} pedido{{ pedidos|length|pluralize }}{% if festivo %} · ★ Festivo: {{ festivo }}{% endif %}{% endblock %}
+{% block modal_cuerpo %}
+  <ul class="pedidos-dia">
+    {% for pedido in pedidos %}
+      <li>
+        <button type="button" class="pedido-dia pedido-dia--{{ pedido.estado|lower }}"
+                hx-get="{% url 'pedido_ver' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">
+          <span class="pedido-dia__hora">{{ pedido.hora_entrega|time:"g:i a" }}</span>
+          <span class="pedido-dia__datos">
+            <b>#{{ pedido.pk }} {{ pedido.producto.nombre }}</b>
+            <span class="tenue texto-chico">{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.cliente.nombre_completo }} → {{ pedido.empleado.nombre_pila }}</span>
+          </span>
+          {% if pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ENTREGADO</span>{% else %}<span class="pastilla pastilla--arepas">ACTIVO</span>{% endif %}
+        </button>
+      </li>
+    {% empty %}
+      <li class="lista-vacia__texto">No hay pedidos este día.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}
+{% block modal_pie %}
+  <button type="button" class="boton boton--borde" @click="cerrar()">Cerrar</button>
+  {% if puede_crear and programable %}
+    <button type="button" class="boton boton--accion" hx-get="{% url 'pedido_programar' %}?fecha={{ dia|date:'Y-m-d' }}&volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}Programar otro este día</button>
+  {% endif %}
+{% endblock %}

@@ -174,11 +174,14 @@ class VistasCalendarioTests(BaseCalendario):
         servicios.cancelar_pedido(otro, self.gestion)
         self.client.force_login(self.gestion)
         mes = uno.fecha_entrega.strftime("%Y-%m")
+        # «Todos» deja fuera los cancelados: el de Juan solo sale en su filtro.
         pagina = self.client.get(reverse("calendario"), {"mes": mes, "empleado": juan.pk})
+        self.assertEqual(list(pagina.context["pedidos"]), [])
+        pagina = self.client.get(reverse("calendario"), {"mes": mes, "empleado": juan.pk, "estado": "cancelados"})
         self.assertEqual(list(pagina.context["pedidos"]), [otro])
         pagina = self.client.get(reverse("calendario"), {"mes": mes, "estado": "activos"})
         self.assertEqual(list(pagina.context["pedidos"]), [uno])
-        self.assertEqual(pagina.context["conteos"]["todos"], 2)
+        self.assertEqual((pagina.context["conteos"]["todos"], pagina.context["conteos"]["cancelados"]), (1, 1))
         self.assertEqual(self.client.get(reverse("calendario"), {"mes": "basura", "empleado": "x"}).status_code, 200)
 
 
@@ -264,7 +267,7 @@ class OrdenPedidosProgramadosTests(BaseCalendario):
         self.client.force_login(self.gestion)
         mes = f"{primero:%Y-%m}"
         for estado, esperado in (
-            ("todos", [dia20_tarde, dia20_temprano, dia10]),
+            ("todos", [dia20_tarde, dia20_temprano]),  # sin los cancelados
             ("activos", [dia20_tarde, dia20_temprano]),
             ("cancelados", [dia10]),
         ):
@@ -299,7 +302,7 @@ class PaginacionYDobleClicTests(BaseCalendario):
     def test_doble_clic_en_dias_de_hoy_en_adelante(self):
         pagina = self.client.get(reverse("calendario"))
         self.assertContains(pagina, f"?fecha={self.hoy:%Y-%m-%d}&volver=")
-        self.assertContains(pagina, "dblclick[!event.target.closest('.chip-dia')]")
+        self.assertContains(pagina, "dblclick[!event.target.closest('.chip-dia, .dia__puntos')]")
         ayer = self.hoy - timedelta(days=1)
         if ayer.month == self.hoy.month:
             self.assertNotContains(pagina, f"?fecha={ayer:%Y-%m-%d}&volver=")
@@ -321,3 +324,47 @@ class PaginacionYDobleClicTests(BaseCalendario):
                  "hora_entrega": "08:00", "cliente": self.cliente.pk, "empleado": self.carlos.pk, "volver": volver}
         respuesta = self.client.post(reverse("pedido_programar"), datos, HTTP_HX_REQUEST="true")
         self.assertEqual(respuesta["HX-Redirect"], reverse("calendario") + "?mes=2026-12&estado=todos")
+
+
+class CanceladosYMasPedidosTests(BaseCalendario):
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def test_cancelados_fuera_de_todos_y_del_calendario(self):
+        vigente = self.pedido()
+        cancelado = self.pedido()
+        servicios.cancelar_pedido(cancelado, self.gestion)
+        mes = f"{vigente.fecha_entrega:%Y-%m}"
+        pagina = self.client.get(reverse("calendario"), {"mes": mes})
+        self.assertEqual(list(pagina.context["pedidos"]), [vigente])
+        self.assertEqual((pagina.context["conteos"]["todos"], pagina.context["conteos"]["cancelados"]), (1, 1))
+        chips = [p for semana in pagina.context["semanas"] for dia in semana for p in dia["pedidos"]]
+        self.assertEqual(chips, [vigente])
+        self.assertNotContains(pagina, "leyenda__color--cancelado")
+        cancelados = self.client.get(reverse("calendario"), {"mes": mes, "estado": "cancelados"})
+        self.assertEqual(list(cancelados.context["pedidos"]), [cancelado])
+
+    def test_mas_de_tres_pedidos_en_un_dia(self):
+        pedidos = [self.pedido(cantidad=str(n + 1)) for n in range(5)]
+        dia = pedidos[0].fecha_entrega
+        pagina = self.client.get(reverse("calendario"), {"mes": f"{dia:%Y-%m}"})
+        casilla = next(d for semana in pagina.context["semanas"] for d in semana if d["fecha"] == dia)
+        cupo = 2 if casilla["festivo"] else 3
+        self.assertEqual(len(casilla["visibles"]), cupo - 1)
+        self.assertEqual(casilla["mas"], 5 - (cupo - 1))
+        self.assertContains(pagina, f"+{casilla['mas']} más")
+        popup = self.client.get(reverse("pedidos_dia", args=[dia.isoformat()]), HTTP_HX_REQUEST="true")
+        for pedido in pedidos:
+            self.assertContains(popup, f"#{pedido.pk} ")
+        self.assertContains(popup, "Programar otro este día")
+
+    def test_hasta_tres_caben_sin_mas(self):
+        from operacion.views_calendario import chips_del_dia
+
+        self.assertEqual(chips_del_dia([1, 2, 3], None), ([1, 2, 3], 0))
+        self.assertEqual(chips_del_dia([1, 2, 3, 4], None), ([1, 2], 2))
+        self.assertEqual(chips_del_dia([1, 2, 3], "Navidad"), ([1], 2))  # el festivo ocupa un lugar
+
+    def test_dia_invalido(self):
+        self.assertEqual(self.client.get(reverse("pedidos_dia", args=["2026-13-01"])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("pedidos_dia", args=["x"])).status_code, 404)

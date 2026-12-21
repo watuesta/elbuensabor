@@ -14,6 +14,7 @@ urlpatterns = [
     path("calendario/", views_calendario.calendario_vista, name="calendario"),
     path("calendario/programar/", views_calendario.programar_pedido, name="pedido_programar"),
     path("calendario/<int:pk>/", views_calendario.ver_pedido, name="pedido_ver"),
+    path("calendario/dia/<str:fecha>/", views_calendario.pedidos_del_dia, name="pedidos_dia"),
     path("calendario/<int:pk>/editar/", views_calendario.editar_pedido, name="pedido_editar"),
     path("calendario/<int:pk>/entregar/", views_calendario.entregar_pedido, name="pedido_entregar"),
     path("calendario/<int:pk>/cancelar/", views_calendario.cancelar_pedido, name="pedido_cancelar"),

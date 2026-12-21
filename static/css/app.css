@@ -648,7 +648,8 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
   background: var(--crema); color: var(--vinotinto-700); text-align: left; padding: 10px;
   font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
 }
-.dia { height: 96px; vertical-align: top; padding: 8px; border-top: 1px solid var(--borde); border-left: 1px solid var(--borde); }
+/* Alto fijo: número del día + 3 filas de una línea (el resto va en «+N más»). */
+.dia { height: 124px; vertical-align: top; padding: 8px; border-top: 1px solid var(--borde); border-left: 1px solid var(--borde); }
 .dia:first-child { border-left: none; }
 .dia--otro { background: var(--fondo); }
 .dia--otro .dia__numero { color: var(--texto-tenue); }
@@ -662,13 +663,27 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
 .chip-dia {
   display: block; width: 100%; text-align: left; margin-top: 4px; padding: 4px 8px; border-radius: 6px; border: none;
   font: 700 11px/1.3 var(--fuente-texto); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;  /* una línea: la casilla no crece */
 }
 .chip-dia--festivo { background: #fff; border: 1px solid var(--festivo-borde); color: var(--vinotinto); cursor: default; }
 .chip-dia--activo { background: var(--crema); border-left: 3px solid var(--dorado); color: var(--vinotinto-900); }
 .chip-dia--entregado { background: var(--vinotinto); color: #fff; }
+.chip-dia--mas { background: #fff; border: 1px dashed var(--borde-fuerte); color: var(--vinotinto); font-weight: 700; text-align: center; }
+.chip-dia--mas:hover { background: var(--fondo); border-style: solid; }
+.pedidos-dia { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.pedido-dia {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
+  background: #fff; border: 1px solid var(--borde); border-left: 3px solid var(--dorado); border-radius: var(--radio);
+  font: inherit; color: var(--texto);
+}
+.pedido-dia--entregado { border-left-color: var(--vinotinto); }
+.pedido-dia:hover { background: var(--fondo); }
+.pedido-dia__hora { flex: none; width: 64px; font-weight: 700; color: var(--vinotinto); font-size: 13px; }
+.pedido-dia__datos { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
 .chip-dia--cancelado { background: #ECE6DD; color: var(--texto-suave); text-decoration: line-through; }
 .dia__estrella { color: var(--vinotinto); font-size: 11px; }
-.dia__puntos { justify-content: center; gap: 3px; }
+.dia__puntos { justify-content: center; align-items: center; gap: 3px; padding: 4px 0; border: none; background: none; cursor: pointer; width: 100%; }
+.dia__mas { font-size: 9px; font-weight: 700; color: var(--vinotinto); line-height: 1; }
 .punto { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
 .punto--activo { background: var(--dorado); }
 .punto--entregado { background: var(--vinotinto); }
