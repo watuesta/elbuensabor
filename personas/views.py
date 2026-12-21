@@ -73,6 +73,8 @@ def _resultado_cliente(cliente):
 @requiere_permiso("empleados", "buscar")
 def buscar_empleados(request):
     ver_porcentaje = puede(request.user, "empleados", "ver")
+    # ?detalle=0 deja la lista sin la línea de detalle (Despachos ya muestra la comisión al lado).
+    con_detalle = request.GET.get("detalle") != "0"
     empleados = Empleado.objects.filter(activo=True)
     # Despachos, pedidos y entregas solo buscan repartidores (?tipo=REPARTIDOR).
     if request.GET.get("tipo") in Empleado.Tipo.values:
@@ -84,7 +86,7 @@ def buscar_empleados(request):
             "texto": e.nombre_completo,
             "apodo": e.apodo,
             "detalle": (formato_porcentaje(e.porcentaje_ganancia) if e.es_repartidor else e.get_tipo_display())
-            if ver_porcentaje
+            if ver_porcentaje and con_detalle
             else "",
             "iniciales": e.iniciales,
             # Para la vista previa de la ganancia (Ventas); solo a quien ya ve el porcentaje.

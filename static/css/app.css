@@ -289,7 +289,8 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
 }
 .pastilla--apodo-compacto { font-size: 11px; padding: 2px 8px; vertical-align: middle; }
 b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6px; }
-.persona__datos > .pastilla--apodo-compacto, .tarjeta-item__datos > .pastilla--apodo-compacto { margin-left: 0; }
+.persona__datos > .pastilla--apodo-compacto, .tarjeta-item__datos > .pastilla--apodo-compacto,
+.combobox__textos > .pastilla--apodo-compacto { margin-left: 0; }
 
 .acciones { display: flex; gap: 6px; justify-content: flex-end; }
 .tabla td:has(> .acciones) { width: 1%; white-space: nowrap; }

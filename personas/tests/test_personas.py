@@ -146,6 +146,13 @@ class EmpleadoTests(TestCase):
         self.assertContains(pagina, "pastilla--apodo")
         self.assertNotContains(pagina, "Pedro Pérez")
 
+    def test_buscar_empleados_sin_detalle(self):
+        self.crear()
+        self.client.force_login(self.admin)
+        url = reverse("buscar_empleados")
+        self.assertEqual(self.client.get(url, {"q": "luis"}).json()["resultados"][0]["detalle"], "20%")
+        self.assertEqual(self.client.get(url, {"q": "luis", "detalle": "0"}).json()["resultados"][0]["detalle"], "")
+
     def test_info_busca_empleados_sin_ver_porcentaje(self):
         self.crear()
         self.client.force_login(self.info)
