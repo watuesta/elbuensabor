@@ -278,8 +278,9 @@ def para_atender(hoy, urls):
         datos["valor"] += sum(item.total for item in cuenta.despacho.items.all())
     for empleado, datos in sorted(pendientes.items(), key=lambda par: -par[1]["dias"]):
         if datos["dias"] >= 2:
+            quien = f"{empleado.nombre_pila} ({empleado.apodo})" if empleado.apodo else empleado.nombre_pila
             alertas.append(Alerta(
-                "critica", f"{empleado.nombre_pila} lleva {datos['dias']} días sin entregar cuentas",
+                "critica", f"{quien} lleva {datos['dias']} días sin entregar cuentas",
                 f"{formato_cop(datos['valor'])} por recibir", urls["juntos"](empleado),
             ))
     for credito in Credito.objects.filter(pagado=False).select_related("cliente", "cuenta__despacho").order_by("fecha")[:3]:

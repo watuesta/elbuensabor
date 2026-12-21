@@ -11,7 +11,7 @@
           <span class="pedido-dia__hora">{{ pedido.hora_entrega|time:"g:i a" }}</span>
           <span class="pedido-dia__datos">
             <b>#{{ pedido.pk }} {{ pedido.producto.nombre }}</b>
-            <span class="tenue texto-chico">{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.cliente.nombre_completo }} → {{ pedido.empleado.nombre_pila }}</span>
+            <span class="tenue texto-chico">{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.cliente.nombre_completo }} → {{ pedido.empleado.nombre_pila }}{% if pedido.empleado.apodo %} ({{ pedido.empleado.apodo }}){% endif %}</span>
           </span>
           {% if pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ENTREGADO</span>{% else %}<span class="pastilla pastilla--arepas">ACTIVO</span>{% endif %}
         </button>

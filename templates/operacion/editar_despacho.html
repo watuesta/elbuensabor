@@ -1,7 +1,7 @@
 {% extends base_popup %}
 {% load formato %}
 {% block modal_titulo %}Editar despacho{% endblock %}
-{% block modal_subtitulo %}Despacho del {{ despacho.fecha|date:"j b Y" }} · {{ despacho.empleado.nombre_completo }}{% endblock %}
+{% block modal_subtitulo %}Despacho del {{ despacho.fecha|date:"j b Y" }} · {{ despacho.empleado.nombre_con_apodo }}{% endblock %}
 {% block contenido_modal %}
 <form method="post" action="{% url 'despacho_editar' despacho.pk %}" class="modal__form"
       hx-post="{% url 'despacho_editar' despacho.pk %}" hx-target="#modal" hx-swap="innerHTML"
@@ -15,7 +15,7 @@
       <div class="campo">
         <span class="campo__etiqueta">Empleado</span>
         {% url 'buscar_empleados' as url_empleados %}
-        {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo valor=empleado_sel.pk etiqueta="Empleado" %}
+        {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo apodo=empleado_sel.apodo valor=empleado_sel.pk etiqueta="Empleado" %}
       </div>
       <label class="campo">
         <span class="campo__etiqueta">Fecha de despacho</span>

@@ -7,7 +7,7 @@
     <div class="alerta alerta--error" role="status"><p>Anulada el {{ venta.anulada_en|date:"j b Y, g:i a" }} por {{ venta.anulada_por }}: {{ venta.motivo_anulacion }}</p></div>
   {% endif %}
   <dl class="datos">
-    <div><dt>VENDEDOR</dt><dd>{{ venta.vendedor.nombre_completo|default:"Venta directa" }}</dd></div>
+    <div><dt>VENDEDOR</dt><dd>{{ venta.vendedor.nombre_con_apodo|default:"Venta directa" }}</dd></div>
     <div><dt>CLIENTE</dt><dd>{{ venta.cliente.nombre_completo|default:"—" }}{% if venta.cliente.nombre_negocio %} · {{ venta.cliente.nombre_negocio }}{% endif %}</dd></div>
     <div><dt>MEDIO DE PAGO</dt><dd>{{ venta.get_medio_pago_display }}</dd></div>
     <div><dt>REGISTRÓ</dt><dd>{{ venta.creado_por }} · {{ venta.creado_en|date:"j b Y, g:i a" }}</dd></div>

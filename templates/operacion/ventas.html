@@ -24,7 +24,7 @@
             {% for venta in ventas %}
               <tr{% if not venta.activo %} class="fila-anulada"{% endif %}>
                 <td class="nowrap"><b>#{{ venta.pk }}</b><span class="persona__meta">{{ venta.creado_en|time:"g:i a" }} · {{ venta.creado_por }}</span></td>
-                <td>{% if venta.vendedor %}<b>{{ venta.vendedor.nombre_completo }}</b><span class="persona__meta">Ganancia {{ venta.comision|cop }}</span>{% else %}<span class="pastilla pastilla--borde">Venta directa</span>{% endif %}</td>
+                <td>{% if venta.vendedor %}<b>{{ venta.vendedor.nombre_completo }}</b>{% include "componentes/apodo.html" with apodo=venta.vendedor.apodo compacto=True %}<span class="persona__meta">Ganancia {{ venta.comision|cop }}</span>{% else %}<span class="pastilla pastilla--borde">Venta directa</span>{% endif %}</td>
                 <td>{% for item in venta.items.all %}{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }} {{ item.producto.nombre }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
                 <td class="solo-ancho">{{ venta.cliente.nombre_completo|default:"—" }}</td>
                 <td>{% if venta.activo %}<span class="pastilla pastilla--borde">{{ venta.get_medio_pago_display }}</span>{% else %}<span class="pastilla pastilla--inactivo">Anulada</span>{% endif %}</td>
@@ -40,7 +40,7 @@
         {% for venta in ventas %}
           <li class="tarjeta-item{% if not venta.activo %} fila-anulada{% endif %}">
             <div class="tarjeta-item__datos">
-              <b class="tarjeta-item__titulo">#{{ venta.pk }} · {{ venta.vendedor.nombre_completo|default:"Venta directa" }}</b>
+              <b class="tarjeta-item__titulo">#{{ venta.pk }} · {{ venta.vendedor.nombre_completo|default:"Venta directa" }}</b>{% include "componentes/apodo.html" with apodo=venta.vendedor.apodo compacto=True %}
               <span class="tarjeta-item__meta">{{ venta.creado_en|time:"g:i a" }} · {% if venta.activo %}{{ venta.get_medio_pago_display }}{% else %}Anulada{% endif %}{% if venta.cliente %} · {{ venta.cliente.nombre_completo }}{% endif %}</span>
               <span class="tarjeta-item__monto">{{ venta.total|cop }}</span>
             </div>

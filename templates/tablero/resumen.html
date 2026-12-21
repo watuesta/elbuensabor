@@ -100,7 +100,7 @@
           <div class="vendedor-barra__cabeza">
             {% if fila.empleado %}
               <span class="avatar avatar--vino" aria-hidden="true">{{ fila.empleado.iniciales }}</span>
-              <b>{{ fila.empleado.nombre_pila }}</b>
+              <b>{{ fila.empleado.nombre_pila }}</b>{% include "componentes/apodo.html" with apodo=fila.empleado.apodo compacto=True %}
             {% else %}
               <span class="avatar avatar--vino" aria-hidden="true">{% icono "ventas" %}</span>
               <b>Ventas directas</b>

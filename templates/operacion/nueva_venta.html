@@ -14,7 +14,7 @@
       <div class="campo" @combobox-elegido="porcentaje = Number($event.detail.porcentaje || 0)" @input="porcentaje = 0">
         <span class="campo__etiqueta">Vendedor <span class="opcional">(opcional)</span></span>
         {% url 'buscar_empleados' as url_empleados %}
-        {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="vendedor" nombre_texto="vendedor_texto" modo="valor" texto=vendedor_sel.nombre_completo valor=vendedor_sel.pk etiqueta="Vendedor" placeholder="Venta directa" %}
+        {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="vendedor" nombre_texto="vendedor_texto" modo="valor" texto=vendedor_sel.nombre_completo apodo=vendedor_sel.apodo valor=vendedor_sel.pk etiqueta="Vendedor" placeholder="Venta directa" %}
         <p class="campo__ayuda">Si la hizo un repartidor, su porcentaje se suma a su ganancia acumulada.</p>
       </div>
       <label class="campo">

@@ -11,7 +11,7 @@
     {% if form.non_field_errors %}<div class="alerta alerta--error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
     <div class="totales">
       <div class="totales__fila"><span>Cliente</span><b>{{ credito.cliente.nombre_completo }}{% if credito.cliente.nombre_negocio %} · {{ credito.cliente.nombre_negocio }}{% endif %}</b></div>
-      <div class="totales__fila"><span>Vendió</span><b>{{ credito.vendedor.nombre_completo }} · {{ credito.fecha|date:"j b Y" }}</b></div>
+      <div class="totales__fila"><span>Vendió</span><b>{{ credito.vendedor.nombre_con_apodo }} · {{ credito.fecha|date:"j b Y" }}</b></div>
       {% if credito.detalle %}<div class="totales__fila"><span>Detalle</span><b>{{ credito.detalle }}</b></div>{% endif %}
       <div class="totales__fila totales__fila--fuerte"><span>Valor cobrado</span><b>{{ credito.valor|cop }}</b></div>
     </div>
