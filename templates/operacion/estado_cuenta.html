@@ -1,0 +1,78 @@
+{% extends base_popup %}
+{% load formato %}
+{# Popup «Estado de cuenta» del repartidor (Entregas): días por recibir y recientes, créditos por cobrar y ganancia acumulada. #}
+{% block modal_titulo %}Estado de cuenta{% endblock %}
+{% block modal_subtitulo %}{{ vendedor.nombre_completo }} · ganancia {{ vendedor.porcentaje_ganancia|porcentaje }}{% endblock %}
+{% block contenido_modal %}
+<div class="modal__cuerpo estado-cuenta">
+  <dl class="estado-cuenta__cifras">
+    <div class="estado-cuenta__cifra">
+      <dt>Por recibir</dt>
+      <dd>{{ estado_por_recibir|cop }}</dd>
+      <span>{{ estado_n_por_recibir }} día{{ estado_n_por_recibir|pluralize }} sin entregar</span>
+    </div>
+    <div class="estado-cuenta__cifra">
+      <dt>Créditos por cobrar</dt>
+      <dd class="vino">{{ estado_creditos_total|cop }}</dd>
+      <span>{{ estado_creditos|length }} crédito{{ estado_creditos|length|pluralize }} de clientes</span>
+    </div>
+    <div class="estado-cuenta__cifra estado-cuenta__cifra--ganancia">
+      <dt>Ganancia sin pagar</dt>
+      <dd>{{ saldo_comision|cop }}</dd>
+      {% if saldo_comision > 0 and puede_pagar_comision %}
+        <button type="button" class="boton boton--primario boton--chico" hx-get="{% url 'comision_pagar' vendedor.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">Pagar</button>
+      {% else %}
+        <span>Acumulada en sus cuentas</span>
+      {% endif %}
+    </div>
+  </dl>
+
+  <section aria-labelledby="estado-dias">
+    <h3 id="estado-dias" class="estado-cuenta__subtitulo">Días por recibir y últimos recibidos</h3>
+    {% if estado_dias %}
+      <div class="tabla-contenedor">
+        <table class="tabla tabla--suave tabla--compacta">
+          <thead><tr><th scope="col">Día</th><th scope="col" class="num">Despachado</th><th scope="col" class="num">Créditos</th><th scope="col" class="num">Estado</th></tr></thead>
+          <tbody>
+            {% for c in estado_dias %}
+              <tr{% if c.pk == actual %} class="fila-activa"{% endif %}>
+                <th scope="row"><a href="{{ c.url }}">{{ c.fecha|date:"D j b"|capfirst }}</a></th>
+                <td class="num">{{ c.despachado|cop }}</td>
+                <td class="num">{% if c.total_creditos_vista %}<span class="vino">−{{ c.total_creditos_vista|cop }}</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
+                <td class="num">
+                  {% if c.recibida %}<span class="pastilla pastilla--recibida">Recibido</span>
+                  {% elif c.estado == "EN_PROCESO" %}<span class="pastilla pastilla--arepas">En proceso</span>
+                  {% else %}<span class="pastilla pastilla--activo">Pendiente</span>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="paso__vacio">No tiene cuentas todavía.</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="estado-creditos">
+    <h3 id="estado-creditos" class="estado-cuenta__subtitulo">Créditos de clientes por cobrar</h3>
+    {% if estado_creditos %}
+      <ul class="lista-simple">
+        {% for credito in estado_creditos %}
+          <li>
+            <a href="{{ credito.url }}" title="Ir al día de la deuda">
+              <span><b>{{ credito.cliente.nombre_completo }}</b> <span class="tenue">· {{ credito.fecha|date:"j b" }}</span></span>
+              <b class="vino">{{ credito.valor|cop }}</b>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="paso__vacio">Ninguno.</p>
+    {% endif %}
+  </section>
+</div>
+<footer class="modal__pie">
+  <button type="button" class="boton boton--borde" @click="cerrar()">Cerrar</button>
+</footer>
+{% endblock %}

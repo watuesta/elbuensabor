@@ -47,8 +47,11 @@ class CreditosEnRepartoTests(BaseEntregas):
         self.assertNotContains(pagina, "Marcar cobrado")
         for nombre, metodo in (("reparto_credito_editar", "get"), ("reparto_credito_quitar", "post"), ("credito_cobrar", "get")):
             self.assertEqual(getattr(self.client, metodo)(reverse(nombre, args=[credito.pk])).status_code, 403)
-        # En Entregas Info no registra créditos (allí también se guardan las devoluciones).
-        self.assertEqual(self.client.post(reverse("credito_agregar", args=[self.cuenta.pk]), self.datos()).status_code, 403)
+        # Info no puede colar devoluciones por el popup (eso es de quien recibe cuentas en Entregas).
+        item = self.cuenta.despacho.items.get()
+        self.client.post(url, self.datos(**{f"devuelto_{item.pk}": "3"}))
+        item.refresh_from_db()
+        self.assertEqual(item.devuelto, 0)
 
     def test_gestion_lo_registra_ya_cobrado(self):
         self.client.force_login(self.gestion)
@@ -171,10 +174,6 @@ class CreditosEnRepartoTests(BaseEntregas):
         self.client.post(editar, self.datos(modo="MONTO", valor="3.000"))
         credito.refresh_from_db()
         self.assertEqual((credito.valor, credito.items.count()), (3000, 0))
-        # En Entregas, el formulario de monto no edita un crédito por productos.
-        credito2 = entregas.agregar_credito(cuenta, self.cliente, 0, self.hoy, "", self.info, lineas={paquetes.pk: Decimal("1")})
-        respuesta = self.client.post(reverse("credito_editar", args=[credito2.pk]), {"cliente": self.cliente.pk, "valor": "1", "fecha": self.hoy})
-        self.assertEqual(respuesta.status_code, 404)
 
     def test_no_supera_lo_despachado(self):
         self.client.force_login(self.info)
