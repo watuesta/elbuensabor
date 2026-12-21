@@ -157,10 +157,17 @@
       <div class="cierre">
         <div class="cierre__resumen">
           <div class="cierre__linea"><span>Total vendido</span><b>{{ t.vendido|cop }}</b></div>
-          <div class="cierre__linea"><span>Ventas a crédito ({{ creditos|length }})</span><b>− {{ t.creditos|cop }}</b></div>
+          <div class="cierre__linea"><span>− Ventas a crédito ({{ creditos|length }})</span><b>− {{ t.creditos|cop }}</b></div>
           {% if cobrados %}<p class="cierre__nota">Incluye <b>{{ cobrados|cop }}</b> que ya había cobrado el negocio.</p>{% endif %}
-          <div class="cierre__linea"><span>Ganancia del vendedor ({{ t.porcentaje|porcentaje }}) · {{ cuenta.get_comision_modo_display|lower }}</span><b>{% if cuenta.comision_modo == "PAGAR_HOY" %}− {% endif %}{{ t.comision|cop }}</b></div>
-          <div class="cierre__total"><span>Dinero a recibir</span><b>{{ cuenta.dinero_esperado|cop }}</b></div>
+          <div class="cierre__linea cierre__subtotal"><span>= Cobrado por el repartidor</span><b>{{ t.cobrado|cop }}</b></div>
+          <div class="cierre__linea"><span>− Su ganancia que se quedó</span><b>− {{ ganancia_hoy|cop }}</b></div>
+          <div class="cierre__total"><span>{% if recibidas_juntas %}Saldo de este día{% else %}Debía entregar{% endif %}</span><b>{{ cuenta.dinero_esperado|cop }}</b></div>
+          {% if recibidas_juntas %}<p class="cierre__nota">Se recibió junto con otros días: lo que entregó y su ganancia se calcularon sobre el total cobrado.</p>{% endif %}
+          <div class="ganancia-cierre">
+            <div class="ganancia-cierre__total"><span>Ganancia del repartidor ({{ t.porcentaje|porcentaje }} de lo vendido)</span><b>{{ t.comision|cop }}</b></div>
+            <div class="ganancia-cierre__linea"><span>Se la quedó de lo cobrado</span><b>{{ ganancia_hoy|cop }}</b></div>
+            {% if ganancia_acumulada %}<div class="ganancia-cierre__linea"><span>Quedó acumulada para pagarle después</span><b>{{ ganancia_acumulada|cop }}</b></div>{% endif %}
+          </div>
         </div>
         <div class="cierre__recibido">
           <p class="cierre__dato"><span>Recibido</span><b>{{ cuenta.recepcion.monto_recibido|cop }}</b></p>

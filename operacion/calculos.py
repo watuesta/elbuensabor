@@ -30,6 +30,20 @@ def vendido(entregado, devuelto):
     return entregado - devuelto
 
 
+def cobrado(total_vendido, creditos):
+    """Lo que el repartidor cobró en mano: lo vendido menos lo que quedó a crédito."""
+    return total_vendido - creditos
+
+
+def ganancia_pagada_hoy(comision, total_cobrado):
+    """Con «Pagar hoy» se queda su ganancia de lo cobrado, hasta donde alcance.
+
+    Si lo cobrado no alcanza (casi todo quedó a crédito), lo que falta se acumula: entrega $0 y el
+    negocio no le entrega dinero ese día.
+    """
+    return max(0, min(comision, total_cobrado))
+
+
 def dinero_a_recibir(total_vendido, creditos, comision_pagada_hoy):
     """Lo que el vendedor debe entregar: vendido − créditos a clientes − comisión pagada hoy.
 

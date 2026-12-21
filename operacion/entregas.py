@@ -32,9 +32,22 @@ class Totales:
     porcentaje: Decimal
     comision: int
 
+    @property
+    def cobrado(self):
+        return calculos.cobrado(self.vendido, self.creditos)
+
+    def pagada_hoy(self, modo):
+        """Parte de la ganancia que se queda hoy de lo cobrado (0 si se acumula)."""
+        if modo != CuentaDia.ModoComision.PAGAR_HOY:
+            return 0
+        return calculos.ganancia_pagada_hoy(self.comision, self.cobrado)
+
+    def acumulada(self, modo):
+        """Parte de la ganancia que queda en su saldo para pagarle después."""
+        return self.comision - self.pagada_hoy(modo)
+
     def dinero_a_recibir(self, modo):
-        pagada_hoy = self.comision if modo == CuentaDia.ModoComision.PAGAR_HOY else 0
-        return calculos.dinero_a_recibir(self.vendido, self.creditos, pagada_hoy)
+        return calculos.dinero_a_recibir(self.vendido, self.creditos, self.pagada_hoy(modo))
 
 
 def totales(cuenta):
@@ -380,6 +393,24 @@ def deshacer_cobro(credito, usuario):
 # ───────── Paso 3: cerrar la cuenta ─────────
 
 
+def repartir_ganancia_de_hoy(calculadas, modo):
+    """{cuenta_id: ganancia pagada hoy}. Con «Pagar hoy» se queda su ganancia de todo lo cobrado.
+
+    Varios días juntos: el tope es el total cobrado (un día con todo a crédito se cubre con el
+    efectivo de otro día). Primero cada día con lo suyo y lo que sobre, a los días que no alcanzaron.
+    """
+    pagos = {cuenta.pk: t.pagada_hoy(modo) for cuenta, t in calculadas}
+    if modo != CuentaDia.ModoComision.PAGAR_HOY:
+        return pagos
+    sobrante = sum(t.cobrado for _, t in calculadas) - sum(pagos.values())
+    for cuenta, t in calculadas:
+        falta = t.comision - pagos[cuenta.pk]
+        extra = max(0, min(falta, sobrante))
+        pagos[cuenta.pk] += extra
+        sobrante -= extra
+    return pagos
+
+
 @transaction.atomic
 def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferencia=0):
     """Cierra una o varias cuentas del mismo vendedor con una sola recepción de dinero.
@@ -423,13 +454,8 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
             raise ValidationError(
                 f"Cuenta del {cuenta.fecha:%d/%m/%Y}: los créditos ({formato_cop(t.creditos)}) superan lo vendido ({formato_cop(t.vendido)}). Revisa devoluciones y créditos."
             )
-        if t.dinero_a_recibir(modo) < 0:
-            # Créditos + ganancia superan lo vendido: con «Pagar hoy» habría que darle plata al vendedor.
-            raise ValidationError(
-                f"Cuenta del {cuenta.fecha:%d/%m/%Y}: con «Pagar hoy» el dinero a recibir queda en "
-                f"{formato_cop(t.dinero_a_recibir(modo))}. Elige «Acumular» para pagarle la ganancia después."
-            )
-    esperado = sum(t.dinero_a_recibir(modo) for _, t in calculadas)
+    pagos = repartir_ganancia_de_hoy(calculadas, modo)
+    esperado = sum(t.cobrado - pagos[cuenta.pk] for cuenta, t in calculadas)
 
     recepcion = Recepcion(
         vendedor=vendedor,
@@ -451,13 +477,14 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
         cuenta.total_creditos = t.creditos
         cuenta.comision = t.comision
         cuenta.comision_modo = modo
-        cuenta.dinero_esperado = t.dinero_a_recibir(modo)
+        cuenta.dinero_esperado = t.cobrado - pagos[cuenta.pk]
         cuenta.recepcion = recepcion
         _guardar(cuenta, usuario, "Cuenta recibida")
         if t.comision:
             _guardar(ComisionMovimiento(empleado=vendedor, cuenta=cuenta, tipo=ComisionMovimiento.Tipo.CAUSADA, valor=t.comision), usuario)
-            if modo == CuentaDia.ModoComision.PAGAR_HOY:
-                _guardar(ComisionMovimiento(empleado=vendedor, cuenta=cuenta, tipo=ComisionMovimiento.Tipo.PAGADA, valor=t.comision), usuario)
+            # Con «Pagar hoy» se paga lo que alcanzó de lo cobrado; el resto queda en su saldo.
+            if pagos[cuenta.pk]:
+                _guardar(ComisionMovimiento(empleado=vendedor, cuenta=cuenta, tipo=ComisionMovimiento.Tipo.PAGADA, valor=pagos[cuenta.pk]), usuario)
     return recepcion
 
 

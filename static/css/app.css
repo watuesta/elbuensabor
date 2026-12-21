@@ -1579,3 +1579,15 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
 .boton-pagar:hover { color: var(--vinotinto-700); }
 .boton-pagar:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; border-radius: 4px; }
 .celda-doble { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* ───── Cierre de cuenta: desglose y ganancia del repartidor ───── */
+.cierre__subtotal { padding-top: 8px; border-top: 1px dashed rgba(122, 14, 29, .25); font-weight: 700; }
+.cierre__leyenda { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--vinotinto-900); }
+.cierre__modo { flex-wrap: wrap; }
+.cierre__modo .cierre__leyenda { flex-basis: 100%; }
+.ganancia-cierre { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--borde-fuerte); }
+.ganancia-cierre__total { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 700; color: var(--vinotinto-900); }
+.ganancia-cierre__total b { color: var(--vinotinto); font-size: 16px; }
+.ganancia-cierre__linea { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--texto-suave); }
+.ganancia-cierre__linea b { color: var(--texto); }
+.cierre__linea b, .ganancia-cierre__linea b, .ganancia-cierre__total b { white-space: nowrap; }
