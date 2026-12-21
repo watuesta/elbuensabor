@@ -15,7 +15,7 @@
       <div class="campo">
         <span class="campo__etiqueta">Empleado</span>
         {% url 'buscar_empleados' as url_empleados %}
-        {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo apodo=empleado_sel.apodo valor=empleado_sel.pk etiqueta="Empleado" %}
+        {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR&detalle=0" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo apodo=empleado_sel.apodo valor=empleado_sel.pk etiqueta="Empleado" %}
       </div>
       <label class="campo">
         <span class="campo__etiqueta">Fecha de despacho</span>
