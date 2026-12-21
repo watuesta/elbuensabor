@@ -63,6 +63,36 @@ img { display: block; }
   color: var(--dorado); padding: 14px 14px 4px;
 }
 .nav__grupo:first-child .nav__titulo { padding-top: 8px; }
+.nav__items-dentro { display: flex; flex-direction: column; gap: 2px; }
+
+/* Grupos plegables (Operación, Gestión, Finanzas): el título es un botón con flecha. */
+.nav__plegar {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  margin: 8px 0 0; padding: 8px 10px 8px 14px; border: none; border-radius: var(--radio-sm);
+  background: none; font-family: inherit; text-align: left; cursor: pointer;
+}
+.nav__plegar:hover { background: rgba(246, 227, 180, .08); }
+.nav__plegar:focus-visible { outline: 2px solid var(--dorado); outline-offset: 2px; }
+.nav__plegar > span:first-child { flex: 1 1 auto; }
+.nav__plegar .icono { width: 16px; height: 16px; flex: none; color: var(--crema); opacity: .75; transition: transform .2s ease; }
+.nav__plegar[aria-expanded="false"] .icono { transform: rotate(-90deg); }
+/* Cerrado: cuántas vistas guarda y, si ahí está la página actual, un punto. */
+.nav__cantidad, .nav__punto { display: none; }
+.nav__plegar[aria-expanded="false"] .nav__cantidad {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; padding: 0 6px;
+  border-radius: 999px; background: rgba(246, 227, 180, .14); color: var(--crema); font-size: 11px; letter-spacing: 0;
+}
+.nav__plegar[aria-expanded="false"] .nav__punto { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--dorado); }
+.nav__items { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .2s ease; }
+/* El margen interno deja ver completo el borde de foco (:focus-visible) aunque el grupo recorte. */
+.nav__items-dentro { min-height: 0; overflow: hidden; padding: 6px; margin: -6px; }
+html[data-menu-plegados~="operacion"] .nav__grupo--operacion .nav__items,
+html[data-menu-plegados~="gestion"] .nav__grupo--gestion .nav__items,
+html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items { grid-template-rows: 0fr; }
+/* Lo plegado no recibe el foco del teclado (visibility cambia al terminar la animación). */
+html[data-menu-plegados~="operacion"] .nav__grupo--operacion .nav__items-dentro,
+html[data-menu-plegados~="gestion"] .nav__grupo--gestion .nav__items-dentro,
+html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { visibility: hidden; transition: visibility 0s .2s; }
 .nav a {
   display: flex; align-items: center; gap: 12px;
   padding: 10px 14px; border-radius: var(--radio);
@@ -738,7 +768,7 @@ img { display: block; }
   .lateral__logo, .nav__titulo, .nav__texto, .tarjeta-usuario__datos { display: none; }
   .lateral__chef { display: block; width: 60px; height: 60px; padding: 4px; margin-bottom: 12px; }
   .nav { gap: 8px; align-items: center; }
-  .nav__grupo { gap: 8px; align-items: center; }
+  .nav__grupo, .nav__items-dentro { gap: 8px; align-items: center; }
   /* Separadores del rail como en el mockup: antes de GESTIÓN y de FINANZAS */
   .nav__grupo--gestion::before, .nav__grupo--finanzas::before {
     content: ""; width: 32px; height: 1px; margin: 6px 0; background: rgba(246, 227, 180, .25);
@@ -750,6 +780,12 @@ img { display: block; }
 
   .contenido { padding: 28px 24px; gap: 20px; }
   .titulo-vista { font-size: 42px; }
+}
+
+/* En el rail no hay títulos: los grupos siempre se ven completos. */
+@media (767px < width <= 1199px) {  /* el complemento exacto del cajón (max-width: 767px) */
+  html .nav__items { grid-template-rows: 1fr !important; }
+  html .nav__items-dentro { visibility: visible !important; overflow: visible; }
 }
 
 /* ───────── Móvil: barra superior y cajón (< 768) ───────── */
@@ -796,10 +832,11 @@ img { display: block; }
   .lateral__marca { margin-top: -44px; }
   .lateral__logo { display: block; width: 112px; height: 112px; }
   .lateral__chef { display: none; }
-  .nav, .nav__grupo { gap: 2px; align-items: stretch; }
+  .nav, .nav__grupo, .nav__items-dentro { gap: 2px; align-items: stretch; }
   .nav__grupo--gestion::before, .nav__grupo--finanzas::before { content: none; }
   .nav__titulo, .nav__texto { display: inline; }
   .nav__titulo { display: block; }
+  .nav__plegar { display: flex; min-height: 40px; }
   .nav a { width: auto; height: auto; min-height: 44px; padding: 10px 14px; justify-content: flex-start; }
   .tarjeta-usuario { flex-direction: row; padding: 12px; background: var(--vinotinto-700); gap: 10px; }
   .tarjeta-usuario .avatar { width: 36px; height: 36px; font-size: 14px; }

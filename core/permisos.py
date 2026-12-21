@@ -152,6 +152,9 @@ MENU = [
 ]
 MENU_POR_VISTA = {entrada.vista: entrada for entrada in MENU}
 
+# Grupos del menú que se pueden plegar para ahorrar espacio. Inicio y Sistema quedan siempre a la vista.
+GRUPOS_PLEGABLES = frozenset({"OPERACIÓN", "GESTIÓN", "FINANZAS"})
+
 # Pantalla de inicio de cada rol (03-roles-y-permisos.md).
 INICIO_POR_ROL = {SA: "resumen", AD: "resumen", GE: "despachos", IN: "calendario"}
 

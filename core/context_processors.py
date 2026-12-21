@@ -1,4 +1,4 @@
-from .permisos import MENU_POR_VISTA, menu_para
+from .permisos import GRUPOS_PLEGABLES, MENU_POR_VISTA, menu_para
 
 
 def navegacion(request):
@@ -10,4 +10,5 @@ def navegacion(request):
         "menu": menu_para(usuario),
         "vista_actual": vista,
         "entrada_actual": MENU_POR_VISTA.get(vista),
+        "grupos_plegables": GRUPOS_PLEGABLES,
     }

@@ -22,6 +22,35 @@ window.miles = (valor) => Math.round(valor || 0).toLocaleString("es-CO").replace
 // 127000 -> "$127.000"
 window.pesos = (valor) => (valor < 0 ? "-$" : "$") + window.miles(Math.abs(valor || 0));
 
+// Menú: plegar o desplegar Operación, Gestión y Finanzas. Se recuerda en el navegador
+// (base.html lo aplica antes de pintar; el grupo de la página actual siempre abre).
+(() => {
+  const raiz = document.documentElement;
+  const plegados = () => new Set((raiz.dataset.menuPlegados || "").split(" ").filter(Boolean));
+  const marcar = () => {
+    const actuales = plegados();
+    document.querySelectorAll("[data-plegar]").forEach((boton) => {
+      boton.setAttribute("aria-expanded", String(!actuales.has(boton.dataset.plegar)));
+    });
+  };
+  document.addEventListener("DOMContentLoaded", marcar);
+  document.addEventListener("click", (evento) => {
+    const boton = evento.target.closest("[data-plegar]");
+    if (!boton) return;
+    const actuales = plegados();
+    const grupo = boton.dataset.plegar;
+    actuales.has(grupo) ? actuales.delete(grupo) : actuales.add(grupo);
+    raiz.dataset.menuPlegados = [...actuales].join(" ");
+    try {
+      // Lo guardado no incluye el grupo actual si se abrió solo; sí lo que el usuario plegó a mano.
+      const guardados = new Set(JSON.parse(localStorage.getItem("menu-plegados") || "[]"));
+      actuales.has(grupo) ? guardados.add(grupo) : guardados.delete(grupo);
+      localStorage.setItem("menu-plegados", JSON.stringify([...guardados]));
+    } catch (e) {}
+    marcar();
+  });
+})();
+
 // Entregas: vista previa del cierre de una o varias cuentas (fórmulas de 02-reglas-de-negocio.md).
 document.addEventListener("alpine:init", () => {
   window.Alpine.data("cierreCuenta", (datos) => ({
