@@ -655,6 +655,9 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
 .dia--festivo { background: var(--festivo-fondo); }
 .dia--festivo .dia__numero { color: var(--vinotinto); font-weight: 700; }
 .dia__numero { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+/* Doble clic para programar: sin seleccionar texto, con un leve realce al pasar el mouse. */
+.dia--programable { user-select: none; -webkit-user-select: none; transition: box-shadow .15s ease; }
+.dia--programable:hover { box-shadow: inset 0 0 0 2px var(--crema); }
 .dia--hoy .dia__numero { background: var(--vinotinto); color: #fff; border-radius: 50%; }
 .chip-dia {
   display: block; width: 100%; text-align: left; margin-top: 4px; padding: 4px 8px; border-radius: 6px; border: none;

@@ -51,8 +51,10 @@
           {% for semana in semanas %}
             <tr>
               {% for dia in semana %}
-                <td class="dia{% if dia.otro_mes %} dia--otro{% endif %}{% if dia.festivo %} dia--festivo{% endif %}{% if dia.es_hoy %} dia--hoy{% endif %}"
-                    {% if dia.festivo %}title="Festivo · {{ dia.festivo }}"{% endif %}>
+                {# Doble clic en un día (de hoy en adelante) abre «Programar pedido» con esa fecha. Los chips no lo disparan. #}
+                                <td class="dia{% if dia.otro_mes %} dia--otro{% endif %}{% if dia.festivo %} dia--festivo{% endif %}{% if dia.es_hoy %} dia--hoy{% endif %}{% if puede_crear and dia.fecha >= hoy %} dia--programable{% endif %}"
+                    {% if puede_crear and dia.fecha >= hoy %}hx-get="{% url 'pedido_programar' %}?fecha={{ dia.fecha|date:'Y-m-d' }}&volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" hx-trigger="dblclick[!event.target.closest('.chip-dia')]"{% endif %}
+                    title="{% if dia.festivo %}Festivo · {{ dia.festivo }}{% endif %}{% if puede_crear and dia.fecha >= hoy %}{% if dia.festivo %} · {% endif %}Doble clic para programar un pedido el {{ dia.fecha|date:'j b' }}{% endif %}">
                   <span class="dia__numero"{% if dia.es_hoy %} aria-label="Hoy, {{ dia.fecha|date:'j' }}"{% endif %}>{{ dia.fecha|date:"j" }}</span>
                   {% if dia.festivo %}
                     <span class="chip-dia chip-dia--festivo solo-amplio">★ Festivo · {{ dia.festivo }}</span>
@@ -112,6 +114,7 @@
         <ul class="pedidos">
           {% for pedido in pedidos %}{% include "operacion/_pedido.html" %}{% endfor %}
         </ul>
+        {% include "componentes/paginacion.html" with rango=rango_paginas nombre="pedidos" etiqueta="Páginas de pedidos programados" %}
       {% else %}
         <p class="lista-vacia__texto">No hay pedidos {% if estado != "todos" %}{{ estado }} {% endif %}en {{ primero|date:"F"|lower }}.</p>
       {% endif %}

@@ -1,6 +1,7 @@
 """Calendario de pedidos (mockups 04 y 05): calendario mensual, lista de pedidos y popups."""
 
 import calendar
+from urllib.parse import parse_qsl, urlsplit, urlunsplit
 from datetime import date
 
 from django.contrib import messages
@@ -11,17 +12,20 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from core.festivos import festivos_entre
+from core.paginacion import paginar
 from core.permisos import puede, requiere_permiso
 from personas.models import Cliente, Empleado
 
 from . import servicios
 from .forms import PedidoForm
 from .models import Pedido
-from .views import es_htmx, mensajes_de, pk_o_none, render_popup, volver_seguro
+from .views import es_htmx, leer_fecha, mensajes_de, pk_o_none, render_popup, volver_seguro
 
+PEDIDOS_POR_PAGINA = 5
 ESTADOS_FILTRO = {"activos": Pedido.Estado.ACTIVO, "entregados": Pedido.Estado.ENTREGADO, "cancelados": Pedido.Estado.CANCELADO}
 
 
@@ -95,6 +99,13 @@ def calendario_vista(request):
     lista = del_mes.filter(estado=ESTADOS_FILTRO[estado]) if estado in ESTADOS_FILTRO else del_mes
     # Lo más reciente arriba: la lista se acumula durante el mes.
     lista = lista.order_by("-fecha_entrega", "-hora_entrega", "-pk")
+    pagina, rango_paginas = paginar(lista, request.GET.get("pagina"), PEDIDOS_POR_PAGINA)
+    # Lo que se conserva al cambiar de página.
+    filtros = {"mes": f"{primero:%Y-%m}", "estado": estado if estado in ESTADOS_FILTRO else "todos"}
+    if empleado:
+        filtros["empleado"] = empleado.pk
+    if cliente:
+        filtros["cliente"] = cliente.pk
     # «Despachados»: solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
     despachados = base.filter(estado=Pedido.Estado.ENTREGADO).order_by("-entregado_en")[:50]
 
@@ -104,6 +115,7 @@ def calendario_vista(request):
         request,
         {
             "primero": primero,
+            "hoy": timezone.localdate(),
             "anterior": mover_mes(primero, -1),
             "siguiente": mover_mes(primero, 1),
             "semanas": semanas_del_mes(primero, del_calendario),
@@ -112,7 +124,10 @@ def calendario_vista(request):
             "estado": estado if estado in ESTADOS_FILTRO else "todos",
             "empleado": empleado,
             "cliente": cliente,
-            "pedidos": lista,
+            "pedidos": pagina.object_list,
+            "pagina": pagina,
+            "rango_paginas": rango_paginas,
+            "consulta_qs": urlencode(filtros),
             "conteos": conteos,
             "despachados": despachados,
             "total_despachados": Pedido.objects.filter(estado=Pedido.Estado.ENTREGADO).count(),
@@ -145,9 +160,24 @@ def _respuesta_guardado(request, volver):
     return redirect(volver)
 
 
+def sin_pagina(url):
+    """La misma URL sin ?pagina=: un pedido nuevo puede caer en otra página de la lista."""
+    partes = urlsplit(url)
+    consulta = [(k, v) for k, v in parse_qsl(partes.query, keep_blank_values=True) if k != "pagina"]
+    return urlunsplit(partes._replace(query=urlencode(consulta)))
+
+
 def formulario_pedido(request, pedido=None):
     volver = url_calendario(request)
-    form = PedidoForm(request.POST or None, instance=pedido)
+    if pedido is None:
+        volver = sin_pagina(volver)
+    inicial = {}
+    if pedido is None:
+        # Doble clic en un día del calendario: el pedido llega con esa fecha (si no es pasada).
+        fecha = leer_fecha(request.GET.get("fecha")) if request.GET.get("fecha") else None
+        if fecha and fecha >= timezone.localdate():
+            inicial["fecha_entrega"] = fecha
+    form = PedidoForm(request.POST or None, instance=pedido, initial=inicial)
     if request.method == "POST" and form.is_valid():
         guardado = guardar_pedido(form, pedido, request.user)
         messages.success(request, f"Pedido #{guardado.pk} {'guardado' if pedido else 'programado'} para el {guardado.fecha_entrega:%d/%m/%Y}.")

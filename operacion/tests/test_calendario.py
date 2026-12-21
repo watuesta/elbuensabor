@@ -277,3 +277,47 @@ class OrdenPedidosProgramadosTests(BaseCalendario):
         self.client.force_login(self.gestion)
         pagina = self.client.get(reverse("calendario"), {"mes": f"{self.hoy + timedelta(days=4):%Y-%m}"})
         self.assertContains(pagina, 'class="pedidos__cabeza')
+
+
+class PaginacionYDobleClicTests(BaseCalendario):
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def test_pedidos_programados_de_a_cinco(self):
+        pedidos = [self.pedido(cantidad=str(n + 1)) for n in range(7)]  # mismo día y hora: manda el más nuevo
+        mes = f"{pedidos[0].fecha_entrega:%Y-%m}"
+        primera = self.client.get(reverse("calendario"), {"mes": mes})
+        self.assertEqual(len(primera.context["pedidos"]), 5)
+        self.assertContains(primera, "Pedidos 1–5 de 7")
+        self.assertContains(primera, f"?mes={mes}&amp;estado=todos&pagina=2")
+        segunda = self.client.get(reverse("calendario"), {"mes": mes, "pagina": "2", "empleado": self.carlos.pk})
+        self.assertEqual(len(segunda.context["pedidos"]), 2)
+        self.assertContains(segunda, f"empleado={self.carlos.pk}&pagina=1")  # conserva el filtro
+        # Lo más reciente arriba también entre páginas.
+        self.assertEqual(primera.context["pedidos"][0], pedidos[-1])
+
+    def test_doble_clic_en_dias_de_hoy_en_adelante(self):
+        pagina = self.client.get(reverse("calendario"))
+        self.assertContains(pagina, f"?fecha={self.hoy:%Y-%m-%d}&volver=")
+        self.assertContains(pagina, "dblclick[!event.target.closest('.chip-dia')]")
+        ayer = self.hoy - timedelta(days=1)
+        if ayer.month == self.hoy.month:
+            self.assertNotContains(pagina, f"?fecha={ayer:%Y-%m-%d}&volver=")
+
+    def test_popup_llega_con_la_fecha(self):
+        manana = self.hoy + timedelta(days=1)
+        popup = self.client.get(reverse("pedido_programar"), {"fecha": manana.isoformat()}, HTTP_HX_REQUEST="true")
+        self.assertContains(popup, f'value="{manana:%Y-%m-%d}"')
+        pasado = self.client.get(reverse("pedido_programar"), {"fecha": "2001-01-01"}, HTTP_HX_REQUEST="true")
+        self.assertNotContains(pasado, 'value="2001-01-01"')
+
+    def test_info_tambien_programa_con_doble_clic(self):
+        self.client.force_login(self.info)
+        self.assertContains(self.client.get(reverse("calendario")), "dia--programable")
+
+    def test_programar_vuelve_a_la_primera_pagina(self):
+        volver = reverse("calendario") + "?mes=2026-12&estado=todos&pagina=3"
+        datos = {"producto": self.masa.pk, "cantidad": "2", "fecha_entrega": (self.hoy + timedelta(days=1)).isoformat(),
+                 "hora_entrega": "08:00", "cliente": self.cliente.pk, "empleado": self.carlos.pk, "volver": volver}
+        respuesta = self.client.post(reverse("pedido_programar"), datos, HTTP_HX_REQUEST="true")
+        self.assertEqual(respuesta["HX-Redirect"], reverse("calendario") + "?mes=2026-12&estado=todos")
