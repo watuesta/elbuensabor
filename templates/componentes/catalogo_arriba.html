@@ -1,7 +1,7 @@
 {% extends "componentes/catalogo.html" %}
 {% load formato %}
 {% comment %}
-Catálogo con el formulario encima del listado (Productos, Empleados y Clientes), debajo de los KPIs.
+Catálogo con el formulario encima del listado (Productos, Empleados, Clientes y Usuarios), debajo de los KPIs.
 Solo se ve al presionar «Nuevo …», al editar o si el servidor devolvió errores. Es una sección de la
 página en todos los tamaños, no una hoja como en componentes/catalogo.html.
 Al editar, o si hubo errores, cerrar vuelve a la lista: así no quedan datos ni errores viejos.
@@ -68,10 +68,12 @@ Al editar, o si hubo errores, cerrar vuelve a la lista: así no quedan datos ni 
         <div class="lista__buscar">
           {% include "componentes/combobox.html" with url=url_busqueda nombre="q" modo="filtro" texto=q etiqueta=etiqueta_buscar placeholder=etiqueta_buscar %}
         </div>
+        {% block filtros %}{% endblock %}
       </form>
       {% if q %}<p class="lista__resultado">Resultados para «{{ q }}» · <a href="{{ url_lista }}">Ver todos</a></p>{% endif %}
       {% block lista %}{% endblock %}
     </section>
+    {% block despues_lista %}{% endblock %}
   </div>
 
   {% if puede_crear and not objeto %}

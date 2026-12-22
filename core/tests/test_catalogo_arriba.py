@@ -10,11 +10,11 @@ from .utils import crear_usuario
 
 
 class FormularioArribaTests(TestCase):
-    """Productos, Empleados y Clientes: el formulario va entre los KPIs y el listado, y llega cerrado."""
+    """Productos, Empleados, Clientes y Usuarios: el formulario va entre los KPIs y el listado, y llega cerrado."""
 
     @classmethod
     def setUpTestData(cls):
-        cls.admin = crear_usuario(Usuario.Rol.ADMIN)
+        cls.admin = crear_usuario(Usuario.Rol.SUPER_ADMIN)  # el único que gestiona Usuarios
         cliente = Cliente(primer_nombre="Marta", primer_apellido="Prueba")
         cliente.registrar_autor(cls.admin)
         cliente.save()
@@ -22,6 +22,7 @@ class FormularioArribaTests(TestCase):
             ("productos", "producto_editar", crear_producto(cls.admin)),
             ("empleados", "empleado_editar", crear_empleado(cls.admin)),
             ("clientes", "cliente_editar", cliente),
+            ("usuarios", "usuario_editar", crear_usuario(Usuario.Rol.INFO)),
         )
 
     def setUp(self):
@@ -49,8 +50,22 @@ class FormularioArribaTests(TestCase):
                     # Al editar o con errores, cerrar vuelve a la lista limpia.
                     (self.assertNotContains if caso == "nuevo" else self.assertContains)(respuesta, "window.location = ")
 
+    def test_roles_debajo_del_listado(self):
+        # Admin ve la lista y la tarjeta de roles, pero no el formulario.
+        for usuario, ve_formulario in ((self.admin, True), (crear_usuario(Usuario.Rol.ADMIN), False)):
+            with self.subTest(rol=usuario.rol):
+                self.client.force_login(usuario)
+                html = self.client.get(reverse("usuarios")).content.decode()
+                self.assertLess(html.index('class="tarjeta lista"'), html.index("Qué puede hacer cada rol"))
+                self.assertEqual('id="formulario"' in html, ve_formulario)
+                self.assertIn('name="estado"', html)  # el filtro sigue en el buscador
+
     def test_las_demas_vistas_conservan_el_lateral(self):
         self.assertContains(self.client.get(reverse("proveedores")), "catalogo__lateral")
+        # Compras y Gastos muestran además sus barras en esa columna.
+        for vista, titulo in (("compras", "Por proveedor"), ("gastos", "Por categoría")):
+            with self.subTest(vista=vista):
+                self.assertContains(self.client.get(reverse(vista)), titulo)
 
     def test_gestion_crea_productos_pero_no_los_edita(self):
         gestion = crear_usuario(Usuario.Rol.GESTION)

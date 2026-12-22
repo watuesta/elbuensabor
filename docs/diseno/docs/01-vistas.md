@@ -91,7 +91,7 @@ Antes "Recibir cuentas". Cierre de la cuenta de cada vendedor. Es la vista más 
   3. **Cerrar la cuenta:** total vendido − créditos − ganancia del vendedor (con **Pagar hoy / Acumular**) = **Dinero a recibir**; monto recibido, medio de pago (Efectivo / Transferencia / Mixto), diferencia ("$0 ✓ Cuadra"). Botón **Recibir cuenta del 17 dic**.
 - **Estado de cuenta del vendedor:** por día (despachado, créditos, estado: En proceso / Pendiente / Recibido), créditos de clientes por cobrar y ganancia acumulada sin pagar.
 
-> En **Productos, Empleados y Clientes** el formulario ya no es lateral como en el mockup: va encima del listado, debajo de los KPIs, y solo se ve al crear o editar (pedido de Will, 21 dic 2026).
+> En **Productos, Empleados, Clientes y Usuarios** el formulario ya no es lateral como en el mockup: va encima del listado, debajo de los KPIs, y solo se ve al crear o editar (pedido de Will, 21 dic 2026).
 
 ## 07 · Productos — `mockup/07-productos/`
 
@@ -107,7 +107,7 @@ KPI (clientes, con negocio). Buscador por cliente o negocio. Tabla: ID, cliente,
 
 ## 10 · Usuarios — `mockup/10-usuarios/`
 
-Solo Super admin gestiona (Admin solo ve la lista). KPI (activos, roles). Buscador y filtro Activos. Tabla: usuario, correo, rol (pastilla), estado, Editar / Desactivar. Formulario **Nuevo usuario**: nombre, correo, rol, interruptor Activo ("El usuario recibe un enlace para crear su contraseña"). Tarjeta "Qué puede hacer cada rol". **Falta el rol Info en el mockup** (ver pendientes).
+Solo Super admin gestiona (Admin solo ve la lista). KPI (activos, roles). Buscador y filtro Activos. Tabla: usuario, correo, rol (pastilla), estado, Editar / Desactivar. Formulario **Nuevo usuario**: nombre, correo, rol, interruptor Activo ("El usuario recibe un enlace para crear su contraseña"). Tarjeta "Qué puede hacer cada rol" (debajo del listado). **Falta el rol Info en el mockup** (ver pendientes).
 
 ## Sin mockup (por diseñar)
 
