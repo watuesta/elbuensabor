@@ -28,7 +28,7 @@
       <span class="kpi__valor">{{ k.recibido|cop }}</span>
       <span class="kpi__detalle">{{ k.cuentas_cerradas }} cuenta{{ k.cuentas_cerradas|pluralize }} cerrada{{ k.cuentas_cerradas|pluralize }}{% if k.ventas_genericas %} · {{ k.ventas_genericas }} venta{{ k.ventas_genericas|pluralize }}{% endif %}{% if k.medio_recibido %} · {{ k.medio_recibido }}{% endif %}</span>
     </div>
-    <a class="kpi kpi--enlace" href="{% url 'entregas' %}">
+    <a class="kpi kpi--enlace" href="{% url 'entregas' %}?pestana=todo">
       <span class="kpi__etiqueta">POR RECIBIR DE VENDEDORES</span>
       <span class="kpi__valor">{{ k.por_recibir|cop }}</span>
       <span class="kpi__detalle">{{ k.cuentas_por_recibir }} cuenta{{ k.cuentas_por_recibir|pluralize }}{% if k.dias_mas_vieja %} · la más vieja de hace {{ k.dias_mas_vieja }} día{{ k.dias_mas_vieja|pluralize }}{% endif %}</span>

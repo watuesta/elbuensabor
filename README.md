@@ -209,13 +209,17 @@ Cierre de la cuenta de cada repartidor por día despachado (`operacion/entregas.
 se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) → *Recibida*.
 
 - **Navegación:** día por día, tira de 5 días con sus pendientes y alerta cuando alguien lleva
-  varios días sin entregar. Debajo, la barra **Por recibir**: pestañas *Este día* / *Todo pendiente*,
-  una ficha por cuenta (vendedor · día · despachado) y buscador de vendedor.
-  Elegir un día (tira, flechas, calendario u «Hoy») abre *Este día* de esa fecha; *Todo pendiente*
-  muestra todo lo que falta por recibir, sin importar el día.
+  varios días sin entregar. Debajo, **Cuentas**: buscador de vendedor, una tarjeta por cuenta (vendedor, día,
+  despachado y estado) y tres pestañas:
+  - *Por recibir hoy* (la de entrada): lo que falta de ese día. Al recibir una cuenta, sale de aquí. Si
+    quedan cuentas de otros días, un aviso lo dice y lleva a verlas.
+  - *Recibidas hoy*: las cuentas de los despachos de ese día que ya se recibieron.
+  - *Pendientes de todos los días*: todo lo que falta por recibir, sin importar el día.
+
+  Al elegir otro día (tira, flechas, calendario), «hoy» cambia por la fecha: «Por recibir del dom 20».
 - **Diseño:** en escritorio, los pasos 1 y 2 a la izquierda y «Recibir el dinero» fijo a la derecha;
   en tablet una columna (el cierre en dos columnas dentro de su tarjeta); en móvil todo apilado, las
-  fichas se desplazan de lado y los productos se ven como tarjetas.
+  tarjetas de cuentas se desplazan de lado y los productos se ven como tarjetas.
 - **Estado de cuenta** (botón en la cabecera de la cuenta): popup con lo que tiene por recibir, sus
   créditos por cobrar, su ganancia sin pagar (con «Pagar») y sus días recientes, cada uno con enlace.
 - **1 · ¿Devolvió producto?** por producto (nunca más de lo entregado). Se guarda al recibir, al
