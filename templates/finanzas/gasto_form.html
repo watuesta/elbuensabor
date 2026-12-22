@@ -1,0 +1,9 @@
+{% extends "componentes/catalogo_popup.html" %}
+{% load formato %}
+
+{% block campos %}
+  {% include "componentes/campo.html" with campo=form.fecha %}
+  {% include "componentes/campo.html" with campo=form.detalle %}
+  {% include "finanzas/_opciones.html" with campo=form.categoria estilo="chips" %}
+  {% include "finanzas/_factura_campos.html" %}
+{% endblock %}

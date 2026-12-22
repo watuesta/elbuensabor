@@ -1,4 +1,4 @@
-{% extends "componentes/catalogo_arriba.html" %}
+{% extends "componentes/catalogo.html" %}
 {% load formato %}
 
 {% block kpis %}
@@ -17,7 +17,7 @@
     </tr></thead>
     <tbody>
       {% for item in objetos %}
-        <tr{% if item == objeto %} class="fila-activa"{% endif %}>
+        <tr>
           <td class="col-id">#{{ item.pk }}</td>
           <td><b>{{ item.nombre_completo }}</b></td>
           <td>{{ item.telefono|default:"—" }}</td>
@@ -45,20 +45,4 @@
   {% else %}
     {% include "componentes/lista_vacia.html" with texto="Todavía no hay clientes." %}
   {% endif %}
-{% endblock %}
-
-{% block campos %}
-  <div class="campo">
-    <span class="campo__etiqueta">ID</span>
-    <input class="campo__fijo" value="{% if objeto %}#{{ objeto.pk }}{% else %}Automático{% endif %}" disabled aria-label="ID">
-  </div>
-  <div class="campos-par">
-    {% include "componentes/campo.html" with campo=form.primer_nombre %}
-    {% include "componentes/campo.html" with campo=form.segundo_nombre %}
-    {% include "componentes/campo.html" with campo=form.primer_apellido %}
-    {% include "componentes/campo.html" with campo=form.segundo_apellido %}
-  </div>
-  {% include "componentes/campo.html" with campo=form.telefono %}
-  {% include "componentes/campo.html" with campo=form.nombre_negocio %}
-  {% include "componentes/campo.html" with campo=form.direccion_negocio clase="campo--ancho" %}
 {% endblock %}

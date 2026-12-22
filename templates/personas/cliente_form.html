@@ -1,0 +1,18 @@
+{% extends "componentes/catalogo_popup.html" %}
+{% load formato %}
+
+{% block campos %}
+  <div class="campo">
+    <span class="campo__etiqueta">ID</span>
+    <input class="campo__fijo" value="{% if objeto %}#{{ objeto.pk }}{% else %}Automático{% endif %}" disabled aria-label="ID">
+  </div>
+  <div class="campos-par">
+    {% include "componentes/campo.html" with campo=form.primer_nombre %}
+    {% include "componentes/campo.html" with campo=form.segundo_nombre %}
+    {% include "componentes/campo.html" with campo=form.primer_apellido %}
+    {% include "componentes/campo.html" with campo=form.segundo_apellido %}
+  </div>
+  {% include "componentes/campo.html" with campo=form.telefono %}
+  {% include "componentes/campo.html" with campo=form.nombre_negocio %}
+  {% include "componentes/campo.html" with campo=form.direccion_negocio %}
+{% endblock %}

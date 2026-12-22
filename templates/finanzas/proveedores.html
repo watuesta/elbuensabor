@@ -12,7 +12,7 @@
     <thead><tr><th scope="col">Proveedor</th><th scope="col">Teléfono</th><th scope="col">Qué vende</th><th scope="col" class="num">Compras</th>{% if puede_editar or puede_eliminar %}<th scope="col" class="num">Acciones</th>{% endif %}</tr></thead>
     <tbody>
       {% for item in objetos %}
-        <tr{% if item == objeto %} class="fila-activa"{% endif %}>
+        <tr>
           <td><div class="persona"><span class="avatar avatar--vino" aria-hidden="true">{{ item.iniciales }}</span><span class="persona__datos"><b>{{ item.nombre }}</b><span class="persona__meta">#{{ item.pk }} · Registrado por {{ item.creado_por.firma }}</span></span></div></td>
           <td class="nowrap">{{ item.telefono|default:"—" }}</td>
           <td>{{ item.nota|default:"—" }}</td>
@@ -39,10 +39,4 @@
   {% else %}
     {% include "componentes/lista_vacia.html" with texto="Todavía no hay proveedores." %}
   {% endif %}
-{% endblock %}
-
-{% block campos %}
-  {% include "componentes/campo.html" with campo=form.nombre %}
-  {% include "componentes/campo.html" with campo=form.telefono %}
-  {% include "componentes/campo.html" with campo=form.nota %}
 {% endblock %}

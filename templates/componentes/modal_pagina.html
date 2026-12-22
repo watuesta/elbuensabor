@@ -3,7 +3,7 @@
 {% comment %}El mismo popup como página, para cuando se abre sin JavaScript o en una pestaña nueva.{% endcomment %}
 {% block encabezado %}{% endblock %}
 {% block contenido %}
-  <div class="modal modal--pagina" x-data="{ cerrar() { window.location = '{{ volver|escapejs }}' } }">
+  <div class="modal modal--pagina" x-data="{ cambios: false, cerrar() { window.location = '{{ volver|escapejs }}' } }">
     <div class="modal__caja">
       <header class="modal__cabeza">
         <img class="chef" src="{% static 'img/chef-icono.png' %}" alt="" width="46" height="46">

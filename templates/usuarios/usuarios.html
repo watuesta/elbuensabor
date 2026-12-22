@@ -1,4 +1,4 @@
-{% extends "componentes/catalogo_arriba.html" %}
+{% extends "componentes/catalogo.html" %}
 {% load formato %}
 
 {% block kpis %}
@@ -46,7 +46,7 @@
     </tr></thead>
     <tbody>
       {% for item in objetos %}
-        <tr{% if item == objeto %} class="fila-activa"{% endif %}>
+        <tr>
           <td><div class="persona"><span class="avatar avatar--vino" aria-hidden="true">{{ item.inicial }}</span><b>{{ item }}</b></div></td>
           <td>
             <span class="nowrap">{{ item.documento }}</span>{% if item.documento_provisional %} <span class="pastilla pastilla--arepas" title="Cámbialo por el documento real del usuario">Provisional</span>{% endif %}
@@ -77,20 +77,6 @@
     {% include "componentes/lista_vacia.html" with texto="No hay usuarios con este filtro." %}
   {% endif %}
 {% endblock %}
-
-{% block campos %}
-  {% include "componentes/campo.html" with campo=form.nombre %}
-  {% include "componentes/campo.html" with campo=form.documento ayuda="Con este número inicia sesión." %}
-  {% include "componentes/campo.html" with campo=form.email ayuda="Dato de contacto; no se usa para entrar." %}
-  {% include "componentes/campo.html" with campo=form.rol ayuda="El usuario recibe un enlace para crear su contraseña." %}
-  <label class="interruptor">
-    <span class="interruptor__etiqueta">Activo</span>
-    <input type="checkbox" name="{{ form.is_active.html_name }}" role="switch" {% if form.is_active.value %}checked{% endif %}>
-    <span class="interruptor__pista" aria-hidden="true"></span>
-  </label>
-{% endblock %}
-
-{% block autoria %}{% endblock %}
 
 {% block despues_lista %}
   <section class="tarjeta roles">

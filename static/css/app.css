@@ -330,24 +330,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .tarjeta-item .acciones { flex-direction: column; }
 .tarjeta-item .boton-icono { width: 44px; height: 44px; }
 
-/* Formulario lateral */
-.formulario {
-  background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; overflow: hidden;
-  display: flex; flex-direction: column;
-}
-.formulario__cabeza {
-  background: var(--vinotinto); padding: 14px 18px;
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-}
-.formulario__titulo { margin: 0; font-family: var(--fuente-titulo); font-weight: 400; font-size: 24px; color: #fff; }
-.formulario__nota { font-size: 11px; color: var(--crema); }
-.formulario__cerrar { display: none; }
-.formulario__cuerpo { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-.formulario__botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
-.formulario__botones .boton { font-size: 15px; }
-.velo-form { display: none; }
-
-.formulario .campo__etiqueta { font-size: 12px; color: var(--vinotinto-900); }
+/* Campos de formulario */
 .obligatorio { color: var(--vinotinto); margin-left: 3px; }
 .opcional { font-weight: 500; color: var(--texto-suave); }
 .campos-grupo { display: flex; flex-direction: column; gap: 14px; }
@@ -781,67 +764,28 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   .pedido__acciones { grid-column: 2 / -1; justify-content: flex-start; }
 }
 
-/* Tablet y móvil: el formulario es una hoja que se abre con "Nuevo …" */
+/* Tablet y móvil: la columna de resumen de Finanzas va debajo del listado. */
 @media (max-width: 1199px) {
   .catalogo { flex-direction: column; align-items: stretch; }
   .catalogo__lateral { display: contents; }
-  .velo-form { display: block; position: fixed; inset: 0; z-index: 50; background: rgba(59, 7, 16, .55); }
-  .formulario {
-    position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px);
-    box-shadow: var(--sombra-modal); border-radius: var(--radio-xl);
-    display: none;
-  }
-  .formulario--abierto { display: flex; }
-  .formulario__cuerpo { overflow-y: auto; }
-  .formulario__cabeza { align-items: center; }
-  .formulario__cerrar {
-    display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-left: auto;
-    border: none; border-radius: var(--radio); background: rgba(246, 227, 180, .12); color: var(--crema); cursor: pointer;
-  }
 }
 
-/* Productos, Empleados, Clientes y Usuarios (componentes/catalogo_arriba.html): el formulario es una sección
-   encima del listado en todos los tamaños. Deshace la hoja de tablet y móvil de arriba. */
-.catalogo--arriba .formulario {
-  position: static; z-index: auto; transform: none; width: auto; max-height: none; display: flex;
-  border-radius: 16px; box-shadow: 0 10px 28px rgba(59, 7, 16, .08); scroll-margin: 24px;
-}
-.catalogo--arriba .segmentado__opcion span { height: 48px; }
-.catalogo--arriba span.campo__fijo { display: flex; align-items: center; }
-.catalogo--arriba .formulario__cabeza { align-items: center; padding: 14px 24px; }
-.catalogo--arriba .formulario__nota { margin-left: auto; font-size: 12px; }
-.catalogo--arriba .formulario__cerrar {
-  display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0;
-  border: none; border-radius: var(--radio); background: rgba(246, 227, 180, .12); color: var(--crema); cursor: pointer;
-}
-.catalogo--arriba .formulario__cerrar:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; }
-.catalogo--arriba .formulario__cuerpo {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 20px; align-items: start; padding: 24px; overflow: visible;
-}
-/* Los grupos de campos se reparten en la misma cuadrícula. */
-.catalogo--arriba .campos-par, .catalogo--arriba .campos-grupo { display: contents; }
-.catalogo--arriba .formulario__cuerpo > .alerta, .catalogo--arriba .autoria, .catalogo--arriba .formulario__botones { grid-column: 1 / -1; }
-.catalogo--arriba .campo--ancho { grid-column: span 2; }
-/* El interruptor queda a la altura de las cajas de su fila, no de sus etiquetas. */
-.catalogo--arriba .interruptor { min-height: 48px; margin-top: 22px; }
-.catalogo--arriba .roles__lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
-.catalogo--arriba .formulario__botones { position: static; display: flex; justify-content: flex-end; margin: 0; padding: 0; }
-.catalogo--arriba .formulario__botones .boton { min-width: 160px; }
-@media (max-width: 1199px) {
-  .catalogo--arriba .formulario__cuerpo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .catalogo--arriba .campo--ancho { grid-column: auto; }
-  .catalogo--arriba .interruptor { margin-top: 0; }
-}
+/* Popup de crear y editar (componentes/catalogo_popup.html): dos columnas, una en móvil. */
+.modal__cuerpo--campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; align-items: start; }
+.modal__cuerpo--campos .campos-par, .modal__cuerpo--campos .campos-grupo { display: contents; }
+.modal__cuerpo--campos > .alerta, .modal__cuerpo--campos > .autoria, .modal__cuerpo--campos .campo--ancho,
+.modal__cuerpo--campos .factura-pago, .modal__cuerpo--campos .campo:has(> .chips-opcion) { grid-column: 1 / -1; }
+.modal__cuerpo--campos .segmentado__opcion span { height: 48px; }
+.modal__cuerpo--campos span.campo__fijo { display: flex; align-items: center; }
+
+/* Usuarios: «Qué puede hacer cada rol», debajo del listado. */
+.catalogo .roles__lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
 @media (max-width: 767px) {
-  .catalogo--arriba .formulario { scroll-margin-top: 80px; }
-  .catalogo--arriba .roles__lista { grid-template-columns: minmax(0, 1fr); }
+  .modal__cuerpo--campos { grid-template-columns: minmax(0, 1fr); }
+  .catalogo .roles__lista { grid-template-columns: minmax(0, 1fr); }
   /* El espacio para el botón flotante va al final de la página, no entre las tarjetas y los roles. */
-  .catalogo--arriba:has(.roles) .tarjetas { padding-bottom: 0; }
-  .catalogo--arriba .roles { margin-bottom: 72px; }
-  .catalogo--arriba .formulario__cabeza { padding: 12px 16px; }
-  .catalogo--arriba .formulario__cuerpo { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
-  .catalogo--arriba .formulario__botones .boton { flex: 1 1 0; min-width: 0; }
+  .catalogo:has(.roles) .tarjetas { padding-bottom: 0; }
+  .catalogo .roles { margin-bottom: 72px; }
 }
 
 /* ───────── Tablet: rail de íconos (768–1199) ───────── */
@@ -942,11 +886,6 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
     display: inline-flex; position: fixed; right: 16px; bottom: 20px; z-index: 25;
     height: 56px; border-radius: 999px; padding: 0 24px; font-size: 16px; box-shadow: 0 10px 24px rgba(59, 7, 16, .3);
   }
-  .formulario {
-    top: auto; bottom: 0; left: 0; transform: none; width: 100%;
-    max-height: 92dvh; border-radius: var(--radio-xl) var(--radio-xl) 0 0;
-  }
-  .formulario__botones { position: sticky; bottom: -18px; background: #fff; padding: 12px 0 4px; margin-bottom: -4px; }
   .campos-par { grid-template-columns: 1fr; }
   .enlace-nuevo__fila { flex-direction: column; }
   .tarjetas { padding-bottom: 72px; }

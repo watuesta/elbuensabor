@@ -44,7 +44,7 @@ class FacturasPorPagarTests(TestCase):
     # ── Formulario ──
 
     def test_pagada_por_defecto_con_medio_y_fecha_de_pago(self):
-        self.assertContains(self.client.get(reverse("compras")), "Ya está pagada")
+        self.assertContains(self.client.get(reverse("compras") + "?nuevo=1"), "Ya está pagada")
         sin_medio = self.client.post(reverse("compras"), self.datos_compra(pagada="on"))
         self.assertContains(sin_medio, "Elige el medio de pago")
         self.client.post(reverse("compras"), self.datos_compra(pagada="on", medio_pago="TRANSFERENCIA"))

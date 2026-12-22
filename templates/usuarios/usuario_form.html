@@ -1,0 +1,16 @@
+{% extends "componentes/catalogo_popup.html" %}
+{% load formato %}
+
+{% block campos %}
+  {% include "componentes/campo.html" with campo=form.nombre %}
+  {% include "componentes/campo.html" with campo=form.documento ayuda="Con este número inicia sesión." %}
+  {% include "componentes/campo.html" with campo=form.email ayuda="Dato de contacto; no se usa para entrar." %}
+  {% include "componentes/campo.html" with campo=form.rol ayuda="El usuario recibe un enlace para crear su contraseña." %}
+  <label class="interruptor">
+    <span class="interruptor__etiqueta">Activo</span>
+    <input type="checkbox" name="{{ form.is_active.html_name }}" role="switch" {% if form.is_active.value %}checked{% endif %}>
+    <span class="interruptor__pista" aria-hidden="true"></span>
+  </label>
+{% endblock %}
+
+{% block autoria %}{% endblock %}

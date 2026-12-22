@@ -1,0 +1,29 @@
+{% extends "componentes/catalogo_popup.html" %}
+{% load formato %}
+
+{% block campos %}
+  {{ saldos_anticipo|json_script:"saldos-anticipo" }}
+  <div class="campos-grupo" x-data="{ saldos: JSON.parse(document.getElementById('saldos-anticipo').textContent), empleado: '{{ empleado_sel.pk|default:'' }}', concepto: '{{ form.concepto.value|default:'SALARIO'|escapejs }}', valor: '{{ form.valor.value|default:''|escapejs }}', get saldo() { return this.saldos[this.empleado] || 0 }, get descuento() { return this.concepto === 'ANTICIPO' ? 0 : Math.min(this.saldo, aNumero(this.valor)) } }">
+    <div class="campo{% if form.empleado.errors %} campo--error{% endif %}" @combobox-elegido="empleado = String($event.detail.id)">
+      <span class="campo__etiqueta">Empleado<span class="obligatorio" aria-hidden="true">*</span></span>
+      {% url 'buscar_empleados' as url_empleados %}
+      {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=PRODUCCION" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo apodo=empleado_sel.apodo valor=empleado_sel.pk etiqueta="Empleado" placeholder="Busca al empleado de producción…" autofocus=enfocar_empleado %}
+      <p class="campo__ayuda">Solo empleados de producción.</p>
+      {% for error in form.empleado.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </div>
+    {% include "componentes/campo.html" with campo=form.fecha ayuda="Por defecto, hoy." %}
+    {% include "finanzas/_opciones.html" with campo=form.concepto estilo="chips" modelo="concepto" %}
+    <div class="campos-par">
+      {% include "componentes/campo.html" with campo=form.periodo_desde %}
+      {% include "componentes/campo.html" with campo=form.periodo_hasta %}
+    </div>
+    <div class="campo{% if form.valor.errors %} campo--error{% endif %}">
+      <label class="campo__etiqueta" for="{{ form.valor.id_for_label }}">Valor (COP)<span class="obligatorio" aria-hidden="true">*</span></label>
+      <span class="campo__grupo"><span class="campo__afijo">$</span><input type="text" name="valor" id="{{ form.valor.id_for_label }}" inputmode="numeric" autocomplete="off" placeholder="0" x-model="valor"></span>
+      {% for error in form.valor.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+      <p class="aviso-anticipo" x-show="descuento > 0" x-cloak>Tiene <b x-text="pesos(saldo)"></b> de anticipo pendiente: se descuentan <b x-text="pesos(descuento)"></b> y se le pagan <b x-text="pesos(aNumero(valor) - descuento)"></b>.</p>
+    </div>
+    {% include "finanzas/_opciones.html" with campo=form.medio_pago %}
+    {% include "componentes/campo.html" with campo=form.nota clase="campo--ancho" %}
+  </div>
+{% endblock %}

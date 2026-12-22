@@ -91,7 +91,7 @@ Antes "Recibir cuentas". Cierre de la cuenta de cada vendedor. Es la vista más 
   3. **Cerrar la cuenta:** total vendido − créditos − ganancia del vendedor (con **Pagar hoy / Acumular**) = **Dinero a recibir**; monto recibido, medio de pago (Efectivo / Transferencia / Mixto), diferencia ("$0 ✓ Cuadra"). Botón **Recibir cuenta del 17 dic**.
 - **Estado de cuenta del vendedor:** por día (despachado, créditos, estado: En proceso / Pendiente / Recibido), créditos de clientes por cobrar y ganancia acumulada sin pagar.
 
-> En **Productos, Empleados, Clientes y Usuarios** el formulario ya no es lateral como en el mockup: va encima del listado, debajo de los KPIs, y solo se ve al crear o editar (pedido de Will, 21 dic 2026).
+> En **Productos, Empleados, Clientes, Usuarios y Finanzas** el formulario ya no es lateral como en el mockup: crear y editar abren un popup con el diseño de marca (pedido de Will, 22 dic 2026).
 
 ## 07 · Productos — `mockup/07-productos/`
 

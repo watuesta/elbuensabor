@@ -20,7 +20,7 @@
     <thead><tr><th scope="col">Fecha</th><th scope="col">Proveedor y qué se compró</th><th scope="col">Pago</th><th scope="col" class="num">Valor</th>{% if puede_editar or puede_eliminar %}<th scope="col" class="num">Acciones</th>{% endif %}</tr></thead>
     <tbody>
       {% for item in objetos %}
-        <tr class="{% if item == objeto %}fila-activa{% endif %}{% if item.estado_pago == 'VENCIDA' %} fila-vencida{% endif %}">
+        <tr{% if item.estado_pago == 'VENCIDA' %} class="fila-vencida"{% endif %}>
           <td class="nowrap">{{ item.fecha|date:"j b" }}</td>
           <td><div class="celda-doble"><b>{{ item.proveedor }}</b><span class="persona__meta">{{ item.detalle }}{% if item.nota %} · {{ item.nota }}{% endif %}</span></div></td>
           <td><div class="celda-pago">{% include "finanzas/_estado_pago.html" %}{% include "finanzas/_pagar_boton.html" with url_pagar="compra_pagar" %}</div></td>
@@ -50,18 +50,4 @@
   {% endif %}
 {% endblock %}
 
-{% block campos %}
-  {% include "componentes/campo.html" with campo=form.fecha %}
-  <div class="campo{% if form.proveedor.errors %} campo--error{% endif %}">
-    <span class="campo__etiqueta">Proveedor<span class="obligatorio" aria-hidden="true">*</span></span>
-    {% url 'buscar_proveedores' as url_proveedores %}
-    {% url 'proveedor_rapido' as url_crear_proveedor %}
-    {% include "componentes/combobox.html" with url=url_proveedores nombre="proveedor" modo="valor" texto=proveedor_sel.nombre valor=proveedor_sel.pk etiqueta="Proveedor" placeholder="Busca el proveedor…" crear_url=url_crear_proveedor crear_tipo="proveedor" %}
-    <p class="campo__ayuda">Si no existe, escríbelo y elige «Crear proveedor…».</p>
-    {% for error in form.proveedor.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
-  </div>
-  {% include "componentes/campo.html" with campo=form.detalle %}
-  {% include "finanzas/_factura_campos.html" %}
-{% endblock %}
-
-{% block lateral_extra %}{% include "finanzas/_barras.html" with titulo="Por proveedor" filas=por_proveedor %}{% endblock %}
+{% block lateral %}{% include "finanzas/_barras.html" with titulo="Por proveedor" filas=por_proveedor %}{% endblock %}

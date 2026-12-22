@@ -1,0 +1,8 @@
+{% extends "componentes/catalogo_popup.html" %}
+{% load formato %}
+
+{% block campos %}
+  {% include "componentes/campo.html" with campo=form.nombre %}
+  {% include "componentes/campo.html" with campo=form.telefono %}
+  {% include "componentes/campo.html" with campo=form.nota clase="campo--ancho" %}
+{% endblock %}
