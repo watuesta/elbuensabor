@@ -9,6 +9,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
@@ -21,6 +22,8 @@ from .models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoIt
 from .views import es_htmx, leer_fecha, mensajes_de, pk_o_none, render_popup, volver_seguro
 
 DIAS_TIRA = 5
+# Pestañas de «Cuentas»: por recibir del día elegido (la de entrada), recibidas de ese día y todo lo pendiente.
+PESTANAS = ("dia", "recibidas", "todo")
 
 
 # ───────── Parámetros de navegación ─────────
@@ -31,17 +34,18 @@ def parametros(request):
     datos = request.GET
     return {
         "fecha": leer_fecha(datos.get("fecha")),
-        "pestana": "dia" if datos.get("pestana") == "dia" else "todo",
+        "pestana": datos.get("pestana") if datos.get("pestana") in PESTANAS else "dia",
         "vendedor": pk_o_none(datos.get("vendedor")),
         "cuenta": pk_o_none(datos.get("cuenta")),
         "juntos": pk_o_none(datos.get("juntos")),
     }
 
 
-def consulta(fecha=None, pestana="todo", vendedor=None, cuenta=None, juntos=None, **_):
+def consulta(fecha=None, pestana="dia", vendedor=None, cuenta=None, juntos=None, fijar_fecha=False, **_):
+    """Parámetros de la URL. Hoy no se escribe, salvo con `fijar_fecha` (formularios que pueden enviarse pasada la medianoche)."""
     valores = {
-        "fecha": fecha.isoformat() if fecha and fecha != timezone.localdate() else None,
-        "pestana": pestana if pestana != "todo" else None,
+        "fecha": fecha.isoformat() if fecha and (fijar_fecha or fecha != timezone.localdate()) else None,
+        "pestana": pestana if pestana != "dia" else None,
         "vendedor": vendedor,
         "cuenta": cuenta,
         "juntos": juntos,
@@ -146,17 +150,34 @@ def render_entregas(request, cierre=None):
     base = cuentas_base()
     pendientes = [con_datos(c, hoy) for c in base.filter(pk__in=servicio.pendientes()).order_by("despacho__fecha", "pk")]
 
-    if p["pestana"] == "dia":
-        en_lista = [
-            con_datos(c, hoy)
-            for c in base.filter(despacho__fecha=fecha, despacho__estado=Despacho.Estado.EN_REPARTO)
-        ]
-    else:
-        en_lista = pendientes
+    # Lo que se ve en el detalle: varios días juntos, una cuenta elegida o (abajo) la primera de la lista.
+    juntas = [c for c in pendientes if c.empleado.pk == p["juntos"]] if p["juntos"] else []
+    seleccion = None
+    if p["cuenta"] and not juntas:
+        seleccion = base.filter(pk=p["cuenta"], despacho__estado=Despacho.Estado.EN_REPARTO).first()
+        if seleccion:
+            con_datos(seleccion, hoy)
+            # Sin fecha en la dirección, manda la de la cuenta (p. ej. una página abierta antes de medianoche).
+            if not request.GET.get("fecha") and p["pestana"] != "todo":
+                p["fecha"] = fecha = seleccion.fecha
+            # Un enlace a una cuenta del día abre la pestaña donde está: por recibir o recibidas.
+            if seleccion.fecha == fecha and p["pestana"] != "todo":
+                p["pestana"] = "recibidas" if seleccion.recibida else "dia"
+
     vendedor_filtro = Empleado.objects.filter(pk=p["vendedor"]).first() if p["vendedor"] else None
-    if vendedor_filtro:
-        en_lista = [c for c in en_lista if c.empleado.pk == vendedor_filtro.pk]
-    grupos = agrupar(en_lista)
+
+    def del_vendedor(cuentas):
+        return [c for c in cuentas if not vendedor_filtro or c.empleado.pk == vendedor_filtro.pk]
+
+    del_dia = del_vendedor(
+        con_datos(c, hoy) for c in base.filter(despacho__fecha=fecha, despacho__estado=Despacho.Estado.EN_REPARTO)
+    )
+    listas = {
+        "dia": [c for c in del_dia if not c.recibida],
+        "recibidas": [c for c in del_dia if c.recibida],
+        "todo": del_vendedor(pendientes),
+    }
+    grupos = agrupar(listas[p["pestana"]])
 
     # Repartidores con varios días sin entregar (alerta con «Recibir los N días juntos»).
     alertas = []
@@ -167,36 +188,35 @@ def render_entregas(request, cierre=None):
             grupo["mes"] = fechas[-1]
             alertas.append(grupo)
 
-    # Lo que se ve a la derecha: varios días juntos, una cuenta elegida o la primera pendiente de la lista.
-    juntas = []
-    if p["juntos"]:
-        juntas = [c for c in pendientes if c.empleado.pk == p["juntos"]]
-    seleccion = None
-    if not juntas:
-        if p["cuenta"]:
-            seleccion = base.filter(pk=p["cuenta"], despacho__estado=Despacho.Estado.EN_REPARTO).first()
-            if seleccion:
-                con_datos(seleccion, hoy)
-        if seleccion is None:
-            visibles = [c for g in grupos for c in g["cuentas"]]
-            seleccion = next((c for c in visibles if not c.recibida), visibles[0] if visibles else None)
+    if not juntas and seleccion is None and grupos:
+        seleccion = grupos[0]["cuentas"][0]
 
+    formato = "D j" if (fecha.year, fecha.month) == (hoy.year, hoy.month) else "D j b"
+    texto_dia = "hoy" if fecha == hoy else f"del {date_format(fecha, formato).lower()}"
     nav = {**p, "cuenta": seleccion.pk if seleccion else None, "juntos": p["juntos"] if juntas else None}
     contexto = {
         "fecha": fecha,
         "hoy": hoy,
         "es_hoy": fecha == hoy,
+        "texto_dia": texto_dia,  # «Por recibir hoy» o «Por recibir del dom 20»
+        "texto_de_dia": "de hoy" if fecha == hoy else texto_dia,
         "anterior": fecha - timedelta(days=1),
         "siguiente": fecha + timedelta(days=1),
         "tira": tira_de_dias(fecha, hoy, pendientes),
         "pestana": p["pestana"],
-        "n_dia": sum(1 for c in pendientes if c.fecha == fecha),
-        "n_todo": len(pendientes),
+        # Al cambiar de día se conserva «Recibidas»; «todos los días» no depende del día y pasa a «Por recibir».
+        "pestana_dia": "recibidas" if p["pestana"] == "recibidas" else "dia",
+        "n_dia": len(listas["dia"]),
+        "n_recibidas": len(listas["recibidas"]),
+        "n_del_dia": len(del_dia),
+        "n_todo": len(listas["todo"]),
+        "n_otros_dias": sum(1 for c in listas["todo"] if c.fecha != fecha),
+        "total_dia": sum(c.despachado for c in listas["dia"]),
         "vendedor_filtro": vendedor_filtro,
         "grupos": grupos,
         "alertas": alertas,
-        "total_pendiente": sum(c.despachado for c in pendientes),
-        "consulta": consulta(**nav),
+        "total_pendiente": sum(c.despachado for c in listas["todo"]),
+        "consulta": consulta(**nav, fijar_fecha=True),
         "nav": nav,
         "creditos_por_cobrar": Credito.objects.filter(pagado=False).select_related("cliente", "vendedor", "cuenta__despacho").order_by("fecha", "pk"),
         "version": servicio.version(),

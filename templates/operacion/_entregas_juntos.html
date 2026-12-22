@@ -15,7 +15,7 @@
         <span class="cuenta-dia__meta">Una sola entrega de dinero para todos estos días · Vendido {{ juntas_vendido|cop }}</span>
       </div>
       <div class="cuenta-dia__botones">
-        <a class="boton boton--borde boton--chico" href="{% entregas_url nav juntos=0 %}">Recibir uno a uno</a>
+        <a class="boton boton--borde boton--chico" href="{% entregas_url nav pestana='todo' vendedor=primera.empleado.pk juntos=0 %}">Recibir uno a uno</a>
         <button type="button" class="boton boton--borde boton--chico"
                 hx-get="{% url 'entregas_estado' primera.empleado.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">Estado de cuenta{% icono "derecha" %}</button>
       </div>
@@ -43,7 +43,7 @@
                 <td class="num">{% if t.creditos %}<span class="vino">−{{ t.creditos|cop }}</span>{% else %}—{% endif %}</td>
                 <td class="num">{{ t.comision|cop }} <span class="tenue texto-chico">({{ t.porcentaje|porcentaje }})</span></td>
                 <td class="num"><b x-text="pesos(cobradoDe(cuentas[{{ forloop.counter0 }}]))"></b></td>
-                <td class="num"><a class="boton boton--borde boton--chico" href="{% entregas_url nav cuenta=c.pk juntos=0 %}">Revisar</a></td>
+                <td class="num"><a class="boton boton--borde boton--chico" href="{% entregas_url nav pestana='todo' cuenta=c.pk juntos=0 %}">Revisar</a></td>
               </tr>
             {% endfor %}
           </tbody>

@@ -116,7 +116,7 @@ class CasosDeLasReglasTests(BaseEntregas):
         self.despachar(self.juan, [(self.paquete, 30), (self.masa, 8)])  # $74.400
         self.despachar(self.carlos, [(self.paquete, 50), (self.masa, 10), (self.masa, 5)])  # $127.000
         self.client.force_login(self.gestion)
-        respuesta = self.client.get(reverse("entregas"))
+        respuesta = self.client.get(reverse("entregas"), {"pestana": "todo"})
         grupos = {g["empleado"].pk: g["total"] for g in respuesta.context["grupos"]}
         self.assertEqual(grupos[self.juan.pk], 235200)
         self.assertEqual(respuesta.context["total_pendiente"], 362200)
@@ -124,6 +124,81 @@ class CasosDeLasReglasTests(BaseEntregas):
         # Alerta de Juan Carlos con «Recibir los 3 días juntos».
         self.assertEqual([a["empleado"] for a in respuesta.context["alertas"]], [self.juan])
         self.assertContains(respuesta, "Recibir los 3 días juntos")
+
+
+class PestanasDeCuentasTests(BaseEntregas):
+    """Por recibir del día (la de entrada), recibidas del día y pendientes de todos los días."""
+
+    def setUp(self):
+        self.client.force_login(self.gestion)
+        self.ayer = self.hoy - timedelta(days=1)
+        self.vieja, _ = self.despachar(self.juan, [(self.paquete, 1)], self.ayer)
+        self.de_juan, _ = self.despachar(self.juan, [(self.paquete, 10)])
+        self.de_carlos, _ = self.despachar(self.carlos, [(self.paquete, 5)])
+
+    def ver(self, **consulta):
+        respuesta = self.client.get(reverse("entregas"), consulta)
+        return respuesta, [c.pk for g in respuesta.context["grupos"] for c in g["cuentas"]]
+
+    def recibir_carlos(self):
+        return self.client.post(
+            reverse("entrega_recibir"), {"cuentas": [self.de_carlos.pk], "modo": PAGAR, "monto": "8.000", "medio": EFECTIVO}
+        )
+
+    def test_lo_recibido_sale_de_por_recibir(self):
+        respuesta, cuentas = self.ver()
+        self.assertCountEqual(cuentas, [self.de_juan.pk, self.de_carlos.pk])
+        self.assertContains(respuesta, "Por recibir hoy (2)")
+        self.assertContains(respuesta, "1 cuenta pendiente de otros días")
+        volver = self.recibir_carlos()
+        self.assertEqual(volver.url, reverse("entregas"))  # sigue en «Por recibir», con la siguiente
+        respuesta, cuentas = self.ver()
+        self.assertEqual(cuentas, [self.de_juan.pk])
+        self.assertContains(respuesta, "$20.000 pendiente · 1 de 2 recibidas")
+        self.assertContains(respuesta, "Recibidas hoy (1)")
+        self.assertContains(respuesta, "Pendientes de todos los días (2)")
+        self.assertEqual(self.ver(pestana="recibidas")[1], [self.de_carlos.pk])
+        self.assertCountEqual(self.ver(pestana="todo")[1], [self.vieja.pk, self.de_juan.pk])
+
+    def test_enlace_a_una_cuenta_abre_su_pestana(self):
+        self.recibir_carlos()
+        for cuenta, pestana in ((self.de_carlos, "recibidas"), (self.de_juan, "dia")):
+            for pedida in ("dia", "recibidas"):
+                with self.subTest(cuenta=cuenta.pk, pedida=pedida):
+                    respuesta, cuentas = self.ver(cuenta=cuenta.pk, pestana=pedida)
+                    self.assertEqual(respuesta.context["pestana"], pestana)
+                    self.assertIn(cuenta.pk, cuentas)
+                    self.assertContains(respuesta, "ficha-cuenta--elegida", count=1)
+
+    def test_cuenta_sin_fecha_abre_su_dia(self):
+        # Página abierta antes de medianoche: ?cuenta= sin fecha ya no es de «hoy».
+        respuesta, cuentas = self.ver(cuenta=self.vieja.pk)
+        self.assertEqual((respuesta.context["fecha"], cuentas), (self.ayer, [self.vieja.pk]))
+        # Los formularios llevan la fecha: al recibir se vuelve al día que se estaba cerrando.
+        self.assertIn(f"fecha={self.ayer.isoformat()}", respuesta.context["consulta"])
+        self.assertIn(f"fecha={self.hoy.isoformat()}", self.ver()[0].context["consulta"])
+
+    def test_vendedor_filtra_lista_y_cantidades(self):
+        respuesta, cuentas = self.ver(vendedor=self.carlos.pk)
+        self.assertEqual(cuentas, [self.de_carlos.pk])
+        self.assertEqual((respuesta.context["n_dia"], respuesta.context["n_todo"]), (1, 1))
+
+    def test_dia_sin_nada_por_recibir(self):
+        self.client.post(
+            reverse("entrega_recibir"), {"cuentas": [self.vieja.pk], "modo": PAGAR, "monto": "1.600", "medio": EFECTIVO}
+        )
+        respuesta, cuentas = self.ver(fecha=self.ayer.isoformat())
+        self.assertEqual(cuentas, [])
+        self.assertContains(respuesta, "Ya se recibió todo lo del")
+        self.assertContains(respuesta, "Por recibir del")
+        # Al cambiar de día se conserva «Recibidas»; «todos los días» vuelve a «Por recibir».
+        self.assertEqual(self.ver(pestana="recibidas")[0].context["pestana_dia"], "recibidas")
+        self.assertEqual(self.ver(pestana="todo")[0].context["pestana_dia"], "dia")
+
+    def test_revisar_un_dia_desde_juntos(self):
+        respuesta, _ = self.ver(juntos=self.juan.pk)
+        self.assertContains(respuesta, f"?pestana=todo&amp;cuenta={self.vieja.pk}")
+        self.assertContains(respuesta, f"?pestana=todo&amp;vendedor={self.juan.pk}")
 
 
 class ReglasDeEntregasTests(BaseEntregas):
@@ -360,7 +435,7 @@ class VistasEntregasTests(BaseEntregas):
     def test_ficha_muestra_la_antiguedad_y_el_mes(self):
         hace_40 = self.hoy - timedelta(days=40)
         self.despachar(self.carlos, [(self.paquete, 5)], hace_40)
-        pagina = self.client.get(reverse("entregas"))
+        pagina = self.client.get(reverse("entregas"), {"pestana": "todo"})
         self.assertContains(pagina, "Hace 40 días")
         self.assertContains(pagina, dateformat.format(hace_40, "D j b"))
 
@@ -369,7 +444,7 @@ class VistasEntregasTests(BaseEntregas):
         self.despachar(self.carlos, [(self.paquete, 5)], ayer)
         pagina = self.client.get(reverse("entregas"), **self.HTMX)
         # La tira y las flechas llevan a «Este día» de esa fecha (en «Todo pendiente» el día no cambia nada).
-        self.assertContains(pagina, f'href="/entregas/?fecha={ayer.isoformat()}&amp;pestana=dia"')
+        self.assertContains(pagina, f'href="/entregas/?fecha={ayer.isoformat()}"')
         # El navegador de arriba (fuera de la zona que se recarga) viaja aparte para no quedar en otra fecha.
         self.assertContains(pagina, 'hx-select-oob="#mensajes,#navegador-entregas"')
         self.assertContains(pagina, 'id="navegador-entregas"')
@@ -476,7 +551,7 @@ class VistasEntregasTests(BaseEntregas):
         entregas.recibir_cuentas([cuenta], PAGAR, 44640, EFECTIVO, self.gestion)
         # El enlace del crédito por cobrar abre el día de la deuda con su cuenta.
         respuesta = self.client.get(reverse("entregas"))
-        enlace = f"fecha={jueves.isoformat()}&amp;pestana=dia&amp;cuenta={cuenta.pk}"
+        enlace = f"fecha={jueves.isoformat()}&amp;cuenta={cuenta.pk}"
         self.assertContains(respuesta, enlace)
         respuesta = self.client.get(reverse("entregas"), {"fecha": jueves.isoformat(), "pestana": "dia", "cuenta": cuenta.pk})
         self.assertContains(respuesta, "Registrar pago")

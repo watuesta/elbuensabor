@@ -1146,33 +1146,39 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .alerta-dias__texto .icono { width: 20px; height: 20px; flex: none; }
 .alerta-dias__boton { flex: none; background: #fff; }
 
-/* Barra «Por recibir»: pestañas, fichas de cuenta y buscador en una fila. */
-.por-recibir { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; padding: 14px 20px; }
+/* «Cuentas»: título, pestañas y buscador en una fila; debajo, una tarjeta por cuenta en cuadrícula. */
+.por-recibir { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px; padding: 18px 20px; }
 .por-recibir__cabeza { display: flex; flex-direction: column; gap: 1px; }
-.por-recibir__titulo { margin: 0; font-size: 16px; font-weight: 700; }
-.por-recibir__total { font-size: 12px; font-weight: 600; color: var(--texto-suave); white-space: nowrap; }
+.por-recibir__titulo { margin: 0; font-size: 18px; font-weight: 700; }
+.por-recibir__total { font-size: 13px; font-weight: 500; color: var(--texto-suave); white-space: nowrap; }
 .pestanas--suaves { align-self: center; padding: 4px; background: var(--fondo); border-color: transparent; border-radius: 12px; }
 .pestanas--suaves .pestanas__opcion { height: 38px; padding: 0 16px; font-size: 14px; color: var(--texto-suave); }
 .pestanas--suaves .pestanas__opcion[aria-current="page"] { background: #fff; color: var(--vinotinto); box-shadow: 0 1px 3px rgba(59, 7, 16, .12); }
-.fichas-cuenta { list-style: none; margin: 0; padding: 2px; display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 200px; min-width: 0; }
+.fichas-cuenta { list-style: none; margin: 0; padding: 0; flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.fichas-cuenta li { min-width: 0; }
 .ficha-cuenta {
-  display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px 0 5px;
-  border: 1.5px solid var(--borde-fuerte); border-radius: 999px; background: #fff;
-  text-decoration: none; color: var(--texto); font-size: 14px; font-weight: 600; white-space: nowrap;
+  display: flex; align-items: center; gap: 12px; height: 100%; min-height: 80px; padding: 12px 16px;
+  border: 1.5px solid var(--borde-fuerte); border-radius: 14px; background: #fff; text-decoration: none; color: var(--texto);
 }
 .ficha-cuenta:hover { border-color: var(--vinotinto); }
-.fichas-cuenta li { min-width: 0; max-width: 100%; }
-.ficha-cuenta { max-width: 100%; }
-.ficha-cuenta__texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ficha-cuenta__avatar { width: 36px; height: 36px; font-size: 12px; }
-.ficha-cuenta__valor { font-weight: 700; }
-.ficha-cuenta__recibida { display: inline-flex; color: var(--exito); }
-.ficha-cuenta__recibida .icono { width: 16px; height: 16px; }
-.ficha-cuenta--recibida { color: var(--texto-suave); }
-.ficha-cuenta__antiguedad { padding: 3px 9px; border-radius: 999px; background: var(--vinotinto); color: #fff; font-size: 11px; font-weight: 700; }
-.ficha-cuenta--elegida { border: 2.5px solid var(--vinotinto); padding-left: 4px; }
-.fichas-cuenta__vacio { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--texto-suave); }
-.fichas-cuenta__vacio .icono { width: 18px; height: 18px; color: var(--exito); }
+.ficha-cuenta:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; }
+.ficha-cuenta--elegida { border-color: var(--vinotinto); background: #FDF6E0; box-shadow: inset 0 0 0 .5px var(--vinotinto); }
+.ficha-cuenta__avatar { flex: none; width: 44px; height: 44px; font-size: 14px; }
+.ficha-cuenta__datos { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ficha-cuenta__nombre { font-size: 15px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.ficha-cuenta__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; font-size: 13px; color: var(--texto-suave); }
+.ficha-cuenta__meta .pastilla--apodo { align-self: center; min-width: 0; }
+.ficha-cuenta__fecha { flex: none; }
+.ficha-cuenta__cifras { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; }
+.ficha-cuenta__valor { font-size: 17px; font-weight: 700; }
+.ficha-cuenta__recibida { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--exito); }
+.ficha-cuenta__recibida .icono { width: 15px; height: 15px; }
+.ficha-cuenta__estado { padding: 3px 10px; border-radius: 999px; background: var(--crema); color: var(--vinotinto-900); font-size: 12px; font-weight: 700; }
+.ficha-cuenta__estado--vieja { background: var(--vinotinto); color: #fff; }
+.fichas-cuenta__vacio, .por-recibir__otros { flex: 1 1 100%; margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--texto-suave); }
+.fichas-cuenta__vacio .icono { flex: none; width: 18px; height: 18px; color: var(--exito); }
+.por-recibir__otros .icono { flex: none; width: 18px; height: 18px; color: var(--vinotinto); }
+.fichas-cuenta__vacio a, .por-recibir__otros a { font-weight: 700; color: var(--vinotinto); }
 .por-recibir__buscar { margin: 0 0 0 auto; display: flex; flex-direction: column; gap: 4px; width: 280px; max-width: 100%; }
 .entregas__limpiar { align-self: flex-end; font-size: 13px; font-weight: 600; color: var(--vinotinto); }
 .entregas__sin-cuenta { max-width: none; }
@@ -1391,7 +1397,8 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .tira-dias { gap: 8px; }
   .dia-tira { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding: 10px 14px; }
   .por-recibir__buscar { margin-left: 0; flex: 1 1 260px; }
-  .fichas-cuenta { flex-basis: 100%; order: 3; }
+  /* Las pestañas pueden ocupar dos líneas («Pendientes de todos los días»). */
+  .pestanas--suaves .pestanas__opcion { justify-content: center; height: auto; min-height: 38px; padding: 6px 12px; line-height: 1.25; text-align: center; white-space: normal; }
   .cuenta-dia { grid-template-columns: minmax(0, 1fr); }
   .cuenta-dia__cierre { position: static; }
   .cuenta-dia__cierre .cierre { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
@@ -1411,8 +1418,12 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .navegador-dia__fecha label { min-width: 0; padding: 0 10px; }
   .por-recibir { padding: 14px; }
   .por-recibir .pestanas--suaves { flex: 1 1 100%; display: flex; }
-  .pestanas--suaves .pestanas__opcion { flex: 1 1 0; justify-content: center; padding: 0 8px; }
-  .fichas-cuenta { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 2px 14px; }
+  .pestanas--suaves .pestanas__opcion { flex: 1 1 0; padding: 6px; min-height: 44px; font-size: 13px; }
+  /* Se desplazan de lado: con muchos vendedores no empujan el detalle hacia abajo. */
+  .fichas-cuenta { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 2px 14px; flex-basis: calc(100% + 28px); }
+  .fichas-cuenta li { flex: 0 0 min(300px, 90%); }
+  .ficha-cuenta { gap: 10px; padding: 12px; }
+  .ficha-cuenta__avatar { width: 38px; height: 38px; }
   .por-recibir__buscar { flex: 1 1 100%; width: auto; }
   .cuenta-dia__cabeza { flex-wrap: wrap; gap: 12px; padding: 16px; }
   .cuenta-dia__avatar { width: 48px; height: 48px; font-size: 16px; }

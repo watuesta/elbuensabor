@@ -148,6 +148,10 @@ class KpisTests(TestCase):
         self.assertIn(f"Pedido #{pedido.pk} para mañana sin entregar al empleado", titulos)
         self.assertIn("MASA BLANCA POR KG no tiene costo", titulos)
 
+    def test_por_recibir_lleva_a_todo_lo_pendiente(self):
+        self.client.force_login(crear_usuario(R.ADMIN))
+        self.assertContains(self.client.get(reverse("resumen")), reverse("entregas") + "?pestana=todo")
+
     def test_pedido_de_manana_sin_repartidor(self):
         pedido = Pedido(
             producto=self.masa, cantidad=Decimal("3"), fecha_entrega=self.hoy + timedelta(days=1),
