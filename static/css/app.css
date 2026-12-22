@@ -1314,6 +1314,14 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .cuenta-dia:has(> .creditos-cobrar) > .cuenta-dia__cierre { grid-column: 2; grid-row: 1 / span 2; }
 }
 
+/* Entrega reabierta por el Super admin: comentario, quién y qué se había recibido. */
+.reaperturas { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.reaperturas p { margin: 0; }
+.reaperturas__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
+.reaperturas__lista span { display: block; font-size: 13px; color: var(--vinotinto-700); }
+.reabrir__avisos p { margin: 0 0 6px; }
+.reabrir__avisos ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+
 /* Popup «Estado de cuenta». */
 .modal__caja:has(.estado-cuenta) { width: min(760px, 100%); }
 .estado-cuenta { gap: 22px; }

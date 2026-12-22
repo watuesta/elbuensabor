@@ -13,6 +13,7 @@ from django.db.models import Count, Sum
 from django.utils import timezone
 
 from catalogo.models import Producto
+from core.permisos import puede
 
 from .calculos import valor_linea
 from .models import CreditoItem, CuentaDia, Despacho, DespachoItem, Pedido
@@ -76,11 +77,19 @@ def _exigir_abierto(despacho):
         raise ValidationError("Este despacho ya salió. Para cambiarlo usa «Editar despacho».")
 
 
-def exigir_cuenta_sin_recibir(despacho, mensaje=None):
+def exigir_permiso_si_reabierta(cuenta, usuario):
+    """Una entrega reabierta solo la corrige quien puede reabrirla (Super admin)."""
+    if cuenta.reabierta and not puede(usuario, "entregas", "reabrir"):
+        raise ValidationError(
+            f"La entrega de {cuenta.empleado} del {cuenta.fecha:%d/%m/%Y} está reabierta: solo el Super admin puede corregirla."
+        )
+
+
+def exigir_cuenta_sin_recibir(despacho, usuario, mensaje=None):
     """Bloquea la cuenta del día (si existe) hasta el fin de la transacción y exige que no esté recibida.
 
     Recibir la cuenta y guardar devoluciones también la bloquean: así un cambio al despacho no se
-    cruza con el cierre.
+    cruza con el cierre. Devuelve la cuenta, si existe.
     """
     cuenta = CuentaDia.objects.select_for_update().filter(despacho=despacho).first()
     if cuenta and cuenta.recibida:
@@ -88,6 +97,9 @@ def exigir_cuenta_sin_recibir(despacho, mensaje=None):
             mensaje
             or f"La cuenta de {despacho.empleado} del {despacho.fecha:%d/%m/%Y} ya se recibió en Entregas: ese despacho ya no se cambia."
         )
+    if cuenta:
+        exigir_permiso_si_reabierta(cuenta, usuario)
+    return cuenta
 
 
 def _despacho_del_dia_bloqueado(empleado, fecha, usuario):
@@ -116,6 +128,7 @@ def agregar_item(empleado, fecha, producto, cantidad, usuario, origen=DespachoIt
         _exigir_abierto(despacho)
     exigir_cuenta_sin_recibir(
         despacho,
+        usuario,
         f"La cuenta de hoy de {empleado} ya se recibió en Entregas: el pedido no se puede sumar a sus cuentas de hoy. "
         "Entrégaselo mañana o cámbialo a otro repartidor."
         if pedido is not None
@@ -183,8 +196,10 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
         raise ValidationError(f"El motivo puede tener máximo {LARGO_MOTIVO} caracteres.")
     motivo = motivo or "Editado"
 
-    exigir_cuenta_sin_recibir(despacho)
+    cuenta = exigir_cuenta_sin_recibir(despacho, usuario)
     if (despacho.empleado_id, despacho.fecha) != (empleado.pk, fecha):
+        if cuenta and cuenta.reabierta:
+            raise ValidationError("La entrega está reabierta: corrige productos y cantidades, pero no el repartidor ni la fecha.")
         exigir_repartidor(empleado)
         cuenta = CuentaDia.objects.filter(despacho=despacho).first()
         if cuenta and (cuenta.creditos.exists() or despacho.items.filter(devuelto__gt=0).exists()):

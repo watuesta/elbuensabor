@@ -49,7 +49,7 @@
   {% for alerta in alertas %}
     <div class="alerta alerta--error alerta-dias" role="alert">
       <p class="alerta-dias__texto">{% icono "alerta" %}<span><b>{{ alerta.empleado.nombre_con_apodo }} lleva {{ alerta.n_pendientes }} días sin entregar cuentas</b> ({{ alerta.fechas_texto }} {{ alerta.mes|date:"b" }}) · {{ alerta.total|cop }} despachados</span></p>
-      {% if puede_recibir %}
+      {% if puede_recibir_dias %}
         <a class="boton boton--borde boton--chico alerta-dias__boton" href="{% entregas_url nav juntos=alerta.empleado.pk cuenta=0 %}">Recibir los {{ alerta.n_pendientes }} días juntos</a>
       {% endif %}
     </div>
@@ -91,6 +91,7 @@
                 <span class="ficha-cuenta__cifras">
                   <b class="ficha-cuenta__valor">{{ c.despachado|cop }}</b>
                   {% if c.recibida %}<span class="ficha-cuenta__recibida">{% icono "check" %}Recibida</span>
+                  {% elif c.reabierta %}<span class="ficha-cuenta__estado">Reabierta</span>
                   {% elif c.dias > 0 %}<span class="ficha-cuenta__estado ficha-cuenta__estado--vieja">{{ c.dias|antiguedad }}</span>
                   {% else %}<span class="ficha-cuenta__estado">Por recibir</span>{% endif %}
                 </span>

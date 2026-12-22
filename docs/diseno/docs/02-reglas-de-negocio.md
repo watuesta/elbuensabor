@@ -42,6 +42,8 @@ Despachos (ítems del empleado, hoy) ──"Despachar"──► En reparto ─�
 
 Cada combinación **vendedor + día despachado** es una "cuenta del día" con estado `PENDIENTE` → `EN_PROCESO` → `RECIBIDA`.
 
+Una cuenta recibida solo la reabre el **Super admin**, con un comentario. Deja de contar hasta que se recibe otra vez y entonces vuelve a contar en su **fecha original**, con el porcentaje que ya se le había aplicado.
+
 - Se navega día por día y se ven también los días anteriores sin entregar, con su antigüedad ("hace 2 días").
 - Se puede cerrar un día a la vez o **varios días juntos** (una recepción que cubre varias cuentas).
 - **Devoluciones**: por producto, unidades devueltas (≤ entregadas). Valor devuelto = devueltas × precio unitario de la línea.

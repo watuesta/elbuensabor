@@ -258,6 +258,24 @@ document.addEventListener("alpine:init", () => {
     anteriores: datos.anteriores || [],
     cobrar: (datos.cobrar || []).map(String),
 
+    // Entrega reabierta: conserva lo escrito si la página se recarga (guardar una devolución, un crédito…).
+    init() {
+      if (!datos.recordar) return;
+      const campos = ["modo", "monto", "medio", "efectivo", "transferencia", "cobrar"];
+      try {
+        const escrito = JSON.parse(sessionStorage.getItem(datos.recordar) || "{}");
+        campos.forEach((campo) => { if (campo in escrito) this[campo] = escrito[campo]; });
+        const vigentes = this.anteriores.map((c) => String(c.id));
+        this.cobrar = this.cobrar.filter((id) => vigentes.includes(id));
+      } catch (e) {}
+      const guardar = () => {
+        try {
+          sessionStorage.setItem(datos.recordar, JSON.stringify(Object.fromEntries(campos.map((c) => [c, this[c]]))));
+        } catch (e) {}
+      };
+      campos.forEach((campo) => this.$watch(campo, guardar));
+    },
+
     vendidoItem(item) {
       const n = Math.max(0, Math.round((numero(item.cantidad) - numero(item.devuelto)) * 100) / 100);
       return String(n).replace(".", ",");

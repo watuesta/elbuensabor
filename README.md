@@ -266,6 +266,18 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
 - **Recibir varios días juntos** con una sola entrega de dinero.
 - **Foto al recibir:** la cuenta guarda sus totales y el porcentaje aplicado; cambiar después el
   porcentaje del empleado no altera lo cerrado. Una cuenta recibida bloquea su despacho.
+- **Reabrir una entrega (solo Super admin):** «Reabrir entrega» en una cuenta recibida, con un **comentario
+  obligatorio** que queda a la vista con quién, cuándo y lo que se había recibido (`Reapertura`).
+  - Mientras está reabierta, nadie más la cambia (devoluciones, créditos, despacho ni cierre) y su dinero y
+    su ganancia no cuentan. El formulario llega con lo que se había registrado.
+  - Al recibirla otra vez se corrige la **misma** recepción y los mismos movimientos de ganancia: todo sigue
+    contando en su **fecha original**. Conserva el porcentaje que ya se había aplicado.
+  - Los días recibidos con un solo pago se reabren y se reciben juntos. Los créditos anteriores que trajo
+    cobrados vuelven a pendientes y llegan marcados; hasta entonces no se pueden cobrar por otro lado, para no
+    contar ese dinero dos veces. En el despacho se cambian productos y cantidades, no el
+    repartidor ni la fecha.
+  - Si su ganancia ya se había pagado, el saldo puede quedar negativo; se cuadra al recibirla o se descuenta
+    de sus próximas ganancias. El Resumen y el reporte lo muestran aparte, como «pagado de más».
 - **Ganancia acumulada:** libro por vendedor (causada − pagada). Se paga en Entregas, todo o una
   parte, desde el popup «Estado de cuenta».
 - **Créditos anteriores que trae el repartidor:** en «Recibir el dinero», el bloque «¿Trae pago de

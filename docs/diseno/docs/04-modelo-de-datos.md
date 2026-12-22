@@ -102,6 +102,10 @@ class Recepcion(Auditable):                   # puede cubrir varios días ("reci
     monto_efectivo, monto_transferencia       # si es mixto
     diferencia
 
+class Reapertura(Auditable):                  # el Super admin reabrió una entrega recibida
+    recepcion = FK(Recepcion, related_name="reaperturas")   # Recepcion.reabierta mientras se corrige
+    comentario; antes (JSON: lo que se había recibido)
+
 class ComisionMovimiento(Auditable):          # libro de comisiones del vendedor
     empleado; cuenta = FK(CuentaDia, null=True)
     tipo = [CAUSADA, PAGADA]; valor

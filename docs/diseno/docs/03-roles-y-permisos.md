@@ -22,7 +22,7 @@ La app tiene 4 roles. Cada usuario tiene uno solo, y solo el Super admin crea us
 | Despachos | Total | Total | Agregar productos al empleado, editar, eliminar y despachar | — |
 | En reparto | Ver | Ver | Ver | — |
 | Calendario de pedidos | Total | Total | Crear, editar, entregar al empleado y cancelar pedidos | Ver en pantalla y crear pedidos |
-| Entregas (recibir cuentas) | Total | Total | Recibir cuentas, registrar devoluciones y créditos, pagar o acumular comisión | — |
+| Entregas (recibir cuentas) | Total, único que reabre una entrega recibida | Total, sin reabrir | Recibir cuentas, registrar devoluciones y créditos, pagar o acumular comisión | — |
 | Créditos de clientes | Total | Total | Registrar y consultar | — |
 | Productos | Total | Total | Ver, buscar y crear | — |
 | Empleados | Total | Total, único que cambia el porcentaje | Crear y editar datos, sin cambiar el porcentaje | — |
@@ -131,6 +131,7 @@ Es un usuario pensado para una pantalla en la fábrica: inicia sesión y ve solo
 
 - **Registro de autoría:** todo lo que se crea o edita guarda el usuario y la fecha y hora. Aplica a despachos, pedidos, cuentas recibidas, créditos, empleados, clientes y productos.
 - **Menú por rol:** cada usuario solo ve en el menú las vistas a las que tiene acceso. Entrar por enlace directo a otra vista devuelve “sin permiso”.
+- **Reabrir una entrega recibida:** solo Super admin, con un comentario obligatorio. Mientras está reabierta, nadie más la cambia ni la recibe.
 - **Cambio de porcentaje:** solo Admin y Super admin. El cambio aplica desde ese momento, sin recalcular comisiones ya pagadas o acumuladas.
 - **Buscadores:** todos los campos para elegir empleado, producto o cliente son desplegables con búsqueda y autocompletar.
 - **Inicio de sesión:** cada persona entra con su propio usuario. Un usuario desactivado no puede entrar.

@@ -14,7 +14,7 @@ from personas.models import Empleado
 
 from . import calculos
 from .entregas import saldo_comision
-from .models import ComisionMovimiento, Venta, VentaItem
+from .models import ComisionMovimiento, Recepcion, Venta, VentaItem
 from .servicios import LARGO_MOTIVO, TOTAL_MAXIMO, _guardar, precio_actual, total_linea
 
 LARGO_NOTA = 200
@@ -83,6 +83,9 @@ def anular_venta(venta, motivo, usuario):
     if venta.comision:
         vendedor = Empleado.objects.select_for_update().get(pk=venta.vendedor_id)
         saldo = saldo_comision(vendedor)
+        if saldo < venta.comision and Recepcion.objects.filter(vendedor=vendedor, reabierta=True).exists():
+            # Su saldo no cuenta la entrega que se está corrigiendo: todavía no se sabe si alcanza.
+            raise ValidationError(f"{vendedor} tiene una entrega reabierta: cuando se reciba otra vez, podrás anular esta venta.")
         if saldo < venta.comision:
             raise ValidationError(
                 f"A {vendedor} ya se le pagó la ganancia de esta venta ({formato_cop(venta.comision)}) y su saldo es "

@@ -160,6 +160,10 @@ class Recepcion(Auditable):
     diferencia = models.IntegerField("diferencia")  # recibido − esperado: positiva sobra, negativa falta
     # Créditos de días anteriores que el repartidor trajo cobrados en esta entrega (solo su valor, sin comisión).
     total_creditos_cobrados = models.PositiveIntegerField("créditos anteriores cobrados", default=0)
+    # El Super admin la reabrió para corregirla: no cuenta como dinero recibido hasta que se reciba otra vez.
+    # Sigue siendo la misma recepción, así que conserva su fecha original (creado_en).
+    reabierta = models.BooleanField("reabierta", default=False)
+    history = HistoricalRecords(verbose_name="historial de la recepción")
 
     class Meta:
         verbose_name = "recepción de cuentas"
@@ -168,6 +172,28 @@ class Recepcion(Auditable):
 
     def __str__(self):
         return f"{self.vendedor} · {self.monto_recibido}"
+
+
+class Reapertura(Auditable):
+    """Una entrega recibida que el Super admin reabrió para corregirla: por qué, quién, cuándo y qué decía antes."""
+
+    recepcion = models.ForeignKey(Recepcion, on_delete=models.PROTECT, related_name="reaperturas")
+    comentario = models.CharField("comentario", max_length=300)
+    # Lo que se había recibido: monto, medio_pago, efectivo, transferencia, esperado, diferencia, modo,
+    # creditos (ids de los anteriores que trajo cobrados) y cuentas (totales de cada día).
+    antes = models.JSONField("valores anteriores")
+
+    class Meta:
+        verbose_name = "reapertura de entrega"
+        verbose_name_plural = "reaperturas de entregas"
+        ordering = ["creado_en", "pk"]
+
+    def __str__(self):
+        return f"{self.recepcion} · {self.comentario}"
+
+    @property
+    def medio_anterior(self):
+        return Recepcion.Medio(self.antes["medio_pago"]).label
 
 
 class CuentaDia(Auditable):
@@ -208,6 +234,11 @@ class CuentaDia(Auditable):
     @property
     def recibida(self):
         return self.estado == self.Estado.RECIBIDA
+
+    @property
+    def reabierta(self):
+        """Ya se había recibido y el Super admin la reabrió: conserva su recepción y el porcentaje aplicado."""
+        return not self.recibida and self.recepcion_id is not None
 
     @property
     def empleado(self):
@@ -269,7 +300,7 @@ class Credito(Auditable):
     @property
     def cobrado_antes_de_entregar(self):
         """El negocio lo cobró antes de recibir la cuenta del vendedor (solo trazabilidad)."""
-        recepcion = self.cuenta.recepcion if self.cuenta.recibida else None
+        recepcion = self.cuenta.recepcion  # una cuenta reabierta conserva la suya
         return self.pagado and (recepcion is None or self.pagado_en < recepcion.creado_en)
 
 
@@ -361,7 +392,8 @@ class ComisionMovimiento(Auditable):
     """Libro de la ganancia del vendedor. Saldo por pagar = Σ causadas − Σ reversadas − Σ pagadas.
 
     Nunca se borra un movimiento: anular una venta genérica agrega uno REVERSADA, así los periodos
-    ya cerrados conservan sus números.
+    ya cerrados conservan sus números. La ganancia de una entrega reabierta deja de contar hasta que se
+    reciba otra vez (entregas.sumas_libro); entonces se corrige en su mismo movimiento, con su fecha.
     """
 
     class Tipo(models.TextChoices):

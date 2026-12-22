@@ -15,11 +15,13 @@
         <span class="cuenta-dia__meta">Una sola entrega de dinero para todos estos días · Vendido {{ juntas_vendido|cop }}</span>
       </div>
       <div class="cuenta-dia__botones">
-        <a class="boton boton--borde boton--chico" href="{% entregas_url nav pestana='todo' vendedor=primera.empleado.pk juntos=0 %}">Recibir uno a uno</a>
+        {% if not corrigiendo %}<a class="boton boton--borde boton--chico" href="{% entregas_url nav pestana='todo' vendedor=primera.empleado.pk juntos=0 %}">Recibir uno a uno</a>{% endif %}
         <button type="button" class="boton boton--borde boton--chico"
                 hx-get="{% url 'entregas_estado' primera.empleado.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">Estado de cuenta{% icono "derecha" %}</button>
       </div>
     </header>
+
+    {% include "operacion/_reaperturas.html" %}
 
     <section class="tarjeta paso" aria-labelledby="paso-dias">
       <div class="paso__cabeza">

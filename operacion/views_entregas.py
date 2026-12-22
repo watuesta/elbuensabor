@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from core.formato import formato_porcentaje
 from core.permisos import puede, requiere_permiso
+from core.popups import redirigir
 from personas.models import Empleado
 
 from . import entregas as servicio
@@ -37,8 +38,25 @@ def parametros(request):
         "pestana": datos.get("pestana") if datos.get("pestana") in PESTANAS else "dia",
         "vendedor": pk_o_none(datos.get("vendedor")),
         "cuenta": pk_o_none(datos.get("cuenta")),
-        "juntos": pk_o_none(datos.get("juntos")),
+        "juntos": leer_juntos(datos.get("juntos")),
     }
+
+
+def leer_juntos(texto):
+    """«Recibir juntos»: el id del repartidor, o «r<id>» para los días de una entrega reabierta."""
+    texto = str(texto or "")
+    if texto.startswith("r"):
+        return texto if pk_o_none(texto[1:]) else None
+    return pk_o_none(texto)
+
+
+def dias_juntos(pendientes, juntos):
+    """Las cuentas que se reciben con un solo pago. Una entrega reabierta no se mezcla con las demás."""
+    if not juntos:
+        return []
+    if isinstance(juntos, str):
+        return [c for c in pendientes if c.recepcion_id == int(juntos[1:])]
+    return [c for c in pendientes if c.empleado.pk == juntos and not c.reabierta]
 
 
 def consulta(fecha=None, pestana="dia", vendedor=None, cuenta=None, juntos=None, fijar_fecha=False, **_):
@@ -151,7 +169,7 @@ def render_entregas(request, cierre=None):
     pendientes = [con_datos(c, hoy) for c in base.filter(pk__in=servicio.pendientes()).order_by("despacho__fecha", "pk")]
 
     # Lo que se ve en el detalle: varios días juntos, una cuenta elegida o (abajo) la primera de la lista.
-    juntas = [c for c in pendientes if c.empleado.pk == p["juntos"]] if p["juntos"] else []
+    juntas = dias_juntos(pendientes, p["juntos"])
     seleccion = None
     if p["cuenta"] and not juntas:
         seleccion = base.filter(pk=p["cuenta"], despacho__estado=Despacho.Estado.EN_REPARTO).first()
@@ -181,7 +199,7 @@ def render_entregas(request, cierre=None):
 
     # Repartidores con varios días sin entregar (alerta con «Recibir los N días juntos»).
     alertas = []
-    for grupo in agrupar(pendientes):
+    for grupo in agrupar(c for c in pendientes if not c.reabierta):
         if len(grupo["cuentas"]) >= 2:
             fechas = [c.fecha for c in grupo["cuentas"]]
             grupo["fechas_texto"] = fechas_en_texto(fechas)
@@ -220,7 +238,8 @@ def render_entregas(request, cierre=None):
         "nav": nav,
         "creditos_por_cobrar": Credito.objects.filter(pagado=False).select_related("cliente", "vendedor", "cuenta__despacho").order_by("fecha", "pk"),
         "version": servicio.version(),
-        "puede_recibir": puede(request.user, "entregas", "recibir"),
+        "puede_recibir": puede(request.user, "entregas", "recibir"),  # la cuenta en pantalla (abajo, si está reabierta)
+        "puede_recibir_dias": puede(request.user, "entregas", "recibir"),  # las alertas de cualquier repartidor
         "puede_credito": puede(request.user, "creditos", "crear"),
         "puede_editar_credito": puede(request.user, "creditos", "editar"),
         "puede_cobrar": puede(request.user, "creditos", "cobrar"),
@@ -229,6 +248,18 @@ def render_entregas(request, cierre=None):
         "modos": CuentaDia.ModoComision,
         "medios": Recepcion.Medio.choices,
     }
+    # Entrega reabierta: solo la cambia quien puede reabrirla, y llega con lo que se había recibido.
+    corrigiendo = juntas[0] if juntas else seleccion
+    corrigiendo = corrigiendo if corrigiendo is not None and corrigiendo.reabierta else None
+    contexto["puede_reabrir"] = puede(request.user, "entregas", "reabrir")
+    contexto["corrigiendo"] = corrigiendo
+    if corrigiendo:
+        for permiso in ("puede_recibir", "puede_credito", "puede_editar_credito", "puede_cobrar"):
+            contexto[permiso] = contexto[permiso] and contexto["puede_reabrir"]
+        cierre = cierre or cierre_anterior(corrigiendo)
+    actual = juntas[0] if juntas else seleccion
+    if actual is not None and actual.recepcion_id:
+        contexto["reaperturas"] = actual.recepcion.reaperturas.select_related("creado_por")
     cierre = cierre or {}
     if juntas:
         contexto.update(detalle_juntos(juntas, cierre))
@@ -249,8 +280,29 @@ def render_entregas(request, cierre=None):
     return respuesta
 
 
+def cierre_anterior(cuenta):
+    """El formulario de una entrega reabierta, con lo que se había registrado la última vez."""
+    antes = cuenta.recepcion.reaperturas.last().antes
+    mixto = antes["medio_pago"] == Recepcion.Medio.MIXTO
+
+    def pesos(valor):
+        return servicio.formato_cop(valor).removeprefix("$")
+
+    return {
+        "modo": antes["modo"],
+        "monto": pesos(antes["monto"]),
+        "medio": antes["medio_pago"],
+        "efectivo": pesos(antes["efectivo"]) if mixto else "",
+        "transferencia": pesos(antes["transferencia"]) if mixto else "",
+        "creditos": antes["creditos"],
+        # Lo que se escriba en el cierre se recuerda en esta pestaña del navegador: guardar una devolución o
+        # un crédito recarga la página y no debe devolver el monto viejo (static/js/app.js).
+        "recordar": f"cierre-{cuenta.recepcion_id}-{cuenta.recepcion.reaperturas.count()}",
+    }
+
+
 def datos_cierre(cierre, modo_por_defecto=CuentaDia.ModoComision.PAGAR_HOY):
-    marcados = cierre.getlist("cobrar_credito") if hasattr(cierre, "getlist") else []
+    marcados = cierre.getlist("cobrar_credito") if hasattr(cierre, "getlist") else cierre.get("creditos", [])
     return {
         "cobrar": [pk for pk in map(pk_o_none, marcados) if pk],  # créditos anteriores que trae (con error, se conservan)
         "modo": cierre.get("modo") or modo_por_defecto,
@@ -258,6 +310,7 @@ def datos_cierre(cierre, modo_por_defecto=CuentaDia.ModoComision.PAGAR_HOY):
         "medio": cierre.get("medio") or Recepcion.Medio.EFECTIVO,
         "efectivo": cierre.get("efectivo", ""),
         "transferencia": cierre.get("transferencia", ""),
+        "recordar": cierre.get("recordar", "") if not hasattr(cierre, "getlist") else "",
     }
 
 
@@ -291,8 +344,15 @@ def ganancia_pagada_al_recibir(cuenta):
 
 def creditos_anteriores(vendedor, cuentas, cierre):
     """Créditos de días ya recibidos que el repartidor puede traer cobrados (y su parte para Alpine)."""
-    lista = list(servicio.creditos_para_cobrar_en_entrega(vendedor, cuentas))
+    recepcion = cuentas[0].recepcion if cuentas[0].reabierta else None
+    lista = list(servicio.creditos_para_cobrar_en_entrega(vendedor, cuentas, recepcion))
+    # Los que traía una entrega reabierta y ya no se pueden marcar: se avisa, porque el monto los incluía.
+    faltan = servicio.creditos_que_trajo(recepcion) - {c.pk for c in lista}
+    quedan = [f"{c.cliente} ({servicio.formato_cop(c.valor)}), ya cobrado" for c in Credito.objects.filter(pk__in=faltan).select_related("cliente")]
+    if len(faltan) > len(quedan):
+        quedan.append(f"{len(faltan) - len(quedan)} que ya no existe{'n' if len(faltan) - len(quedan) > 1 else ''}")
     return {
+        "creditos_que_faltan": quedan,
         "creditos_anteriores": lista,
         "anteriores_js": [{"id": c.pk, "valor": c.valor} for c in lista],
         "cobrar": [pk for pk in cierre["cobrar"] if pk in {c.pk for c in lista}],
@@ -318,6 +378,9 @@ def detalle_cuenta(cuenta, cierre):
         "ganancia_acumulada": t.comision - ganancia_pagada_al_recibir(cuenta) if cuenta.recibida else 0,
         "cobrados": cobrados_antes([cuenta]),
     }
+    if cuenta.reabierta:
+        n = cuenta.recepcion.cuentas.count()
+        contexto["reabiertas_juntas"] = n if n > 1 else 0
     if cuenta.recibida and cuenta.recepcion_id:
         contexto["cobrados_en_entrega"] = list(cuenta.recepcion.creditos_cobrados.select_related("cliente", "cuenta__despacho"))
         contexto["recibidas_juntas"] = list(
@@ -406,9 +469,14 @@ def _guardar_devoluciones_del_post(request, cuenta):
 @requiere_permiso("entregas", "recibir")
 def guardar_devoluciones(request, pk):
     cuenta = _cuenta_o_404(pk)
+    # «Recibir los N días» de una entrega reabierta: guarda lo escrito en este día antes de pasar a todos.
+    a_juntos = "a_juntos" in request.POST and cuenta.reabierta
     try:
         cambiados = _guardar_devoluciones_del_post(request, cuenta)
-        messages.success(request, "Devoluciones guardadas." if cambiados else "No había cambios en las devoluciones.")
+        if cambiados or not a_juntos:
+            messages.success(request, "Devoluciones guardadas." if cambiados else "No había cambios en las devoluciones.")
+        if a_juntos:
+            return volver_a(request, pestana="todo", cuenta=None, juntos=f"r{cuenta.recepcion_id}")
     except ValidationError as error:
         avisar(request, error)
     return volver_a(request, cuenta=cuenta.pk)
@@ -434,6 +502,7 @@ def recibir(request):
     cuentas = list(
         CuentaDia.objects.filter(pk__in=[i for i in ids if i], despacho__estado=Despacho.Estado.EN_REPARTO).select_related("despacho__empleado")
     )
+    corregida = any(c.reabierta for c in cuentas)
     try:
         if len(cuentas) == 1:
             _guardar_devoluciones_del_post(request, cuentas[0])
@@ -457,12 +526,38 @@ def recibir(request):
     )
     messages.success(
         request,
-        f"Cuenta{'s' if len(cuentas) > 1 else ''} de {recepcion.vendedor} recibida{'s' if len(cuentas) > 1 else ''} ({dias} {cuentas[0].fecha:%m/%Y}). "
+        f"Cuenta{'s' if len(cuentas) > 1 else ''} de {recepcion.vendedor} {'corregida' if corregida else 'recibida'}{'s' if len(cuentas) > 1 else ''} ({dias} {cuentas[0].fecha:%m/%Y}). "
         f"Recibido {servicio.formato_cop(recepcion.monto_recibido)}"
         + (f", con {servicio.formato_cop(recepcion.total_creditos_cobrados)} de créditos anteriores" if recepcion.total_creditos_cobrados else "")
         + f". {cuadre}",
     )
     return volver_a(request, cuenta=None, juntos=None)
+
+
+@requiere_permiso("entregas", "reabrir")
+def reabrir_entrega(request, pk):
+    """Popup para reabrir una entrega recibida, con el comentario obligatorio. Solo Super admin."""
+    cuenta = _cuenta_o_404(pk)
+    if not cuenta.recibida:
+        messages.error(request, "Esa cuenta no está recibida: no hay nada que reabrir.")
+        return redirigir(request, url_entregas(fecha=cuenta.fecha, cuenta=cuenta.pk))
+    errores = []
+    if request.method == "POST":
+        try:
+            servicio.reabrir_entrega(cuenta.recepcion, request.POST.get("comentario"), request.user)
+            messages.success(request, f"Entrega de {cuenta.empleado} reabierta: corrígela y vuelve a recibirla.")
+            return redirigir(request, url_entregas(fecha=cuenta.fecha, cuenta=cuenta.pk))
+        except ValidationError as error:
+            errores = mensajes_de(error)
+    contexto = {
+        "recepcion": cuenta.recepcion,
+        "comentario": request.POST.get("comentario", ""),
+        "largo_comentario": servicio.LARGO_COMENTARIO,
+        "errores": errores,
+        "volver": url_entregas(fecha=cuenta.fecha, cuenta=cuenta.pk),
+        **servicio.al_reabrir(cuenta.recepcion),
+    }
+    return render_popup(request, "operacion/reabrir_entrega.html", contexto)
 
 
 @requiere_permiso("entregas", "pagar_comision")

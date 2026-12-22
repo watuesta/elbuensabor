@@ -12,6 +12,17 @@ def entregas_url(nav, **cambios):
 
 
 @register.filter
+def se_puede_cambiar(despacho, usuario):
+    """Si el despacho y sus créditos se pueden cambiar: no recibido y, si está reabierto, solo quien reabre."""
+    from core.permisos import puede
+
+    cuenta = getattr(despacho, "cuenta", None)
+    if cuenta is None:
+        return True
+    return not cuenta.recibida and (not cuenta.reabierta or puede(usuario, "entregas", "reabrir"))
+
+
+@register.filter
 def antiguedad(dias):
     if dias <= 0:
         return "Hoy"
