@@ -270,7 +270,7 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
   font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
 }
 .tabla .num { text-align: right; }
-.tabla .col-id { font-size: 13px; font-weight: 600; color: var(--texto-suave); width: 1%; }
+.tabla .col-id { white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--texto-suave); width: 1%; }
 .tabla thead .col-id { font-size: 12px; color: var(--vinotinto-700); }
 .tabla .fila-activa td, .tabla .fila-activa th { background: #FDF7E6; }
 .sin-dato { font-size: 13px; font-weight: 600; color: var(--error); }
@@ -715,7 +715,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 /* Columnas de ancho fijo o proporcional, iguales en todas las filas: así quedan alineadas aunque
    cada pedido tenga acciones distintas (Entregar + editar + cancelar, Ver o «Descartado»). */
 .pedido, .pedidos__cabeza {
-  display: grid; grid-template-columns: 44px minmax(0, 1.6fr) minmax(96px, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 128px 196px;
+  display: grid; grid-template-columns: 64px minmax(0, 1.6fr) minmax(96px, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 128px 196px;
   align-items: center; gap: 4px 16px; padding: 14px 12px; border-bottom: 1px solid var(--borde); font-size: 14px;
 }
 .pedidos__cabeza {
@@ -728,7 +728,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .pedido__hora { font-size: 12px; color: var(--texto-suave); }
 .pedido__cliente, .pedido__empleado { overflow-wrap: anywhere; }
 .sin-repartidor { color: var(--vinotinto); font-weight: 600; }
-.pedido__id { font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+.pedido__id { white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--texto-suave); }
 .pedido__producto { display: flex; flex-direction: column; gap: 2px; }
 .pedido__meta, .pedido__nota { font-size: 12px; color: var(--texto-suave); }
 .pedido__nota { color: var(--vinotinto); }
@@ -759,7 +759,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .combobox__crear-botones { display: flex; justify-content: flex-end; gap: 8px; }
 
 @media (max-width: 1199px) {
-  .pedido, .pedidos__cabeza { grid-template-columns: 40px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 120px; }
+  .pedido, .pedidos__cabeza { grid-template-columns: 64px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 120px; }
   .pedido__cliente, .pedidos__cabeza__cliente, .pedidos__cabeza__acciones { display: none; }
   .pedido__acciones { grid-column: 2 / -1; justify-content: flex-start; }
 }

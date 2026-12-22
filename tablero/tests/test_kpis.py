@@ -156,7 +156,7 @@ class KpisTests(TestCase):
         titulos = [a.titulo for a in kpis.para_atender(self.hoy, urls_alertas())]
         self.assertIn("Juan Carlos lleva 2 días sin entregar cuentas", titulos)
         self.assertIn("Crédito de Cliente Uno sin pagar", titulos)
-        self.assertIn(f"Pedido #{pedido.pk} para mañana sin entregar al empleado", titulos)
+        self.assertIn(f"Pedido {pedido.codigo} para mañana sin entregar al empleado", titulos)
         self.assertIn("MASA BLANCA POR KG no tiene costo", titulos)
 
     def test_por_recibir_lleva_a_todo_lo_pendiente(self):

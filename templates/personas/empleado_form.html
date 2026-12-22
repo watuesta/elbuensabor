@@ -3,8 +3,8 @@
 
 {% block campos %}
   <div class="campo">
-    <span class="campo__etiqueta">ID</span>
-    <input class="campo__fijo" value="{% if objeto %}#{{ objeto.pk }}{% else %}Automático{% endif %}" disabled aria-label="ID">
+    <span class="campo__etiqueta">Código</span>
+    <input class="campo__fijo" value="{% if objeto %}{{ objeto.codigo }}{% else %}Automático{% endif %}" disabled aria-label="Código">
   </div>
   <div class="campos-par">
     {% include "componentes/campo.html" with campo=form.primer_nombre %}

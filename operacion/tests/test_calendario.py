@@ -205,6 +205,12 @@ class CorreccionesCalendarioTests(BaseCalendario):
         )
         self.assertEqual(despacho.items.count(), 2)
 
+    def test_editar_despacho_muestra_el_codigo_del_pedido(self):
+        pedido = self.pedido()
+        item = servicios.entregar_al_empleado(pedido, self.gestion)
+        self.client.force_login(self.gestion)
+        self.assertContains(self.client.get(reverse("despacho_editar", args=[item.despacho_id])), pedido.codigo)
+
     def test_editar_no_deshace_una_entrega(self):
         pedido = self.pedido()
         self.client.force_login(self.gestion)
@@ -355,7 +361,7 @@ class CanceladosYMasPedidosTests(BaseCalendario):
         self.assertContains(pagina, f"+{casilla['mas']} más")
         popup = self.client.get(reverse("pedidos_dia", args=[dia.isoformat()]), HTTP_HX_REQUEST="true")
         for pedido in pedidos:
-            self.assertContains(popup, f"#{pedido.pk} ")
+            self.assertContains(popup, f"{pedido.codigo} ")
         self.assertContains(popup, "Programar otro este día")
 
     def test_hasta_tres_caben_sin_mas(self):

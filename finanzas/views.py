@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 
 from core.busqueda import filtrar_por_texto
 from core.catalogo import CatalogoView, vista_eliminar
+from core.codigos import buscar_codigo
 from core.formato import formato_cop
 from core.permisos import requiere_permiso
 from core.popups import redirigir, render_popup, volver_seguro
@@ -59,7 +60,9 @@ class MovimientosView(CatalogoView):
         if self.solo_por_pagar():
             return qs.filter(pagada=False).order_by(F("fecha_limite").asc(nulls_last=True), "fecha", "pk")
         primero = self.mes()
-        return qs.filter(fecha__year=primero.year, fecha__month=primero.month)
+        # Un registro buscado por su código sale aunque sea de otro mes.
+        pk, _ = buscar_codigo(self.modelo, self.texto_busqueda())
+        return qs.filter(Q(fecha__year=primero.year, fecha__month=primero.month) | Q(pk=pk))
 
     def despues_de_guardar(self, objeto, creado):
         return redirigir(self.request, f"{reverse(self.url_lista)}?mes={objeto.fecha:%Y-%m}")
@@ -183,7 +186,7 @@ class NominaView(MovimientosView):
             except ValidationError as error:
                 form.add_error(None, error)
             else:
-                texto = f"Pago {'registrado' if objeto is None else 'guardado'}: {pago.empleado} · {pago.get_concepto_display()}."
+                texto = f"Pago {pago.codigo} {'registrado' if objeto is None else 'guardado'}: {pago.empleado} · {pago.get_concepto_display()}."
                 if pago.descuento_anticipos:
                     texto += f" Se descontó un anticipo de {formato_cop(pago.descuento_anticipos)}."
                 messages.success(request, texto)

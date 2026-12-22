@@ -86,8 +86,8 @@ class CorreccionesEnVivoTests(TestCase):
         # Cancelar en «otra pestaña»: deja el mensaje pendiente (no se sigue la redirección).
         self.client.post(reverse("pedido_cancelar", args=[pedido.pk]))
         refresco = self.client.get(reverse("calendario"), HTTP_HX_REQUEST="true", HTTP_X_EN_VIVO="1")
-        self.assertNotContains(refresco, f"Pedido #{pedido.pk} cancelado.")
-        self.assertContains(self.client.get(reverse("calendario")), f"Pedido #{pedido.pk} cancelado.")  # sigue pendiente
+        self.assertNotContains(refresco, f"Pedido {pedido.codigo} cancelado.")
+        self.assertContains(self.client.get(reverse("calendario")), f"Pedido {pedido.codigo} cancelado.")  # sigue pendiente
 
     def test_actualizar_en_entregas_va_a_la_vista(self):
         self.assertContains(self.client.get(reverse("entregas")), f'href="{reverse("entregas")}')

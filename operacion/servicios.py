@@ -62,7 +62,7 @@ def _guardar(objeto, usuario, motivo=""):
 def _exigir_no_calendario(item):
     if item.pedido_id:
         raise ValidationError(
-            f"{item.producto} viene del pedido #{item.pedido_id} del calendario y ya está entregado: no se cambia ni se quita."
+            f"{item.producto} viene del pedido {item.codigo_pedido} del calendario y ya está entregado: no se cambia ni se quita."
         )
 
 
@@ -287,9 +287,9 @@ def entregar_al_empleado(pedido, usuario):
     """
     pedido = _pedido_bloqueado(pedido)
     if not pedido.activo:
-        raise ValidationError(f"El pedido #{pedido.pk} está {pedido.get_estado_display().lower()}: ya no se puede entregar.")
+        raise ValidationError(f"El pedido {pedido.codigo} está {pedido.get_estado_display().lower()}: ya no se puede entregar.")
     if pedido.empleado is None:
-        raise PedidoSinRepartidor(f"El pedido #{pedido.pk} no tiene repartidor: asígnalo antes de entregarlo.")
+        raise PedidoSinRepartidor(f"El pedido {pedido.codigo} no tiene repartidor: asígnalo antes de entregarlo.")
     item = agregar_item(
         pedido.empleado,
         timezone.localdate(),
@@ -311,7 +311,7 @@ def cancelar_pedido(pedido, usuario):
     """ACTIVO → CANCELADO. Un pedido cancelado no se asigna a nadie y no tiene vuelta atrás."""
     pedido = _pedido_bloqueado(pedido)
     if not pedido.activo:
-        raise ValidationError(f"El pedido #{pedido.pk} está {pedido.get_estado_display().lower()}: ya no se puede cancelar.")
+        raise ValidationError(f"El pedido {pedido.codigo} está {pedido.get_estado_display().lower()}: ya no se puede cancelar.")
     pedido.estado = Pedido.Estado.CANCELADO
     return _guardar(pedido, usuario)
 

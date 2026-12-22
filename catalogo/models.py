@@ -1,10 +1,11 @@
 from django.db import models
 from django.db.models.functions import Lower
 
+from core.codigos import ConCodigo
 from core.models import Auditable
 
 
-class Producto(Auditable):
+class Producto(ConCodigo, Auditable):
     class Tipo(models.TextChoices):
         MASA = "MASA", "Masa"
         AREPAS = "AREPAS", "Arepas"

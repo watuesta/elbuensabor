@@ -7,11 +7,12 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
+from core.codigos import ConCodigo
 from core.models import Auditable
 from personas.models import Empleado
 
 
-class Proveedor(Auditable):
+class Proveedor(ConCodigo, Auditable):
     nombre = models.CharField("nombre del proveedor", max_length=120)
     telefono = models.CharField("teléfono", max_length=20, blank=True)
     nota = models.CharField("qué vende", max_length=200, blank=True)
@@ -46,7 +47,7 @@ class Proveedor(Auditable):
         super().validate_constraints(exclude=set(exclude or ()) - {"activo"})
 
 
-class Movimiento(Auditable):
+class Movimiento(ConCodigo, Auditable):
     """Salida de dinero del negocio: fecha, valor, medio de pago y nota."""
 
     class Medio(models.TextChoices):

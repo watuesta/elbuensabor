@@ -28,7 +28,7 @@
               <span class="avatar avatar--vino" aria-hidden="true">{{ item.iniciales }}</span>
               <span class="persona__datos">
                 <b>{{ item.nombre_completo }}</b>{% include "componentes/apodo.html" with apodo=item.apodo compacto=True %}
-                <span class="persona__meta">#{{ item.pk }} · {{ item.get_tipo_display }} · Registrado por {{ item.creado_por.firma }}</span>
+                <span class="persona__meta">{{ item.codigo }} · {{ item.get_tipo_display }} · Registrado por {{ item.creado_por.firma }}</span>
               </span>
             </div>
           </td>
@@ -49,7 +49,7 @@
         <div class="tarjeta-item__datos">
           <b class="tarjeta-item__titulo">{{ item.nombre_completo }}</b>{% include "componentes/apodo.html" with apodo=item.apodo compacto=True %}
           <span class="tarjeta-item__meta">{{ item.celular }} · {% if item.es_repartidor %}Ganancia {{ item.porcentaje_ganancia|porcentaje }}{% else %}Producción{% endif %}</span>
-          <span class="tarjeta-item__meta">#{{ item.pk }} · Registrado por {{ item.creado_por.firma }}</span>
+          <span class="tarjeta-item__meta">{{ item.codigo }} · Registrado por {{ item.creado_por.firma }}</span>
         </div>
         {% include "componentes/acciones_fila.html" %}
       </li>

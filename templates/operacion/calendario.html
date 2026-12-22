@@ -64,9 +64,9 @@
                   {% endif %}
                   {% for pedido in dia.visibles %}
                     <button type="button" class="chip-dia chip-dia--{{ pedido.estado|lower }} solo-amplio"
-                            title="#{{ pedido.pk }} {{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {% if pedido.empleado %}{{ pedido.empleado.nombre_pila }}{% if pedido.empleado.apodo %} ({{ pedido.empleado.apodo }}){% endif %}{% else %}Sin repartidor{% endif %} · {{ pedido.hora_entrega|time:'g:i a' }}"
+                            title="{{ pedido.codigo }} {{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {% if pedido.empleado %}{{ pedido.empleado.nombre_pila }}{% if pedido.empleado.apodo %} ({{ pedido.empleado.apodo }}){% endif %}{% else %}Sin repartidor{% endif %} · {{ pedido.hora_entrega|time:'g:i a' }}"
                             hx-get="{% url 'pedido_ver' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">
-                      {% if pedido.estado == "ENTREGADO" %}✓ {% endif %}#{{ pedido.pk }} {{ pedido.producto.get_tipo_display }} {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {% if pedido.empleado %}{{ pedido.empleado.primer_nombre }}{% else %}Sin repartidor{% endif %}{% if pedido.activo %} · {{ pedido.hora_entrega|time:"G:i" }}{% endif %}
+                      {% if pedido.estado == "ENTREGADO" %}✓ {% endif %}{{ pedido.codigo }} {{ pedido.producto.get_tipo_display }} {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {% if pedido.empleado %}{{ pedido.empleado.primer_nombre }}{% else %}Sin repartidor{% endif %}{% if pedido.activo %} · {{ pedido.hora_entrega|time:"G:i" }}{% endif %}
                     </button>
                   {% endfor %}
                   {# Más de los que caben: la casilla no crece, se ven todos en un popup. #}
@@ -119,7 +119,7 @@
       </nav>
       {% if pedidos %}
         <div class="pedidos__cabeza solo-amplio" aria-hidden="true">
-          <span>#</span><span>PRODUCTO</span><span>ENTREGA</span><span class="pedidos__cabeza__cliente">CLIENTE</span><span>EMPLEADO</span><span>ESTADO</span><span class="pedidos__cabeza__acciones derecha">ACCIONES</span>
+          <span>CÓDIGO</span><span>PRODUCTO</span><span>ENTREGA</span><span class="pedidos__cabeza__cliente">CLIENTE</span><span>EMPLEADO</span><span>ESTADO</span><span class="pedidos__cabeza__acciones derecha">ACCIONES</span>
         </div>
         <ul class="pedidos">
           {% for pedido in pedidos %}{% include "operacion/_pedido.html" %}{% endfor %}
@@ -129,7 +129,7 @@
         <p class="lista-vacia__texto">No hay pedidos {% if estado != "todos" %}{{ estado }} {% endif %}en {{ primero|date:"F"|lower }}.</p>
       {% endif %}
       {% if puede_entregar %}
-        <p class="alerta nota-pedidos">{% icono "en_reparto" %}<span><b>Entregar al empleado</b> cambia el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de hoy de ese empleado. Ej.: Carlos tenía 50 paquetes + 10 kg y con el pedido #1 quedó con 50 paquetes + 15 kg. Si no tiene repartidor, primero hay que asignarlo. Un pedido CANCELADO no se asigna a nadie.</span></p>
+        <p class="alerta nota-pedidos">{% icono "en_reparto" %}<span><b>Entregar al empleado</b> cambia el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de hoy de ese empleado. Ej.: Carlos tenía 50 paquetes + 10 kg y con el pedido PE-1001 quedó con 50 paquetes + 15 kg. Si no tiene repartidor, primero hay que asignarlo. Un pedido CANCELADO no se asigna a nadie.</span></p>
       {% endif %}
     </section>
   {% endif %}

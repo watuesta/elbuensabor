@@ -110,6 +110,24 @@ solo uso** para copiar y mandárselo (por ejemplo, por WhatsApp). Si alguien olv
 el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El enlace vence en
 3 días y deja de servir apenas se usa.
 
+## Códigos
+
+Cada registro tiene un código para buscarlo, imprimirlo o nombrarlo («revísame el GA-1042»). Empiezan en 1001:
+
+| Módulo | Código | Módulo | Código |
+|---|---|---|---|
+| Productos | `PR-1001` | Compras | `CO-1001` |
+| Empleados | `EM-1001` | Nómina | `NO-1001` |
+| Clientes | `CL-1001` | Gastos | `GA-1001` |
+| Usuarios | `US-1001` | Pedidos | `PE-1001` |
+| Proveedores | `PV-1001` | Ventas | `VE-1001` |
+
+- Se calcula (`1000 + id`, en `core/codigos.py`); no es la llave ni se guarda. Cambiar un prefijo no toca datos.
+- **Varias personas al tiempo:** el `id` lo entrega una secuencia de PostgreSQL, así que nunca se repite.
+  Puede saltarse números; no sirve como consecutivo oficial (DIAN), que iría en un campo aparte.
+- Los buscadores aceptan el código («GA-1042», «ga 1042» o «ga1042»). En Finanzas lo encuentran en cualquier mes.
+- Los pedidos y las ventas no tienen buscador de texto: su código se ve en la lista, el detalle y los reportes.
+
 ## Catálogos
 
 - **Crear y editar en popup** en Productos, Empleados, Clientes, Usuarios, Compras, Nómina, Gastos y

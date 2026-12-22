@@ -42,7 +42,7 @@ class ConfirmacionesPropiasTests(TestCase):
         pedido.save()
         self.client.force_login(gestion)
         pagina = self.client.get(reverse("calendario"), {"mes": f"{pedido.fecha_entrega:%Y-%m}"})
-        self.assertContains(pagina, f'data-confirmar-titulo="Cancelar pedido #{pedido.pk}"')
+        self.assertContains(pagina, f'data-confirmar-titulo="Cancelar pedido {pedido.codigo}"')
         self.assertContains(pagina, 'data-confirmar-boton="Sí, cancelar pedido"')
         self.assertContains(pagina, '<dialog id="confirmacion"')
 

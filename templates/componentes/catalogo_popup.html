@@ -6,7 +6,7 @@ Cada vista llena «campos»; van en dos columnas (una en móvil) y .campo--ancho
 Con errores, se va al primer campo que lo tenga. Con cambios sin guardar, Esc o un clic fuera no cierran (cambios, en componentes/modal.html).
 {% endcomment %}
 {% block modal_titulo %}{% if objeto %}Editar {{ singular }}{% else %}{{ texto_nuevo }}{% endif %}{% endblock %}
-{% block modal_subtitulo %}Los campos con * son obligatorios{% endblock %}
+{% block modal_subtitulo %}{% if objeto %}{{ objeto.codigo }} · {% endif %}Los campos con * son obligatorios{% endblock %}
 {% block contenido_modal %}
 <form method="post" class="modal__form" novalidate action="{{ url_form }}"
       hx-post="{{ url_form }}" hx-target="#modal" hx-swap="innerHTML" hx-disabled-elt="find [type=submit]"

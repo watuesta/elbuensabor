@@ -11,14 +11,14 @@
   <div class="tabla-contenedor solo-amplio">
   <table class="tabla">
     <thead><tr>
-      <th scope="col" class="col-id">ID</th><th scope="col">Cliente</th><th scope="col">Teléfono</th>
+      <th scope="col" class="col-id">Código</th><th scope="col">Cliente</th><th scope="col">Teléfono</th>
       <th scope="col">Negocio</th><th scope="col">Dirección del negocio</th>
       {% if puede_editar or puede_eliminar %}<th scope="col" class="num">Acciones</th>{% endif %}
     </tr></thead>
     <tbody>
       {% for item in objetos %}
         <tr>
-          <td class="col-id">#{{ item.pk }}</td>
+          <td class="col-id">{{ item.codigo }}</td>
           <td><b>{{ item.nombre_completo }}</b></td>
           <td>{{ item.telefono|default:"—" }}</td>
           <td>{{ item.nombre_negocio|default:"—" }}</td>
@@ -36,7 +36,7 @@
         <div class="tarjeta-item__datos">
           <b class="tarjeta-item__titulo">{{ item.nombre_completo }}</b>
           {% if item.nombre_negocio %}<span class="tarjeta-item__meta">{{ item.nombre_negocio }}{% if item.direccion_negocio %} · {{ item.direccion_negocio }}{% endif %}</span>{% endif %}
-          <span class="tarjeta-item__meta">#{{ item.pk }}{% if item.telefono %} · {{ item.telefono }}{% endif %}</span>
+          <span class="tarjeta-item__meta">{{ item.codigo }}{% if item.telefono %} · {{ item.telefono }}{% endif %}</span>
         </div>
         {% include "componentes/acciones_fila.html" %}
       </li>

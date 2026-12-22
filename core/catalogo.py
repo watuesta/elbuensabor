@@ -78,7 +78,7 @@ class CatalogoView(View):
 
     def mensaje_guardado(self, objeto, creado):
         nombre = self.modelo._meta.verbose_name.capitalize()
-        return f"{nombre} {'creado' if creado else 'guardado'}: {objeto}."
+        return f"{nombre} {objeto.codigo} {'creado' if creado else 'guardado'}: {objeto}."
 
     def despues_de_guardar(self, objeto, creado):
         return redirigir(self.request, self.url_lista)

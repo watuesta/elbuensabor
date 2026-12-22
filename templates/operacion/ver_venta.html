@@ -1,6 +1,6 @@
 {% extends base_popup %}
 {% load formato %}
-{% block modal_titulo %}Venta #{{ venta.pk }}{% endblock %}
+{% block modal_titulo %}Venta {{ venta.codigo }}{% endblock %}
 {% block modal_subtitulo %}{{ venta.fecha|date:"l j \d\e F \d\e Y"|capfirst }}{% endblock %}
 {% block modal_cuerpo %}
   {% if not venta.activo %}

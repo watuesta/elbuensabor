@@ -1,7 +1,7 @@
 {% load formato %}
 {# Un pedido en la lista: fila en desktop, tarjeta en móvil. Info no ve valores en dinero. #}
 <li class="pedido pedido--{{ pedido.estado|lower }}">
-  <span class="pedido__id">#{{ pedido.pk }}</span>
+  <span class="pedido__id">{{ pedido.codigo }}</span>
   <div class="pedido__producto">
     <b{% if pedido.estado == "CANCELADO" %} class="tachado"{% endif %}>{{ pedido.producto.nombre }}</b>
     <span class="pedido__meta">{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }}{% if ver_montos %} · {{ pedido.valor|cop }}{% endif %}</span>
@@ -29,20 +29,20 @@
         </form>
       {% endif %}
       {% if puede_editar %}
-        <button type="button" class="boton-icono boton-icono--editar" aria-label="Editar pedido #{{ pedido.pk }}" title="Editar"
+        <button type="button" class="boton-icono boton-icono--editar" aria-label="Editar pedido {{ pedido.codigo }}" title="Editar"
                 hx-get="{% url 'pedido_editar' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}</button>
       {% endif %}
       {% if puede_cancelar %}
         <form method="post" action="{% url 'pedido_cancelar' pedido.pk %}?volver={{ volver|urlencode }}"
-              data-confirmar-titulo="Cancelar pedido #{{ pedido.pk }}"
+              data-confirmar-titulo="Cancelar pedido {{ pedido.codigo }}"
               data-confirmar="{{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} para {{ pedido.cliente.nombre_completo }}, el {{ pedido.fecha_entrega|date:'j b' }}. Un pedido cancelado no tiene vuelta atrás: sale del calendario y queda solo en el filtro «Cancelados»."
               data-confirmar-boton="Sí, cancelar pedido">
           {% csrf_token %}
-          <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Cancelar pedido #{{ pedido.pk }}" title="Cancelar">{% icono "cerrar" %}</button>
+          <button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Cancelar pedido {{ pedido.codigo }}" title="Cancelar">{% icono "cerrar" %}</button>
         </form>
       {% endif %}
     {% elif pedido.estado == "ENTREGADO" %}
-      <button type="button" class="boton-icono boton-icono--editar" aria-label="Ver pedido #{{ pedido.pk }}" title="Ver"
+      <button type="button" class="boton-icono boton-icono--editar" aria-label="Ver pedido {{ pedido.codigo }}" title="Ver"
               hx-get="{% url 'pedido_ver' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "ver" %}</button>
     {% else %}
       <span class="tenue texto-chico">Descartado</span>
