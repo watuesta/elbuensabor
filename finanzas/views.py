@@ -25,6 +25,7 @@ from .forms import CompraForm, GastoForm, PagoFacturaForm, PagoNominaForm, Prove
 from .models import Compra, Factura, Gasto, PagoNomina, Proveedor
 
 
+MAX_SUGERENCIAS = 10
 DIAS_AVISO = timedelta(days=totales.DIAS_AVISO)  # «vence pronto»
 
 
@@ -55,14 +56,62 @@ class MovimientosView(CatalogoView):
         """?estado=por_pagar: las facturas sin pagar de todos los meses, la que vence primero arriba."""
         return issubclass(self.modelo, Factura) and self.request.GET.get("estado") == "por_pagar"
 
-    def get_queryset(self):
-        qs = super().get_queryset()
+    def en_pantalla(self, qs):
+        """Lo que abarca la lista: el mes elegido o, con ese filtro, lo que está por pagar.
+
+        Un registro buscado por su código sale aunque sea de otro mes.
+        """
         if self.solo_por_pagar():
-            return qs.filter(pagada=False).order_by(F("fecha_limite").asc(nulls_last=True), "fecha", "pk")
+            return qs.filter(pagada=False)
         primero = self.mes()
-        # Un registro buscado por su código sale aunque sea de otro mes.
         pk, _ = buscar_codigo(self.modelo, self.texto_busqueda())
         return qs.filter(Q(fecha__year=primero.year, fecha__month=primero.month) | Q(pk=pk))
+
+    def get_queryset(self):
+        qs = self.en_pantalla(super().get_queryset())
+        if self.solo_por_pagar():
+            return qs.order_by(F("fecha_limite").asc(nulls_last=True), "fecha", "pk")
+        return qs
+
+    # Autocompletar del buscador: ?sugerencias=1&q=… Solo sugiere lo que hay en la lista en pantalla.
+
+    def get(self, request, pk=None):
+        if pk is None and "sugerencias" in request.GET:
+            return JsonResponse({"resultados": self.resultados_sugeridos()})
+        return super().get(request, pk)
+
+    def resultados_sugeridos(self):
+        texto = self.texto_busqueda()
+        pk, resto = buscar_codigo(self.modelo, texto)
+        registro = self.en_pantalla(self.modelo.objects.filter(activo=True)).filter(pk=pk).first() if pk else None
+        resultados = [self.por_codigo(registro)] if registro else []
+        if registro is None or resto == texto:  # sin guion también puede ser parte de un texto
+            resultados += self.sugerencias()
+        if not resultados:
+            # Coincide por la nota o por varios campos a la vez: se sugieren los registros que verá en la lista.
+            resultados = [self.por_codigo(r) for r in self.get_queryset()[:MAX_SUGERENCIAS]]
+        return [{"id": n, **resultado} for n, resultado in enumerate(resultados[:MAX_SUGERENCIAS])]
+
+    def sugerencias(self):
+        """[{texto, detalle, …}] de esta vista para lo escrito, sin repetir."""
+        raise NotImplementedError
+
+    def por_codigo(self, registro):
+        nota = f" · {registro.nota}" if registro.nota else ""
+        return {"texto": registro.codigo, "detalle": self.describir(registro) + nota}
+
+    def describir(self, registro):
+        """Qué es un registro que se sugiere por su código."""
+        return f"{registro.detalle} · {formato_cop(registro.valor)}"
+
+    def coincidencias(self, *campos):
+        """Los registros en pantalla que tienen lo escrito en esos campos.
+
+        Sin el que se buscó por su código: ya se sugiere, y si es de otro mes su texto no lo encontraría.
+        """
+        pk, _ = buscar_codigo(self.modelo, self.texto_busqueda())
+        qs = self.en_pantalla(self.modelo.objects.filter(activo=True)).exclude(pk=pk)
+        return filtrar_por_texto(qs, self.texto_busqueda(), campos)
 
     def despues_de_guardar(self, objeto, creado):
         return redirigir(self.request, f"{reverse(self.url_lista)}?mes={objeto.fecha:%Y-%m}")
@@ -70,6 +119,7 @@ class MovimientosView(CatalogoView):
     def contexto_extra(self):
         primero = self.mes()
         del_mes = self.del_mes()
+        consulta = "?estado=por_pagar" if self.solo_por_pagar() else f"?mes={primero:%Y-%m}"
         return {
             "mes": primero,
             "mes_anterior": mover_mes(primero, -1),
@@ -78,7 +128,8 @@ class MovimientosView(CatalogoView):
             "total_lista": self.total(self.get_queryset()),  # con la búsqueda aplicada
             "registros_mes": del_mes.count(),
             "con_lateral": True,
-            "consulta_lista": "?estado=por_pagar" if self.solo_por_pagar() else f"?mes={primero:%Y-%m}",
+            "consulta_lista": consulta,
+            "url_busqueda": f"{reverse(self.url_lista)}{consulta}&sugerencias=1",
             "solo_por_pagar": self.solo_por_pagar(),
             **(por_pagar(self.modelo) if issubclass(self.modelo, Factura) else {}),
         }
@@ -114,6 +165,16 @@ class ComprasView(MovimientosView):
     def get_queryset(self):
         return super().get_queryset().select_related("proveedor")
 
+    def sugerencias(self):
+        proveedores = self.coincidencias("proveedor__nombre").order_by("proveedor__nombre").values_list("proveedor__nombre", flat=True)
+        detalles = self.coincidencias("detalle").order_by("detalle").values_list("detalle", flat=True)
+        return [{"texto": nombre, "detalle": "Proveedor"} for nombre in proveedores.distinct()] + [
+            {"texto": detalle, "detalle": "Qué se compró"} for detalle in detalles.distinct()
+        ]
+
+    def describir(self, registro):
+        return f"{registro.proveedor} · {super().describir(registro)}"
+
     def contexto_extra(self):
         contexto = super().contexto_extra()
         por_proveedor = list(self.del_mes().values("proveedor").annotate(total=Sum("valor")).order_by("-total"))
@@ -140,6 +201,12 @@ class GastosView(MovimientosView):
     url_lista, url_editar, url_eliminar = "gastos", "gasto_editar", "gasto_eliminar"
     singular = "gasto"
     etiqueta_buscar = "Buscar gasto…"
+
+    def sugerencias(self):
+        nombres = dict(Gasto.Categoria.choices)
+        # Un mismo detalle en dos categorías se sugiere una vez.
+        detalles = dict(self.coincidencias("detalle").order_by("detalle", "-categoria").values_list("detalle", "categoria"))
+        return [{"texto": detalle, "detalle": nombres[categoria]} for detalle, categoria in detalles.items()]
 
     def contexto_extra(self):
         contexto = super().contexto_extra()
@@ -168,6 +235,17 @@ class NominaView(MovimientosView):
 
     def get_queryset(self):
         return super().get_queryset().select_related("empleado")
+
+    def sugerencias(self):
+        campos = [campo for campo in self.campos_busqueda if campo.startswith("empleado__")]
+        empleados = Empleado.objects.filter(pk__in=self.coincidencias(*campos).values("empleado"))
+        return [
+            {"texto": e.nombre_completo, "detalle": "", "iniciales": e.iniciales, "apodo": e.apodo}
+            for e in empleados.order_by("primer_nombre", "primer_apellido", "pk")
+        ]
+
+    def describir(self, registro):
+        return f"{registro.empleado} · {registro.get_concepto_display()} · {formato_cop(registro.pagado)}"
 
     def total(self, qs):
         # Lo que salió de caja: el anticipo cuenta cuando se da, no otra vez al descontarlo.
