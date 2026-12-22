@@ -784,8 +784,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 /* Tablet y móvil: el formulario es una hoja que se abre con "Nuevo …" */
 @media (max-width: 1199px) {
   .catalogo { flex-direction: column; align-items: stretch; }
-  .catalogo__lateral { width: auto; position: static; }
-  .catalogo__lateral:not(:has(.roles)) { display: contents; }
+  .catalogo__lateral { display: contents; }
   .velo-form { display: block; position: fixed; inset: 0; z-index: 50; background: rgba(59, 7, 16, .55); }
   .formulario {
     position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -802,7 +801,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   }
 }
 
-/* Productos, Empleados y Clientes (componentes/catalogo_arriba.html): el formulario es una sección
+/* Productos, Empleados, Clientes y Usuarios (componentes/catalogo_arriba.html): el formulario es una sección
    encima del listado en todos los tamaños. Deshace la hoja de tablet y móvil de arriba. */
 .catalogo--arriba .formulario {
   position: static; z-index: auto; transform: none; width: auto; max-height: none; display: flex;
@@ -824,14 +823,22 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .catalogo--arriba .campos-par, .catalogo--arriba .campos-grupo { display: contents; }
 .catalogo--arriba .formulario__cuerpo > .alerta, .catalogo--arriba .autoria, .catalogo--arriba .formulario__botones { grid-column: 1 / -1; }
 .catalogo--arriba .campo--ancho { grid-column: span 2; }
+/* El interruptor queda a la altura de las cajas de su fila, no de sus etiquetas. */
+.catalogo--arriba .interruptor { min-height: 48px; margin-top: 22px; }
+.catalogo--arriba .roles__lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
 .catalogo--arriba .formulario__botones { position: static; display: flex; justify-content: flex-end; margin: 0; padding: 0; }
 .catalogo--arriba .formulario__botones .boton { min-width: 160px; }
 @media (max-width: 1199px) {
   .catalogo--arriba .formulario__cuerpo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .catalogo--arriba .campo--ancho { grid-column: auto; }
+  .catalogo--arriba .interruptor { margin-top: 0; }
 }
 @media (max-width: 767px) {
   .catalogo--arriba .formulario { scroll-margin-top: 80px; }
+  .catalogo--arriba .roles__lista { grid-template-columns: minmax(0, 1fr); }
+  /* El espacio para el botón flotante va al final de la página, no entre las tarjetas y los roles. */
+  .catalogo--arriba:has(.roles) .tarjetas { padding-bottom: 0; }
+  .catalogo--arriba .roles { margin-bottom: 72px; }
   .catalogo--arriba .formulario__cabeza { padding: 12px 16px; }
   .catalogo--arriba .formulario__cuerpo { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
   .catalogo--arriba .formulario__botones .boton { flex: 1 1 0; min-width: 0; }

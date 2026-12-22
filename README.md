@@ -112,9 +112,9 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 
 ## Catálogos
 
-- **Formulario encima del listado** en Productos, Empleados y Clientes: aparece debajo de los KPIs solo al
-  presionar «Nuevo …» o editar (`templates/componentes/catalogo_arriba.html`). Usuarios y Finanzas
-  conservan el formulario lateral (`componentes/catalogo.html`).
+- **Formulario encima del listado** en Productos, Empleados, Clientes y Usuarios: aparece debajo de los KPIs solo al
+  presionar «Nuevo …» o editar (`templates/componentes/catalogo_arriba.html`). Las vistas de
+  Finanzas conservan el formulario lateral (`componentes/catalogo.html`).
 - **Productos:** los crean Super admin, Admin y Gestión; editarlos (incluido el costo) y eliminarlos es de
   Admin y Super admin.
 - **Eliminar es un borrado lógico:** el registro deja de aparecer en listas y buscadores, pero lo

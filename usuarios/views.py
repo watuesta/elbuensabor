@@ -65,7 +65,6 @@ class UsuariosView(CatalogoView):
             "estado": self.estado(),
             "enlace_nuevo": self.request.session.pop(CLAVE_ENLACE, None),
             "roles": Usuario.Rol,
-            "lateral_siempre": True,  # la tarjeta "Qué puede hacer cada rol" también la ve Admin
             "provisionales": [u for u in Usuario.objects.filter(documento__regex=r"^\d{5}$") if u.documento_provisional],
         }
 

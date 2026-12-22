@@ -1,4 +1,4 @@
-{% extends "componentes/catalogo.html" %}
+{% extends "componentes/catalogo_arriba.html" %}
 {% load formato %}
 
 {% block kpis %}
@@ -92,13 +92,13 @@
 
 {% block autoria %}{% endblock %}
 
-{% block lateral_extra %}
+{% block despues_lista %}
   <section class="tarjeta roles">
     <h2 class="roles__titulo">Qué puede hacer cada rol</h2>
     <dl class="roles__lista">
       <div><dt><span class="pastilla pastilla--rol">{{ roles.SUPER_ADMIN.label }}</span></dt><dd>Todo, incluida la gestión de usuarios.</dd></div>
       <div><dt><span class="pastilla pastilla--rol">{{ roles.ADMIN.label }}</span></dt><dd>Operación, gestión, finanzas y resumen. Es quien cambia el porcentaje de los empleados.</dd></div>
-      <div><dt><span class="pastilla pastilla--rol">{{ roles.GESTION.label }}</span></dt><dd>Despachos, reparto, calendario y entregas. Registra empleados y clientes.</dd></div>
+      <div><dt><span class="pastilla pastilla--rol">{{ roles.GESTION.label }}</span></dt><dd>Despachos, reparto, calendario y entregas. Registra productos, empleados y clientes.</dd></div>
       <div><dt><span class="pastilla pastilla--rol">{{ roles.INFO.label }}</span></dt><dd>Pantalla de la fábrica: ve el calendario (sin valores en dinero) y agrega pedidos. Ve En reparto sin el detalle de cada despacho.</dd></div>
     </dl>
   </section>
