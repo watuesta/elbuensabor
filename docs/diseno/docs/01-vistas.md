@@ -76,7 +76,7 @@ Modales centrados en desktop/tablet; hoja inferior (bottom sheet) en móvil con 
 
 - **Ver despacho** (`ver-despacho-*`): empleado, estado, fecha de despacho, despachado por, productos (cantidad, valor, "Asignado … por usuario/calendario"), total entregado y a pagar al empleado. Botones **Cerrar** y **Editar despacho**.
 - **Editar despacho** (`editar-despacho-*`): empleado (combobox), fecha, una fila por producto (combobox + stepper + valor + eliminar), **+ Agregar producto**, totales recalculados, **Motivo del cambio (opcional)**. Botones **Cancelar** y **Guardar cambios**.
-- **Programar pedido** (`programar-pedido-*`): ID automático, estado ACTIVO al crearlo, producto (combobox; muestra tipo, unidad y precio), cantidad (stepper con unidad), valor estimado (cantidad × costo), fecha (date picker) y hora (time picker) de entrega, cliente (combobox con "Crear cliente…"), empleado que lo entrega (combobox), "Quedará registrado por Will · Super admin". Botones **Cancelar** y **Programar pedido**.
+- **Programar pedido** (`programar-pedido-*`): ID automático, estado ACTIVO al crearlo, producto (combobox; muestra tipo, unidad y precio), cantidad (stepper con unidad), valor estimado (cantidad × costo), fecha (date picker) y hora (time picker) de entrega, cliente (combobox con "Crear cliente…"), empleado que lo entrega (combobox, opcional: se puede asignar después), "Quedará registrado por Will · Super admin". Botones **Cancelar** y **Programar pedido**.
 
 ## 06 · Entregas — `mockup/06-entregas/`
 

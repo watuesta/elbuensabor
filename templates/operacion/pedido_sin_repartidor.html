@@ -1,0 +1,21 @@
+{% extends base_popup %}
+{% load formato %}
+{# Se presionó «Entregar» en un pedido sin repartidor: no se entrega hasta asignarlo. #}
+{% block modal_titulo %}Falta el repartidor{% endblock %}
+{% block modal_subtitulo %}Pedido #{{ pedido.pk }} · {{ pedido.fecha_entrega|date:"l j \d\e F"|capfirst }}, {{ pedido.hora_entrega|time:"g:i a" }}{% endblock %}
+{% block modal_cuerpo %}
+  <div class="aviso-popup" role="alert">
+    <span class="confirmacion__icono" aria-hidden="true">{% icono "alerta" %}</span>
+    <div>
+      <p class="confirmacion__texto"><b>Debes asignar un repartidor antes de entregar este pedido.</b></p>
+      <p class="confirmacion__texto">{{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} para {{ pedido.cliente.nombre_completo }}. El pedido sigue activo: asígnalo, guarda y vuelve a presionar «Entregar».</p>
+    </div>
+  </div>
+{% endblock %}
+{% block modal_pie %}
+  <button type="button" class="boton boton--borde" @click="cerrar()">Cerrar</button>
+  {% if puede_editar %}
+    <a class="boton boton--primario" href="{% url 'pedido_editar' pedido.pk %}?enfocar=empleado&volver={{ volver|urlencode }}"
+       hx-get="{% url 'pedido_editar' pedido.pk %}?enfocar=empleado&volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "persona" %}Asignar repartidor</a>
+  {% endif %}
+{% endblock %}

@@ -178,7 +178,8 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 - **Casillas de tamaño fijo:** cada día muestra hasta 3 filas (el festivo ocupa una). Si hay más
   pedidos, se ven los primeros y un botón **«+N más»** que abre todos los pedidos del día, con
   «Programar otro este día». En móvil, los puntos (máximo 3 y «+N») abren el mismo listado.
-- **Programar pedido:** producto, cantidad, fecha y hora de entrega, cliente y empleado. Si el
+- **Programar pedido:** producto, cantidad, fecha y hora de entrega, cliente y repartidor. El
+  **repartidor es opcional**: si aún no se sabe, el pedido queda «Sin repartidor» y se asigna después. Si el
   cliente no existe se crea desde el mismo buscador («+ Crear cliente «…»»), con nombre, apellido,
   teléfono y negocio (estos dos opcionales).
 - **Doble clic en un día** (de hoy en adelante) abre «Programar pedido» con esa fecha. Los días
@@ -188,6 +189,8 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
   el estado y los filtros de empleado y cliente (`core/paginacion.py`, el mismo componente de Reportes).
 - **Entregar al empleado:** pasa el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de **hoy**
   de ese empleado (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).
+  Si no tiene repartidor, no se entrega: un popup lo avisa y **«Asignar repartidor»** abre la edición
+  en ese campo; después de guardar se vuelve a presionar «Entregar».
   Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.
 - **Despachados:** solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
 - **Rol Info:** ve el calendario y agrega pedidos, sin valores en dinero y sin entregar, editar ni

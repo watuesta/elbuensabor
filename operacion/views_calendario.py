@@ -215,7 +215,11 @@ def formulario_pedido(request, pedido=None):
         "producto_sel": elegido["producto"],
         "cliente_sel": elegido["cliente"],
         "empleado_sel": elegido["empleado"],
+        # Si escribió un nombre sin elegirlo, vuelve a verlo junto al error.
+        "empleado_texto": elegido["empleado"].nombre_completo if elegido["empleado"] else request.POST.get("empleado_texto", ""),
         "volver": volver,
+        # «Asignar repartidor» (popup de un pedido sin repartidor) abre la edición en ese campo.
+        "enfocar_empleado": request.GET.get("enfocar") == "empleado" or bool(form.is_bound and form.errors.get("empleado")),
         **permisos_calendario(request.user),
     }
     return render_popup(request, "operacion/programar_pedido.html", contexto)
@@ -286,16 +290,20 @@ def ver_pedido(request, pk):
 @require_POST
 @requiere_permiso("calendario", "entregar")
 def entregar_pedido(request, pk):
-    pedido = get_object_or_404(Pedido, pk=pk)
+    pedido = get_object_or_404(Pedido.objects.select_related("producto", "cliente"), pk=pk)
+    volver = url_calendario(request)
     try:
         item = servicios.entregar_al_empleado(pedido, request.user)
         messages.success(
             request, f"Pedido #{pedido.pk} entregado: se sumó a las cuentas de hoy de {item.despacho.empleado}."
         )
+    except servicios.PedidoSinRepartidor:
+        contexto = {"pedido": pedido, "volver": volver, **permisos_calendario(request.user)}
+        return render_popup(request, "operacion/pedido_sin_repartidor.html", contexto)
     except ValidationError as error:
         for mensaje in mensajes_de(error):
             messages.error(request, mensaje)
-    return redirect(url_calendario(request))
+    return _respuesta_guardado(request, volver)
 
 
 @require_POST

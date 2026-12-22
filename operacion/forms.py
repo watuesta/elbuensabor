@@ -27,7 +27,9 @@ class PedidoForm(forms.ModelForm):
     )
     cliente = ElegidoEnCombobox(Cliente.objects.filter(activo=True), "Elige un cliente de la lista o créalo.")
     empleado = ElegidoEnCombobox(
-        Empleado.objects.filter(activo=True, tipo=Empleado.Tipo.REPARTIDOR), "Elige el repartidor que lo entrega."
+        Empleado.objects.filter(activo=True, tipo=Empleado.Tipo.REPARTIDOR),
+        "Elige el repartidor de la lista, o borra el nombre si aún no lo sabes.",
+        required=False,  # se puede asignar después, antes de entregar
     )
     cantidad = forms.CharField(label="Cantidad")
 
@@ -55,6 +57,13 @@ class PedidoForm(forms.ModelForm):
 
     def clean_cantidad(self):
         return servicios.leer_cantidad(self.cleaned_data["cantidad"])
+
+    def clean_empleado(self):
+        empleado = self.cleaned_data["empleado"]
+        # Un nombre escrito pero no elegido llega sin id: no se guarda en silencio sin repartidor.
+        if empleado is None and self.data.get("empleado_texto", "").strip():
+            raise ValidationError(self.fields["empleado"].error_messages["invalid_choice"])
+        return empleado
 
     def clean_fecha_entrega(self):
         fecha = self.cleaned_data["fecha_entrega"]

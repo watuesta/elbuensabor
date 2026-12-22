@@ -368,3 +368,98 @@ class CanceladosYMasPedidosTests(BaseCalendario):
     def test_dia_invalido(self):
         self.assertEqual(self.client.get(reverse("pedidos_dia", args=["2026-13-01"])).status_code, 404)
         self.assertEqual(self.client.get(reverse("pedidos_dia", args=["x"])).status_code, 404)
+
+
+class FiltroPorDefectoTests(BaseCalendario):
+    def test_abre_en_activos_y_todos_va_al_final(self):
+        activo, entregado = self.pedido(), self.pedido()
+        servicios.entregar_al_empleado(entregado, self.gestion)
+        self.client.force_login(self.gestion)
+        mes = f"{activo.fecha_entrega:%Y-%m}"
+        for consulta in ({"mes": mes}, {"mes": mes, "estado": "basura"}):
+            with self.subTest(consulta=consulta):
+                pagina = self.client.get(reverse("calendario"), consulta)
+                self.assertEqual(pagina.context["estado"], "activos")
+                self.assertEqual(list(pagina.context["pedidos"]), [activo])
+        html = pagina.content.decode()
+        posiciones = [html.index(f">{texto} (") for texto in ("Activos", "Entregados", "Cancelados", "Todos")]
+        self.assertEqual(posiciones, sorted(posiciones))
+        todos = self.client.get(reverse("calendario"), {"mes": mes, "estado": "todos"})
+        self.assertCountEqual(todos.context["pedidos"], [activo, entregado])
+        # Cambiar de mes conserva el filtro elegido.
+        for paso in (todos.context["anterior"], todos.context["siguiente"]):
+            self.assertContains(todos, f'href="?mes={paso:%Y-%m}&estado=todos"')
+        self.assertContains(todos, 'data-login-url="' + reverse("login") + '"')
+
+
+class PedidoSinRepartidorTests(BaseCalendario):
+    HTMX = {"HTTP_HX_REQUEST": "true"}
+
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def sin_repartidor(self, **campos):
+        pedido = self.pedido(**campos)
+        pedido.empleado = None
+        pedido.save()
+        return pedido
+
+    def datos(self, **cambios):
+        return {"producto": self.masa.pk, "cantidad": "5", "fecha_entrega": (self.hoy + timedelta(days=4)).isoformat(),
+                "hora_entrega": "08:00", "cliente": self.cliente.pk, "empleado": "", "empleado_texto": "", **cambios}
+
+    def test_programar_sin_repartidor(self):
+        for usuario in (self.gestion, self.info):
+            with self.subTest(rol=usuario.rol):
+                self.client.force_login(usuario)
+                self.client.post(reverse("pedido_programar"), self.datos(), **self.HTMX)
+                pedido = Pedido.objects.latest("pk")
+                self.assertEqual((pedido.empleado, pedido.creado_por), (None, usuario))
+
+    def test_nombre_escrito_sin_elegir_no_se_guarda(self):
+        respuesta = self.client.post(reverse("pedido_programar"), self.datos(empleado_texto="Carl"), **self.HTMX)
+        self.assertContains(respuesta, "Elige el repartidor de la lista")
+        self.assertContains(respuesta, "texto: 'Carl'")
+        self.assertFalse(Pedido.objects.exists())
+
+    def test_entregar_sin_repartidor_pide_asignarlo(self):
+        pedido = self.sin_repartidor()
+        for cabeceras in (self.HTMX, {}):  # popup con HTMX; página completa sin JavaScript
+            with self.subTest(cabeceras=cabeceras):
+                respuesta = self.client.post(reverse("pedido_entregar", args=[pedido.pk]), **cabeceras)
+                self.assertContains(respuesta, "Debes asignar un repartidor")
+                self.assertContains(respuesta, reverse("pedido_editar", args=[pedido.pk]) + "?enfocar=empleado")
+                self.assertNotIn("HX-Redirect", respuesta)
+        pedido.refresh_from_db()
+        self.assertTrue(pedido.activo)
+        self.assertFalse(Despacho.objects.exists())
+        with self.assertRaises(servicios.PedidoSinRepartidor):
+            servicios.entregar_al_empleado(pedido, self.gestion)
+
+    def test_asignar_y_entregar(self):
+        pedido = self.sin_repartidor()
+        url = reverse("pedido_editar", args=[pedido.pk])
+        self.assertContains(self.client.get(url, {"enfocar": "empleado"}, **self.HTMX), 'placeholder="Sin repartidor por ahora" autofocus')
+        self.assertNotContains(self.client.get(url, **self.HTMX), 'por ahora" autofocus')
+        self.client.post(url, self.datos(empleado=self.carlos.pk, empleado_texto="Carlos Prueba"), **self.HTMX)
+        respuesta = self.client.post(reverse("pedido_entregar", args=[pedido.pk]), **self.HTMX)
+        self.assertEqual(respuesta["HX-Redirect"], reverse("calendario"))
+        pedido.refresh_from_db()
+        self.assertEqual((pedido.estado, pedido.empleado), (Pedido.Estado.ENTREGADO, self.carlos))
+        self.assertEqual(Despacho.objects.get().empleado, self.carlos)
+
+    def test_quitar_el_repartidor_y_cancelar(self):
+        pedido = self.pedido()
+        self.client.post(reverse("pedido_editar", args=[pedido.pk]), self.datos())
+        pedido.refresh_from_db()
+        self.assertIsNone(pedido.empleado)
+        self.client.post(reverse("pedido_cancelar", args=[pedido.pk]))
+        pedido.refresh_from_db()
+        self.assertEqual(pedido.estado, Pedido.Estado.CANCELADO)
+
+    def test_se_ve_sin_repartidor(self):
+        pedido = self.sin_repartidor()
+        dia = pedido.fecha_entrega
+        for url in (reverse("calendario") + f"?mes={dia:%Y-%m}", reverse("pedido_ver", args=[pedido.pk]), reverse("pedidos_dia", args=[dia.isoformat()])):
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), "Sin repartidor")
