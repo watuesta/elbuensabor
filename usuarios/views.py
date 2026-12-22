@@ -25,6 +25,7 @@ class UsuariosView(CatalogoView):
     modelo = Usuario
     form_class = UsuarioForm
     plantilla = "usuarios/usuarios.html"
+    plantilla_form = "usuarios/usuario_form.html"
     campos_busqueda = ("nombre", "documento", "email")
     url_lista = "usuarios"
     url_editar = "usuario_editar"

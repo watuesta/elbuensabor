@@ -1,4 +1,4 @@
-{% extends "componentes/catalogo_arriba.html" %}
+{% extends "componentes/catalogo.html" %}
 {% load formato %}
 
 {% block kpis %}
@@ -17,7 +17,7 @@
     </tr></thead>
     <tbody>
       {% for item in objetos %}
-        <tr{% if item == objeto %} class="fila-activa"{% endif %}>
+        <tr>
           <td class="col-id">#{{ item.pk }}</td>
           <td><b>{{ item.nombre }}</b></td>
           <td><span class="pastilla pastilla--{{ item.tipo|lower }}">{{ item.get_tipo_display }}</span></td>
@@ -46,36 +46,3 @@
     {% include "componentes/lista_vacia.html" with texto="Todavía no hay productos." %}
   {% endif %}
 {% endblock %}
-
-{% block campos %}
-  <div class="campo">
-    <span class="campo__etiqueta">ID</span>
-    <input class="campo__fijo" value="{% if objeto %}#{{ objeto.pk }}{% else %}Automático{% endif %}" disabled aria-label="ID">
-  </div>
-  {% include "componentes/campo.html" with campo=form.nombre clase="campo--ancho" %}
-  <div class="campos-grupo" x-data="{ tipo: '{{ form.tipo.value|default:""|escapejs }}', unidades: {{ unidad_por_tipo_json }} }"
-       @reset.window="tipo = '{{ form.tipo.value|default:""|escapejs }}'">
-    <fieldset class="campo campo--sin-borde{% if form.tipo.errors %} campo--error{% endif %}">
-      <legend class="campo__etiqueta">Tipo<span class="obligatorio" aria-hidden="true">*</span></legend>
-      <div class="segmentado">
-        {% for radio in form.tipo %}
-          <label class="segmentado__opcion">
-            <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" x-model="tipo"
-                   {% if radio.data.selected %}checked{% endif %}>
-            <span>{{ radio.choice_label }}</span>
-          </label>
-        {% endfor %}
-      </div>
-      {% for error in form.tipo.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
-    </fieldset>
-    <div class="campo">
-      <span class="campo__etiqueta">Unidad de medida</span>
-      {# Texto y no un input: al cancelar, reset() lo dejaría en «—». #}
-      <span class="campo__fijo campo__fijo--fuerte" x-text="unidades[tipo] || '—'">{{ objeto.unidad|default:"—" }}</span>
-      <p class="campo__ayuda">Se asigna sola: Masa → KG · Arepas → PAQUETE.</p>
-    </div>
-  </div>
-  {% include "componentes/campo.html" with campo=form.costo_unitario prefijo="$" %}
-{% endblock %}
-
-{% block autoria %}{% if objeto %}{{ block.super }}{% endif %}{% endblock %}

@@ -112,9 +112,10 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 
 ## Catálogos
 
-- **Formulario encima del listado** en Productos, Empleados, Clientes y Usuarios: aparece debajo de los KPIs solo al
-  presionar «Nuevo …» o editar (`templates/componentes/catalogo_arriba.html`). Las vistas de
-  Finanzas conservan el formulario lateral (`componentes/catalogo.html`).
+- **Crear y editar en popup** en Productos, Empleados, Clientes, Usuarios, Compras, Nómina, Gastos y
+  Proveedores (`core/catalogo.py` + `templates/componentes/catalogo_popup.html`; los campos de cada vista
+  están en su `*_form.html`). Con errores, el popup sigue abierto con lo escrito. Con cambios sin guardar,
+  Esc o un clic fuera no lo cierran. Sin JavaScript, la misma ficha se abre como página.
 - **Productos:** los crean Super admin, Admin y Gestión; editarlos (incluido el costo) y eliminarlos es de
   Admin y Super admin.
 - **Eliminar es un borrado lógico:** el registro deja de aparecer en listas y buscadores, pero lo
@@ -319,7 +320,7 @@ Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola 
 ## Finanzas
 
 Solo Admin y Super admin. Diseño aprobado en `docs/diseno/propuestas/finanzas/`. Las tres vistas
-muestran el mes elegido (‹ mes ›), con KPIs, lista con total, formulario lateral y barras del mes.
+muestran el mes elegido (‹ mes ›), con KPIs, lista con total y barras del mes a la derecha.
 Eliminar es borrado lógico y cada registro guarda su historial.
 
 - **Compras** de insumos: fecha, proveedor (combobox con «Crear proveedor…»), qué se compró,

@@ -1,8 +1,9 @@
 {% load static formato %}
-{% comment %}Popup (mockup 05): encabezado vinotinto con el chef, título en Lobster y cerrar. En móvil es una hoja inferior.{% endcomment %}
-<div class="modal" x-data="{ cerrar() { $root.remove() } }" @keydown.escape.window="cerrar()"
+{% comment %}Popup (mockup 05): encabezado vinotinto con el chef, título en Lobster y cerrar. En móvil es una hoja inferior.
+Esc y clic fuera cierran, salvo que el formulario marque «cambios» (componentes/catalogo_popup.html).{% endcomment %}
+<div class="modal" x-data="{ cambios: false, cerrar() { $root.remove() }, descartar() { this.cambios || this.cerrar() } }" @keydown.escape.window="descartar()"
      role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
-  <div class="modal__velo" @click="cerrar()"></div>
+  <div class="modal__velo" @click="descartar()"></div>
   <div class="modal__caja">
     <header class="modal__cabeza">
       <img class="chef" src="{% static 'img/chef-icono.png' %}" alt="" width="46" height="46">
@@ -10,7 +11,7 @@
         <h2 id="modal-titulo" class="modal__titulo">{% block modal_titulo %}{% endblock %}</h2>
         <span class="modal__subtitulo">{% block modal_subtitulo %}{% endblock %}</span>
       </div>
-      <button type="button" class="modal__cerrar" aria-label="Cerrar" @click="cerrar()" x-init="$nextTick(() => ($root.querySelector('[autofocus]') || $el).focus())">{% icono "cerrar" %}</button>
+      <button type="button" class="modal__cerrar" aria-label="Cerrar" @click="cerrar()" x-init="$nextTick(() => ($root.querySelector('[autofocus], .modal__cuerpo--campos .campo--error :is(input:not([type=hidden]), select)') || $el).focus())">{% icono "cerrar" %}</button>
     </header>
     {% block contenido_modal %}
       <div class="modal__cuerpo">{% block modal_cuerpo %}{% endblock %}</div>

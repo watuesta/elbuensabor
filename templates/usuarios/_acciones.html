@@ -1,6 +1,6 @@
 {% load formato %}
 <div class="acciones">
-  <a class="boton-icono boton-icono--editar" href="{% url 'usuario_editar' item.pk %}" aria-label="Editar {{ item }}" title="Editar">{% icono "editar" %}</a>
+  <a class="boton-icono boton-icono--editar" href="{% url 'usuario_editar' item.pk %}" hx-get="{% url 'usuario_editar' item.pk %}" hx-target="#modal" hx-swap="innerHTML" aria-label="Editar {{ item }}" title="Editar">{% icono "editar" %}</a>
   {% if item.is_active %}
     <form method="post" action="{% url 'usuario_enlace' item.pk %}">
       {% csrf_token %}

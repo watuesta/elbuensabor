@@ -1,15 +1,17 @@
-"""Vista base de las pantallas de catálogo: lista con buscador + formulario lateral.
+"""Vista base de las pantallas de catálogo: lista con buscador, y popup para crear y editar.
 
-Productos, Empleados, Clientes y Usuarios comparten la misma forma (mockups 07–10):
-- GET  /<lista>/                 lista + formulario "Nuevo …" (si el rol puede crear)
+Productos, Empleados, Clientes, Usuarios y Finanzas comparten la misma forma (mockups 07–10):
+- GET  /<lista>/                 lista
+- GET  /<lista>/?nuevo=1         popup "Nuevo …" (si el rol puede crear)
 - POST /<lista>/                 crea
-- GET  /<lista>/<pk>/editar/     lista + formulario con el registro (si el rol puede editar)
+- GET  /<lista>/<pk>/editar/     popup con el registro (si el rol puede editar)
 - POST /<lista>/<pk>/editar/     guarda
 - POST /<lista>/<pk>/eliminar/   borrado lógico (activo = False)
 """
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.forms import RadioSelect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
@@ -18,6 +20,7 @@ from django.views.decorators.http import require_POST
 from .busqueda import filtrar_por_texto
 from .models import Auditable
 from .permisos import PERMISOS, puede, requiere_permiso
+from .popups import redirigir, render_popup
 
 
 class CatalogoView(View):
@@ -25,6 +28,7 @@ class CatalogoView(View):
     modelo = None
     form_class = None
     plantilla = None
+    plantilla_form = None  # popup; extiende componentes/catalogo_popup.html
     campos_busqueda = ()
     url_lista = None  # nombres de URL: lista, editar, eliminar y endpoint del buscador
     url_editar = None
@@ -58,39 +62,51 @@ class CatalogoView(View):
         return {"instance": objeto}
 
     def contexto_extra(self):
+        """Lo propio de la lista (KPIs, filtros…)."""
         return {}
+
+    def contexto_form(self, form):
+        """Lo que necesita el popup además del formulario."""
+        return {}
+
+    def titulo_nuevo(self):
+        return self.texto_nuevo or f"Nuevo {self.singular}"
+
+    def url_volver(self, objeto):
+        """Adónde vuelve la ficha cuando se abre como página."""
+        return reverse(self.url_lista)
 
     def mensaje_guardado(self, objeto, creado):
         nombre = self.modelo._meta.verbose_name.capitalize()
         return f"{nombre} {'creado' if creado else 'guardado'}: {objeto}."
 
     def despues_de_guardar(self, objeto, creado):
-        return redirect(self.url_lista)
+        return redirigir(self.request, self.url_lista)
 
     # Permisos
 
     def accion(self, objeto):
         return "editar" if objeto else "crear"
 
+    def exigir(self, objeto):
+        if not puede(self.request.user, self.vista, self.accion(objeto)):
+            raise PermissionDenied
+
     # HTTP
 
     def get(self, request, pk=None):
         objeto = self.get_objeto()
-        accion = self.accion(objeto)
-        if objeto and not puede(request.user, self.vista, accion):
-            raise PermissionDenied
-        form = None
-        if puede(request.user, self.vista, accion):
-            form = self.form_class(**self.get_form_kwargs(objeto))
-        return self.mostrar(objeto, form)
+        if objeto is None and "nuevo" not in request.GET:
+            return self.mostrar_lista()
+        self.exigir(objeto)
+        return self.mostrar_form(objeto, self.form_class(**self.get_form_kwargs(objeto)))
 
     def post(self, request, pk=None):
         objeto = self.get_objeto()
-        if not puede(request.user, self.vista, self.accion(objeto)):
-            raise PermissionDenied
+        self.exigir(objeto)
         form = self.form_class(request.POST, **self.get_form_kwargs(objeto))
         if not form.is_valid():
-            return self.mostrar(objeto, form)
+            return self.mostrar_form(objeto, form)
         if isinstance(form.instance, Auditable):
             form.instance.registrar_autor(request.user)
         guardado = form.save()
@@ -98,23 +114,35 @@ class CatalogoView(View):
         messages.success(request, self.mensaje_guardado(guardado, creado))
         return self.despues_de_guardar(guardado, creado)
 
-    def mostrar(self, objeto, form):
+    def mostrar_form(self, objeto, form):
+        """Popup de crear o editar; sin JavaScript, la misma ficha como página."""
+        enfocar = campo_a_enfocar(form)
+        contexto = {
+            "objeto": objeto,
+            "form": form,
+            "singular": self.singular,
+            "texto_nuevo": self.titulo_nuevo(),
+            "url_form": reverse(self.url_editar, args=[objeto.pk]) if objeto else reverse(self.url_lista),
+            "volver": self.url_volver(objeto),
+            f"enfocar_{enfocar}": True,
+            **self.contexto_form(form),
+        }
+        return render_popup(self.request, self.plantilla_form, contexto)
+
+    def mostrar_lista(self):
         usuario = self.request.user
         contexto = {
             "objetos": self.get_queryset(),
-            "objeto": objeto,
-            "form": form,
             "q": self.texto_busqueda(),
             "url_lista": reverse(self.url_lista),
+            "url_nuevo": f"{reverse(self.url_lista)}?nuevo=1",
             "url_editar": self.url_editar,
             "url_eliminar": self.url_eliminar,
             "url_busqueda": reverse(self.url_busqueda) if self.url_busqueda else "",
             "singular": self.singular,
-            "texto_nuevo": self.texto_nuevo or f"Nuevo {self.singular}",
+            "texto_nuevo": self.titulo_nuevo(),
             "consulta_lista": "",  # parámetros que conservan los enlaces de vuelta a la lista (p. ej. ?mes=)
             "etiqueta_buscar": self.etiqueta_buscar or f"Buscar {self.singular}…",
-            # En tablet y móvil el formulario es una hoja: se abre sola al editar o si hay errores.
-            "abrir_form": bool(objeto or (form is not None and form.is_bound) or "nuevo" in self.request.GET),
             **{
                 f"puede_{accion}": accion in PERMISOS[self.vista] and puede(usuario, self.vista, accion)
                 for accion in ("crear", "editar", "eliminar")
@@ -122,6 +150,19 @@ class CatalogoView(View):
             **self.contexto_extra(),
         }
         return render(self.request, self.plantilla, contexto)
+
+
+def campo_a_enfocar(form):
+    """El primer campo del formulario, sin contar radios. Con errores no: catalogo_popup.html va al primero con error.
+
+    Los campos normales reciben `autofocus`; los combobox (ocultos) lo leen de `enfocar_<campo>`.
+    """
+    if form.is_bound:
+        return ""
+    nombre = next((n for n, c in form.fields.items() if not c.disabled and not isinstance(c.widget, RadioSelect)), "")
+    if nombre and not form.fields[nombre].widget.is_hidden:
+        form.fields[nombre].widget.attrs["autofocus"] = True
+    return nombre
 
 
 def vista_eliminar(modelo, vista, url_lista, por_mes=False):

@@ -19,6 +19,7 @@ class EmpleadosView(CatalogoView):
     modelo = Empleado
     form_class = EmpleadoForm
     plantilla = "personas/empleados.html"
+    plantilla_form = "personas/empleado_form.html"
     campos_busqueda = CAMPOS_EMPLEADO
     url_lista = "empleados"
     url_editar = "empleado_editar"
@@ -48,6 +49,7 @@ class ClientesView(CatalogoView):
     modelo = Cliente
     form_class = ClienteForm
     plantilla = "personas/clientes.html"
+    plantilla_form = "personas/cliente_form.html"
     campos_busqueda = CAMPOS_CLIENTE
     url_lista = "clientes"
     url_editar = "cliente_editar"

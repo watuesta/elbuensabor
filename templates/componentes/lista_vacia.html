@@ -1,4 +1,4 @@
 <div class="lista-vacia">
   <p class="lista-vacia__texto">{% if q %}No hay resultados para «{{ q }}».{% else %}{{ texto }}{% endif %}</p>
-  {% if puede_crear and not q %}<button type="button" class="boton boton--borde" @click="$dispatch('abrir-formulario')">Crear el primero</button>{% endif %}
+  {% if puede_crear and not q %}<a class="boton boton--borde" href="{{ url_nuevo }}" hx-get="{{ url_nuevo }}" hx-target="#modal" hx-swap="innerHTML">Crear el primero</a>{% endif %}
 </div>

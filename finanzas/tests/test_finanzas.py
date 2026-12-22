@@ -196,7 +196,7 @@ class HallazgosDeRevisionTests(BaseFinanzas):
         gasto.registrar_autor(self.admin)
         gasto.save()
         respuesta = self.client.get(reverse("gasto_editar", args=[gasto.pk]))
-        self.assertEqual(respuesta.context["mes"], noviembre.replace(day=1))
+        self.assertEqual(respuesta.context["volver"], f"{reverse('gastos')}?mes={noviembre:%Y-%m}")
         self.assertContains(respuesta, "Aseo viejo")
         respuesta = self.client.post(reverse("gasto_eliminar", args=[gasto.pk]))
         self.assertRedirects(respuesta, f"{reverse('gastos')}?mes={noviembre:%Y-%m}")

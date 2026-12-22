@@ -1,4 +1,4 @@
-{% extends "componentes/catalogo_arriba.html" %}
+{% extends "componentes/catalogo.html" %}
 {% load formato %}
 
 {% block kpis %}
@@ -22,7 +22,7 @@
     </tr></thead>
     <tbody>
       {% for item in objetos %}
-        <tr{% if item == objeto %} class="fila-activa"{% endif %}>
+        <tr>
           <td>
             <div class="persona">
               <span class="avatar avatar--vino" aria-hidden="true">{{ item.iniciales }}</span>
@@ -58,47 +58,4 @@
   {% else %}
     {% include "componentes/lista_vacia.html" with texto="Todavía no hay empleados." %}
   {% endif %}
-{% endblock %}
-
-{% block campos %}
-  <div class="campo">
-    <span class="campo__etiqueta">ID</span>
-    <input class="campo__fijo" value="{% if objeto %}#{{ objeto.pk }}{% else %}Automático{% endif %}" disabled aria-label="ID">
-  </div>
-  <div class="campos-par">
-    {% include "componentes/campo.html" with campo=form.primer_nombre %}
-    {% include "componentes/campo.html" with campo=form.segundo_nombre %}
-    {% include "componentes/campo.html" with campo=form.primer_apellido %}
-    {% include "componentes/campo.html" with campo=form.segundo_apellido %}
-  </div>
-  {% include "componentes/campo.html" with campo=form.apodo ayuda="Si le dicen de cariño de otra forma. También sirve para buscarlo." %}
-  {% include "componentes/campo.html" with campo=form.celular %}
-  {% include "componentes/campo.html" with campo=form.fecha_nacimiento %}
-  <div class="campos-grupo" x-data="{ tipo: '{{ form.tipo.value|default:"REPARTIDOR"|escapejs }}' }"
-       @reset.window="tipo = '{{ form.tipo.value|default:"REPARTIDOR"|escapejs }}'">
-  <fieldset class="campo campo--sin-borde{% if form.tipo.errors %} campo--error{% endif %}">
-    <legend class="campo__etiqueta">Tipo de empleado<span class="obligatorio" aria-hidden="true">*</span></legend>
-    <div class="segmentado">
-      {% for radio in form.tipo %}
-        <label class="segmentado__opcion">
-          <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" x-model="tipo"
-                 {% if radio.data.selected %}checked{% endif %}>
-          <span>{{ radio.choice_label }}</span>
-        </label>
-      {% endfor %}
-    </div>
-    <p class="campo__ayuda" x-show="tipo === 'REPARTIDOR'">Sale con despachos y gana comisión; se le paga en Entregas.</p>
-    <p class="campo__ayuda" x-show="tipo === 'PRODUCCION'" x-cloak>Trabaja en la fábrica; se le paga por Nómina y no gana comisión.</p>
-    {% for error in form.tipo.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
-  </fieldset>
-  <div x-show="tipo === 'REPARTIDOR'"{% if form.tipo.value == "PRODUCCION" %} x-cloak{% endif %}>
-  {% if form.porcentaje_ganancia.field.disabled %}
-    {% include "componentes/campo.html" with campo=form.porcentaje_ganancia sufijo="%" ayuda="Solo Admin y Super admin pueden cambiarlo." %}
-  {% elif objeto %}
-    {% include "componentes/campo.html" with campo=form.porcentaje_ganancia sufijo="%" ayuda="Se usa para calcular lo que se le paga al empleado. Cambiarlo no recalcula comisiones pasadas." %}
-  {% else %}
-    {% include "componentes/campo.html" with campo=form.porcentaje_ganancia sufijo="%" ayuda="Se usa para calcular lo que se le paga al empleado." %}
-  {% endif %}
-  </div>
-  </div>
 {% endblock %}

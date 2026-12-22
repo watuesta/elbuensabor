@@ -3,10 +3,9 @@
 from datetime import timedelta
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ValidationError
 from django.db.models import Count, F, Q, Sum
 from django.http import JsonResponse
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -15,8 +14,8 @@ from django.views.decorators.http import require_POST
 from core.busqueda import filtrar_por_texto
 from core.catalogo import CatalogoView, vista_eliminar
 from core.formato import formato_cop
-from core.permisos import puede, requiere_permiso
-from operacion.views import es_htmx, render_popup, volver_seguro
+from core.permisos import requiere_permiso
+from core.popups import redirigir, render_popup, volver_seguro
 from operacion.views_calendario import leer_mes, mover_mes
 from personas.models import Empleado
 
@@ -36,18 +35,16 @@ def barras(filas):
 
 
 class MovimientosView(CatalogoView):
-    """Lista del mes elegido (?mes=AAAA-MM) con formulario lateral."""
+    """Lista del mes elegido (?mes=AAAA-MM) con una columna de resumen (barras) a la derecha."""
 
     titulo_mes = ""  # "Compras de", "Gastos de"…
-    lateral_siempre = True
 
     def mes(self):
-        # Al editar sin ?mes, el mes del registro (así la fila sale en la lista y resaltada).
-        if not self.request.GET.get("mes") and self.kwargs.get("pk"):
-            objeto = self.modelo.objects.filter(pk=self.kwargs["pk"]).only("fecha").first()
-            if objeto:
-                return objeto.fecha.replace(day=1)
         return leer_mes(self.request.GET.get("mes"))
+
+    def url_volver(self, objeto):
+        mes = objeto.fecha if objeto else self.mes()
+        return f"{reverse(self.url_lista)}?mes={mes:%Y-%m}"
 
     def del_mes(self):
         primero = self.mes()
@@ -65,7 +62,7 @@ class MovimientosView(CatalogoView):
         return qs.filter(fecha__year=primero.year, fecha__month=primero.month)
 
     def despues_de_guardar(self, objeto, creado):
-        return redirect(f"{reverse(self.url_lista)}?mes={objeto.fecha:%Y-%m}")
+        return redirigir(self.request, f"{reverse(self.url_lista)}?mes={objeto.fecha:%Y-%m}")
 
     def contexto_extra(self):
         primero = self.mes()
@@ -77,7 +74,7 @@ class MovimientosView(CatalogoView):
             "total_mes": self.total(del_mes),
             "total_lista": self.total(self.get_queryset()),  # con la búsqueda aplicada
             "registros_mes": del_mes.count(),
-            "lateral_siempre": True,
+            "con_lateral": True,
             "consulta_lista": "?estado=por_pagar" if self.solo_por_pagar() else f"?mes={primero:%Y-%m}",
             "solo_por_pagar": self.solo_por_pagar(),
             **(por_pagar(self.modelo) if issubclass(self.modelo, Factura) else {}),
@@ -104,6 +101,7 @@ class ComprasView(MovimientosView):
     modelo = Compra
     form_class = CompraForm
     plantilla = "finanzas/compras.html"
+    plantilla_form = "finanzas/compra_form.html"
     campos_busqueda = ("proveedor__nombre", "detalle", "nota")
     url_lista, url_editar, url_eliminar = "compras", "compra_editar", "compra_eliminar"
     singular = "compra"
@@ -112,10 +110,6 @@ class ComprasView(MovimientosView):
 
     def get_queryset(self):
         return super().get_queryset().select_related("proveedor")
-
-    def mostrar(self, objeto, form):
-        self.form_actual = form
-        return super().mostrar(objeto, form)
 
     def contexto_extra(self):
         contexto = super().contexto_extra()
@@ -126,9 +120,11 @@ class ComprasView(MovimientosView):
             "por_proveedor": barras([(nombres[f["proveedor"]], f["total"]) for f in por_proveedor]),
             "principal": {"nombre": nombres[principal["proveedor"]], "total": principal["total"]} if principal else None,
             "promedio": contexto["total_mes"] // contexto["registros_mes"] if contexto["registros_mes"] else 0,
-            "proveedor_sel": elegido(getattr(self, "form_actual", None), "proveedor"),
         })
         return contexto
+
+    def contexto_form(self, form):
+        return {"proveedor_sel": elegido(form, "proveedor")}
 
 
 class GastosView(MovimientosView):
@@ -136,6 +132,7 @@ class GastosView(MovimientosView):
     modelo = Gasto
     form_class = GastoForm
     plantilla = "finanzas/gastos.html"
+    plantilla_form = "finanzas/gasto_form.html"
     campos_busqueda = ("detalle", "nota")
     url_lista, url_editar, url_eliminar = "gastos", "gasto_editar", "gasto_eliminar"
     singular = "gasto"
@@ -160,6 +157,7 @@ class NominaView(MovimientosView):
     modelo = PagoNomina
     form_class = PagoNominaForm
     plantilla = "finanzas/nomina.html"
+    plantilla_form = "finanzas/pago_form.html"
     campos_busqueda = tuple(f"empleado__{campo}" for campo in Empleado.CAMPOS_NOMBRE) + ("empleado__apodo", "nota")
     url_lista, url_editar, url_eliminar = "nomina", "pago_editar", "pago_eliminar"
     singular = "pago"
@@ -172,15 +170,10 @@ class NominaView(MovimientosView):
         # Lo que salió de caja: el anticipo cuenta cuando se da, no otra vez al descontarlo.
         return qs.aggregate(s=Sum(F("valor") - F("descuento_anticipos")))["s"] or 0
 
-    def mostrar(self, objeto, form):
-        self.form_actual = form
-        return super().mostrar(objeto, form)
-
     def post(self, request, pk=None):
         # El descuento de anticipos se calcula en el servidor (finanzas/servicios.py).
         objeto = self.get_objeto()
-        if not puede(request.user, self.vista, self.accion(objeto)):
-            raise PermissionDenied
+        self.exigir(objeto)
         # Antes de enlazar el formulario: ModelForm cambia la instancia al validar.
         anterior = servicios.datos_clave(objeto) if objeto else None
         form = self.form_class(request.POST, **self.get_form_kwargs(objeto))
@@ -195,7 +188,7 @@ class NominaView(MovimientosView):
                     texto += f" Se descontó un anticipo de {formato_cop(pago.descuento_anticipos)}."
                 messages.success(request, texto)
                 return self.despues_de_guardar(pago, objeto is None)
-        return self.mostrar(objeto, form)
+        return self.mostrar_form(objeto, form)
 
     def contexto_extra(self):
         contexto = super().contexto_extra()
@@ -204,27 +197,28 @@ class NominaView(MovimientosView):
             del_mes.values("empleado").annotate(total=Sum(F("valor") - F("descuento_anticipos"))).order_by("-total")
         )
         nombres = {e.pk: e.nombre_con_apodo for e in Empleado.objects.filter(pk__in=[f["empleado"] for f in por_empleado])}
-        con_anticipos = PagoNomina.objects.filter(activo=True, concepto=PagoNomina.Concepto.ANTICIPO).values("empleado")
-        pendientes = []
-        for empleado in Empleado.objects.filter(pk__in=con_anticipos).order_by("primer_nombre"):
-            saldo = servicios.saldo_anticipos(empleado)
-            if saldo > 0:
-                pendientes.append({"empleado": empleado, "saldo": saldo})
         contexto.update({
             "por_empleado": barras([(nombres[f["empleado"]], f["total"]) for f in por_empleado]),
             "produccion": Empleado.objects.filter(activo=True, tipo=Empleado.Tipo.PRODUCCION).count(),
             "anticipos_mes": del_mes.filter(concepto=PagoNomina.Concepto.ANTICIPO).aggregate(s=Sum("valor"))["s"] or 0,
-            "anticipos_pendientes": pendientes,
-            "saldos_anticipo": {p["empleado"].pk: p["saldo"] for p in pendientes},
-            "empleado_sel": elegido(getattr(self, "form_actual", None), "empleado"),
+            "anticipos_pendientes": self.anticipos_pendientes(),
         })
         return contexto
+
+    def contexto_form(self, form):
+        return {
+            "saldos_anticipo": {p["empleado"].pk: p["saldo"] for p in self.anticipos_pendientes()},
+            "empleado_sel": elegido(form, "empleado"),
+        }
+
+    def anticipos_pendientes(self):
+        con_anticipos = PagoNomina.objects.filter(activo=True, concepto=PagoNomina.Concepto.ANTICIPO).values("empleado")
+        saldos = ((e, servicios.saldo_anticipos(e)) for e in Empleado.objects.filter(pk__in=con_anticipos).order_by("primer_nombre"))
+        return [{"empleado": empleado, "saldo": saldo} for empleado, saldo in saldos if saldo > 0]
 
 
 def elegido(form, campo):
     """El registro elegido en un combobox: lo que se envió (si es válido) o lo guardado."""
-    if form is None:
-        return None
     if form.is_bound:
         return form.cleaned_data.get(campo) if hasattr(form, "cleaned_data") else None
     return getattr(form.instance, campo, None) if getattr(form.instance, f"{campo}_id", None) else None
@@ -235,6 +229,7 @@ class ProveedoresView(CatalogoView):
     modelo = Proveedor
     form_class = ProveedorForm
     plantilla = "finanzas/proveedores.html"
+    plantilla_form = "finanzas/proveedor_form.html"
     campos_busqueda = ("nombre", "nota")
     url_lista, url_editar, url_eliminar = "proveedores", "proveedor_editar", "proveedor_eliminar"
     url_busqueda = "buscar_proveedores"
@@ -262,11 +257,7 @@ def _pagar_factura(request, modelo, vista, pk):
             form.add_error(None, error)
         else:
             messages.success(request, f"Pago registrado: {factura} · {formato_cop(factura.valor)}.")
-            if es_htmx(request):
-                respuesta = HttpResponse()
-                respuesta["HX-Redirect"] = volver
-                return respuesta
-            return redirect(volver)
+            return redirigir(request, volver)
     return render_popup(request, "finanzas/pagar_factura.html", {"form": form, "factura": factura, "volver": volver, "tipo": modelo._meta.verbose_name})
 
 

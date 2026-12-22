@@ -1,5 +1,6 @@
 {% comment %}Compras y Gastos: valor, pagada o por pagar (con fecha límite opcional), medio y nota.{% endcomment %}
 {% include "componentes/campo.html" with campo=form.valor prefijo="$" %}
+{% include "componentes/campo.html" with campo=form.nota %}
 <div class="factura-pago" x-data="{ pagada: {{ form.pagada.value|yesno:'true,false' }} }">
   <label class="interruptor">
     <span class="interruptor__etiqueta">{{ form.pagada.label }}</span>
@@ -10,4 +11,3 @@
   <div x-show="pagada">{% include "finanzas/_opciones.html" with campo=form.medio_pago %}</div>
   <div x-show="!pagada" x-cloak>{% include "componentes/campo.html" with campo=form.fecha_limite ayuda=form.fecha_limite.help_text %}</div>
 </div>
-{% include "componentes/campo.html" with campo=form.nota %}

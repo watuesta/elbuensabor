@@ -16,6 +16,7 @@ class ProductosView(CatalogoView):
     modelo = Producto
     form_class = ProductoForm
     plantilla = "catalogo/productos.html"
+    plantilla_form = "catalogo/producto_form.html"
     campos_busqueda = ("nombre",)
     url_lista = "productos"
     url_editar = "producto_editar"
@@ -27,8 +28,10 @@ class ProductosView(CatalogoView):
         return {
             "total": Producto.objects.filter(activo=True).count(),
             "tipos": " · ".join(Producto.Tipo.labels),
-            "unidad_por_tipo_json": json.dumps({t.value: u.value for t, u in Producto.UNIDAD_POR_TIPO.items()}),
         }
+
+    def contexto_form(self, form):
+        return {"unidad_por_tipo_json": json.dumps({t.value: u.value for t, u in Producto.UNIDAD_POR_TIPO.items()})}
 
 
 eliminar_producto = vista_eliminar(Producto, "productos", "productos")

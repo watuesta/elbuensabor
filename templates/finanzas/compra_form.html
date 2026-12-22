@@ -1,0 +1,16 @@
+{% extends "componentes/catalogo_popup.html" %}
+{% load formato %}
+
+{% block campos %}
+  {% include "componentes/campo.html" with campo=form.fecha %}
+  <div class="campo{% if form.proveedor.errors %} campo--error{% endif %}">
+    <span class="campo__etiqueta">Proveedor<span class="obligatorio" aria-hidden="true">*</span></span>
+    {% url 'buscar_proveedores' as url_proveedores %}
+    {% url 'proveedor_rapido' as url_crear_proveedor %}
+    {% include "componentes/combobox.html" with url=url_proveedores nombre="proveedor" modo="valor" texto=proveedor_sel.nombre valor=proveedor_sel.pk etiqueta="Proveedor" placeholder="Busca el proveedor…" crear_url=url_crear_proveedor crear_tipo="proveedor" %}
+    <p class="campo__ayuda">Si no existe, escríbelo y elige «Crear proveedor…».</p>
+    {% for error in form.proveedor.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+  </div>
+  {% include "componentes/campo.html" with campo=form.detalle clase="campo--ancho" %}
+  {% include "finanzas/_factura_campos.html" %}
+{% endblock %}

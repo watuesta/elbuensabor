@@ -1,7 +1,7 @@
 {% load formato %}
 <div class="acciones">
   {% if puede_editar %}
-    <a class="boton-icono boton-icono--editar" href="{% url url_editar item.pk %}{{ consulta_lista }}" aria-label="Editar {{ item }}" title="Editar">{% icono "editar" %}</a>
+    <a class="boton-icono boton-icono--editar" href="{% url url_editar item.pk %}" hx-get="{% url url_editar item.pk %}" hx-target="#modal" hx-swap="innerHTML" aria-label="Editar {{ item }}" title="Editar">{% icono "editar" %}</a>
   {% endif %}
   {% if puede_eliminar and url_eliminar %}
     <form method="post" action="{% url url_eliminar item.pk %}"
