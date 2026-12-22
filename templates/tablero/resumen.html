@@ -203,7 +203,7 @@
               <div>
                 <span class="tenue texto-chico">{{ p.fecha_entrega|date:"D j b"|capfirst }} · {{ p.hora_entrega|time:"g:i a" }}</span>
                 <b>{{ p.producto.nombre }} · {{ p.cantidad|cantidad }} {{ p.producto.unidad_corta }}</b>
-                <span class="tenue texto-chico">{{ p.cliente.nombre_completo }} → {{ p.empleado.nombre_pila }}</span>
+                <span class="tenue texto-chico">{{ p.cliente.nombre_completo }} → {% if p.empleado %}{{ p.empleado.nombre_pila }}{% else %}Sin repartidor{% endif %}</span>
               </div>
               <span class="pastilla pastilla--arepas">ACTIVO</span>
               {% endwith %}

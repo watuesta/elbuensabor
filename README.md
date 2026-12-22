@@ -91,6 +91,8 @@ docker compose exec web python manage.py test
   Esc o clic fuera no hacen nada.
 - Los campos obligatorios o con formato inválido no muestran el globo del navegador: el campo se
   marca en rojo con el mensaje debajo, igual que los errores del servidor.
+- Si una acción falla (sin permiso, error del servidor o sin conexión), sale un aviso en rojo; con la
+  sesión vencida, la página se recarga y lleva a ingresar (`static/js/app.js`).
 
 ## Usuarios y roles
 
@@ -176,16 +178,19 @@ el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El 
 - **Casillas de tamaño fijo:** cada día muestra hasta 3 filas (el festivo ocupa una). Si hay más
   pedidos, se ven los primeros y un botón **«+N más»** que abre todos los pedidos del día, con
   «Programar otro este día». En móvil, los puntos (máximo 3 y «+N») abren el mismo listado.
-- **Programar pedido:** producto, cantidad, fecha y hora de entrega, cliente y empleado. Si el
+- **Programar pedido:** producto, cantidad, fecha y hora de entrega, cliente y repartidor. El
+  **repartidor es opcional**: si aún no se sabe, el pedido queda «Sin repartidor» y se asigna después. Si el
   cliente no existe se crea desde el mismo buscador («+ Crear cliente «…»»), con nombre, apellido,
   teléfono y negocio (estos dos opcionales).
 - **Doble clic en un día** (de hoy en adelante) abre «Programar pedido» con esa fecha. Los días
   pasados no, porque no se programan pedidos en el pasado; los chips de pedido siguen abriendo su detalle.
-- **Pedidos programados:** de a **10 por página**, lo más reciente arriba. **Todos** son los activos
+- **Pedidos programados:** abre en **Activos**, de a **10 por página**, lo más reciente arriba. **Todos** (al final) son los activos
   y entregados; los cancelados solo salen en su filtro **Cancelados**; la página conserva el mes,
   el estado y los filtros de empleado y cliente (`core/paginacion.py`, el mismo componente de Reportes).
 - **Entregar al empleado:** pasa el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de **hoy**
   de ese empleado (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).
+  Si no tiene repartidor, no se entrega: un popup lo avisa y **«Asignar repartidor»** abre la edición
+  en ese campo; después de guardar se vuelve a presionar «Entregar».
   Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.
 - **Despachados:** solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
 - **Rol Info:** ve el calendario y agrega pedidos, sin valores en dinero y sin entregar, editar ni
@@ -241,7 +246,8 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
   próxima entrega. Ejemplo: cobró $10.000 hoy, ganancia $3.980 → $6.020; trae $9.000 de un crédito
   del día anterior → debe entregar $15.020. La recepción guarda el total de créditos cobrados
   (columna en el reporte «Cuentas recibidas»).
-- **Cobro de créditos:** cada crédito por cobrar enlaza al día de la deuda, donde Gestión o Admin
+- **Cobro de créditos:** la lista «Créditos de clientes por cobrar» (cliente, fecha, vendedor y valor) va
+  debajo de los pasos, a su mismo ancho; cada crédito enlaza al día de la deuda, donde Gestión o Admin
   registran el pago en un popup con el medio (efectivo o transferencia). También se puede marcar
   cobrado antes de recibir la cuenta (desde aquí o desde En reparto).
 

@@ -64,7 +64,7 @@ Pedidos programados para fecha y hora futuras.
 - Pestañas: **Calendario pedidos** y **Despachados** (contador). *Despachados* lista **solo** los pedidos que entraron por el calendario y ya se entregaron al empleado.
 - Calendario mensual con navegación ‹ ›, leyenda (Activo, Entregado, Cancelado, Festivo) y pedidos dentro del día como chips por estado (cancelado tachado).
 - **Festivos de Colombia automáticos:** celda rosada, chip "★ Festivo · Navidad". En móvil se marcan con ★ y hay una lista "Festivos de Colombia (automático)" bajo el calendario.
-- **Pedidos programados** (tabla/tarjetas): filtros por estado (Todos, Activos, Entregados, Cancelados) y por empleado y cliente. Columnas: ID, producto (cantidad y valor), entrega (día y hora), cliente, empleado, estado, acciones.
+- **Pedidos programados** (tabla/tarjetas): filtros por estado (Activos —por defecto—, Entregados, Cancelados, Todos) y por empleado y cliente. Columnas: ID, producto (cantidad y valor), entrega (día y hora), cliente, empleado, estado, acciones.
   - ACTIVO → **Entregar al empleado**, Editar, Cancelar.
   - ENTREGADO → Ver (ojo).
   - CANCELADO → "Descartado", sin acciones.
@@ -76,7 +76,7 @@ Modales centrados en desktop/tablet; hoja inferior (bottom sheet) en móvil con 
 
 - **Ver despacho** (`ver-despacho-*`): empleado, estado, fecha de despacho, despachado por, productos (cantidad, valor, "Asignado … por usuario/calendario"), total entregado y a pagar al empleado. Botones **Cerrar** y **Editar despacho**.
 - **Editar despacho** (`editar-despacho-*`): empleado (combobox), fecha, una fila por producto (combobox + stepper + valor + eliminar), **+ Agregar producto**, totales recalculados, **Motivo del cambio (opcional)**. Botones **Cancelar** y **Guardar cambios**.
-- **Programar pedido** (`programar-pedido-*`): ID automático, estado ACTIVO al crearlo, producto (combobox; muestra tipo, unidad y precio), cantidad (stepper con unidad), valor estimado (cantidad × costo), fecha (date picker) y hora (time picker) de entrega, cliente (combobox con "Crear cliente…"), empleado que lo entrega (combobox), "Quedará registrado por Will · Super admin". Botones **Cancelar** y **Programar pedido**.
+- **Programar pedido** (`programar-pedido-*`): ID automático, estado ACTIVO al crearlo, producto (combobox; muestra tipo, unidad y precio), cantidad (stepper con unidad), valor estimado (cantidad × costo), fecha (date picker) y hora (time picker) de entrega, cliente (combobox con "Crear cliente…"), empleado que lo entrega (combobox, opcional: se puede asignar después), "Quedará registrado por Will · Super admin". Botones **Cancelar** y **Programar pedido**.
 
 ## 06 · Entregas — `mockup/06-entregas/`
 

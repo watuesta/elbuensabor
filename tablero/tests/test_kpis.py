@@ -148,6 +148,17 @@ class KpisTests(TestCase):
         self.assertIn(f"Pedido #{pedido.pk} para mañana sin entregar al empleado", titulos)
         self.assertIn("MASA BLANCA POR KG no tiene costo", titulos)
 
+    def test_pedido_de_manana_sin_repartidor(self):
+        pedido = Pedido(
+            producto=self.masa, cantidad=Decimal("3"), fecha_entrega=self.hoy + timedelta(days=1),
+            hora_entrega=time(7, 30), cliente=self.cliente,
+        )
+        pedido.registrar_autor(self.gestion)
+        pedido.save()
+        detalles = [a.detalle for a in kpis.para_atender(self.hoy, urls_alertas())]
+        self.assertTrue(any("Sin repartidor" in d for d in detalles))
+        self.client.force_login(crear_usuario(R.ADMIN))
+        self.assertContains(self.client.get(reverse("resumen")), "→ Sin repartidor")
 
     def test_ganancia_acumulada_y_pagada_despues(self):
         cuenta, _ = self.despachar(self.carlos, [(self.paquete, 50)], self.hoy - timedelta(days=1))

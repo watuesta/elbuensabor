@@ -77,6 +77,38 @@ document.addEventListener("htmx:beforeSwap", (evento) => {
   if (!window.puedeRefrescar()) evento.detail.shouldSwap = false;
 });
 
+// Con la sesión vencida, htmx sigue la redirección y recibe el login: se recarga la página (que lleva
+// a ingresar) en vez de pintar el login dentro de un popup.
+document.addEventListener("htmx:beforeSwap", (evento) => {
+  const login = document.body.dataset.loginUrl;
+  const final = evento.detail.xhr?.responseURL;
+  if (!login || !final || new URL(final).pathname !== login) return;
+  evento.detail.shouldSwap = false;
+  window.location.reload();
+});
+
+// htmx no pinta las respuestas con error (403, 500, sin conexión): se avisa para que nadie crea que
+// la acción se guardó. Los refrescos en vivo no avisan: lo vuelven a intentar solos.
+["htmx:responseError", "htmx:sendError"].forEach((tipo) =>
+  document.addEventListener(tipo, (evento) => {
+    const elemento = evento.detail.requestConfig?.elt || evento.detail.elt;
+    if (elemento?.hasAttribute?.("data-en-vivo")) return;
+    const zona = document.querySelector("#modal .modal__cuerpo") || document.getElementById("mensajes");
+    if (!zona) return;
+    zona.querySelector("[data-error-red]")?.remove();
+    const aviso = document.createElement("p");
+    aviso.className = "alerta alerta--error";
+    aviso.dataset.errorRed = "";
+    aviso.setAttribute("role", "alert");
+    aviso.textContent =
+      evento.detail.xhr?.status === 403
+        ? "No se pudo completar: no tienes permiso o la página está desactualizada. Recárgala e intenta de nuevo."
+        : "No se pudo completar la acción. Recarga la página para revisar cómo quedó e intenta de nuevo.";
+    zona.prepend(aviso);
+    aviso.scrollIntoView({ block: "center" });
+  }),
+);
+
 // Entregas: no se recarga sola (se perdería lo que se está escribiendo). Cada 30 s pregunta si hubo
 // cambios y, si los hay, muestra «Hay cambios nuevos · Actualizar».
 (() => {

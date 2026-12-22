@@ -488,6 +488,19 @@ class VistasEntregasTests(BaseEntregas):
         self.assertEqual(credito.medio_pago, "TRANSFERENCIA")
         self.assertFalse(credito.cobrado_antes_de_entregar)
 
+    def test_lista_de_creditos_por_cobrar(self):
+        cuenta = self.caso_b(self.hoy - timedelta(days=2))
+        self.despachar(self.juan, [(self.paquete, 35)], self.hoy - timedelta(days=1))
+        for _ in range(9):
+            entregas.agregar_credito(cuenta, self.cliente, 1000, cuenta.fecha, "", self.gestion)
+        sin_cuenta = {"fecha": (self.hoy - timedelta(days=20)).isoformat(), "pestana": "dia"}
+        for consulta in ({"cuenta": cuenta.pk}, {"juntos": self.juan.pk}, sin_cuenta):
+            with self.subTest(consulta=consulta):
+                respuesta = self.client.get(reverse("entregas"), consulta)
+                self.assertContains(respuesta, 'id="titulo-creditos-cobrar"', count=1)
+                self.assertContains(respuesta, 'class="creditos-cobrar__fila"', count=8)
+                self.assertContains(respuesta, "Y 2 más. Búscalos por vendedor.")
+
     def test_recibir_juntos(self):
         jueves = self.caso_b(self.hoy - timedelta(days=2))
         viernes, _ = self.despachar(self.juan, [(self.paquete, 35)], self.hoy - timedelta(days=1))

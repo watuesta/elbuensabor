@@ -33,6 +33,7 @@ Despachos (ítems del empleado, hoy) ──"Despachar"──► En reparto ─�
 - Estados: `ACTIVO` (al crear) → `ENTREGADO` o `CANCELADO`. No hay vuelta atrás desde CANCELADO.
 - **Entregar al empleado**: pasa de ACTIVO a ENTREGADO y **suma el pedido a las cuentas del día de ese empleado** (agrega un ítem con origen `CALENDARIO` a su despacho del día; si no existe, lo crea).
   - Ej.: Carlos tenía 50 paquetes + 10 kg; con el pedido #1 (5 kg) quedó con 50 paquetes + 15 kg.
+- El empleado es **opcional al programar**, pero obligatorio para entregar: sin repartidor el pedido sigue ACTIVO y la app pide asignarlo.
 - Un pedido CANCELADO no se asigna a nadie y se descarta.
 - La pestaña **Despachados** del calendario muestra **solo** pedidos que vinieron del calendario y ya se entregaron. El total de lo despachado a cada empleado se ve en **En reparto**, no aquí.
 - **Festivos de Colombia** se calculan automáticamente (`holidays.Colombia(years=…)`) y se marcan en el calendario; en el mockup: 8 dic Inmaculada Concepción, 25 dic Navidad, 1 ene Año Nuevo.

@@ -62,6 +62,11 @@ document.addEventListener("alpine:init", () => {
         // En modo filtro no se preselecciona nada: Enter filtra por lo escrito.
         this.activo = this.modo === "valor" && this.totalOpciones ? 0 : -1;
         this.abierto = true;
+        // Popup que abre directo en este campo: se desplaza para que la lista no quede tapada por el pie.
+        if (this.$root.closest(".modal") && this.$root.querySelector("[autofocus]")) {
+          const panel = this.$root.querySelector(".combobox__panel");
+          this.$nextTick(() => requestAnimationFrame(() => panel.scrollIntoView({ block: "nearest" }))); // ya pintado
+        }
       } finally {
         if (pedido === this._pedido) this.cargando = false;
       }

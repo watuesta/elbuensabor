@@ -25,7 +25,8 @@ class Pedido(Auditable):
     fecha_entrega = models.DateField("fecha de entrega")
     hora_entrega = models.TimeField("hora de entrega")
     cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="pedidos")
-    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="pedidos")
+    # Vacío = sin repartidor todavía: se puede programar así, pero no entregar (servicios.entregar_al_empleado).
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="pedidos", null=True, blank=True)
     estado = models.CharField("estado", max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
     entregado_en = models.DateTimeField("entregado al empleado en", null=True, blank=True)
     entregado_por = models.ForeignKey(

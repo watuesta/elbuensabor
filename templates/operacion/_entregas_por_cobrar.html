@@ -1,0 +1,22 @@
+{% load formato entregas %}
+{# Créditos de clientes por cobrar (todos los vendedores): una fila por crédito que lleva al día de la deuda. #}
+{% if creditos_por_cobrar %}
+  <section class="tarjeta creditos-cobrar" aria-labelledby="titulo-creditos-cobrar">
+    <h2 id="titulo-creditos-cobrar" class="creditos-cobrar__titulo">Créditos de clientes por cobrar <span class="contador">{{ creditos_por_cobrar|length }}</span></h2>
+    <div class="creditos-cobrar__cabeza" aria-hidden="true"><span>Cliente</span><span>Fecha</span><span>Vendedor</span><span class="creditos-cobrar__valor">Valor</span></div>
+    <ul class="creditos-cobrar__lista">
+      {% for credito in creditos_por_cobrar|slice:":8" %}
+        <li>
+          <a class="creditos-cobrar__fila" href="{% entregas_url nav fecha=credito.cuenta.despacho.fecha pestana='dia' vendedor=0 cuenta=credito.cuenta_id juntos=0 %}" title="Ir al día de la deuda">
+            <b class="creditos-cobrar__cliente">{{ credito.cliente.nombre_completo }}</b>
+            <span class="creditos-cobrar__fecha">{{ credito.fecha|date:"j b" }}</span>
+            <span class="creditos-cobrar__vendedor">{{ credito.vendedor.nombre_pila }}</span>
+            <b class="creditos-cobrar__valor vino">{{ credito.valor|cop }}</b>
+            {% icono "derecha" %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if creditos_por_cobrar|length > 8 %}<p class="creditos-cobrar__mas">Y {{ creditos_por_cobrar|length|add:"-8" }} más. Búscalos por vendedor.</p>{% endif %}
+  </section>
+{% endif %}

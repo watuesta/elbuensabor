@@ -268,8 +268,13 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
 # ───────── Calendario de pedidos ─────────
 
 
+class PedidoSinRepartidor(ValidationError):
+    """Se intentó entregar un pedido que todavía no tiene repartidor."""
+
+
 def _pedido_bloqueado(pedido):
-    return Pedido.objects.select_for_update().select_related("producto", "empleado").get(pk=pedido.pk)
+    # of=("self",): el repartidor puede ser nulo y PostgreSQL no bloquea el lado opcional de una unión.
+    return Pedido.objects.select_for_update(of=("self",)).select_related("producto", "empleado").get(pk=pedido.pk)
 
 
 @transaction.atomic
@@ -283,6 +288,8 @@ def entregar_al_empleado(pedido, usuario):
     pedido = _pedido_bloqueado(pedido)
     if not pedido.activo:
         raise ValidationError(f"El pedido #{pedido.pk} está {pedido.get_estado_display().lower()}: ya no se puede entregar.")
+    if pedido.empleado is None:
+        raise PedidoSinRepartidor(f"El pedido #{pedido.pk} no tiene repartidor: asígnalo antes de entregarlo.")
     item = agregar_item(
         pedido.empleado,
         timezone.localdate(),

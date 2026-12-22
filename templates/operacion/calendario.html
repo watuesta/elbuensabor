@@ -15,8 +15,8 @@
 {# En vivo: se refresca cada 30 s (y al volver a la pestaña), salvo con un popup abierto o escribiendo. #}
 <div id="trabajo" class="calendario" hx-get="{{ request.get_full_path }}" hx-trigger="every 30s [puedeRefrescar()], visibilitychange[!document.hidden && puedeRefrescar()] from:document" hx-headers='{"X-En-Vivo": "1"}' data-en-vivo hx-select="#trabajo" hx-target="this" hx-swap="outerHTML" hx-disinherit="*" hx-select-oob="#en-vivo">
   <nav class="pestanas" aria-label="Vistas del calendario">
-    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}" {% if pestana == "calendario" %}aria-current="page"{% endif %}>Calendario pedidos</a>
-    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&vista=despachados" {% if pestana == "despachados" %}aria-current="page"{% endif %}>Despachados <span class="contador">{{ total_despachados }}</span></a>
+    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}" {% if pestana == "calendario" %}aria-current="page"{% endif %}>Calendario pedidos</a>
+    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}&vista=despachados" {% if pestana == "despachados" %}aria-current="page"{% endif %}>Despachados <span class="contador">{{ total_despachados }}</span></a>
   </nav>
 
   {% if pestana == "despachados" %}
@@ -35,9 +35,9 @@
     <section class="tarjeta mes" aria-labelledby="titulo-mes">
       <header class="mes__cabeza">
         <div class="mes__navegar">
-          <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ anterior|date:'Y-m' }}" aria-label="Mes anterior">‹</a>
+          <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ anterior|date:'Y-m' }}&estado={{ estado }}" aria-label="Mes anterior">‹</a>
           <h2 id="titulo-mes" class="mes__titulo">{{ primero|date:"F Y"|capfirst }}</h2>
-          <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ siguiente|date:'Y-m' }}" aria-label="Mes siguiente">›</a>
+          <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ siguiente|date:'Y-m' }}&estado={{ estado }}" aria-label="Mes siguiente">›</a>
         </div>
         <ul class="leyenda" aria-label="Leyenda">
           <li><span class="leyenda__color leyenda__color--activo"></span>Activo</li>
@@ -64,9 +64,9 @@
                   {% endif %}
                   {% for pedido in dia.visibles %}
                     <button type="button" class="chip-dia chip-dia--{{ pedido.estado|lower }} solo-amplio"
-                            title="#{{ pedido.pk }} {{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.empleado.nombre_pila }}{% if pedido.empleado.apodo %} ({{ pedido.empleado.apodo }}){% endif %} · {{ pedido.hora_entrega|time:'g:i a' }}"
+                            title="#{{ pedido.pk }} {{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {% if pedido.empleado %}{{ pedido.empleado.nombre_pila }}{% if pedido.empleado.apodo %} ({{ pedido.empleado.apodo }}){% endif %}{% else %}Sin repartidor{% endif %} · {{ pedido.hora_entrega|time:'g:i a' }}"
                             hx-get="{% url 'pedido_ver' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">
-                      {% if pedido.estado == "ENTREGADO" %}✓ {% endif %}#{{ pedido.pk }} {{ pedido.producto.get_tipo_display }} {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.empleado.primer_nombre }}{% if pedido.activo %} · {{ pedido.hora_entrega|time:"G:i" }}{% endif %}
+                      {% if pedido.estado == "ENTREGADO" %}✓ {% endif %}#{{ pedido.pk }} {{ pedido.producto.get_tipo_display }} {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {% if pedido.empleado %}{{ pedido.empleado.primer_nombre }}{% else %}Sin repartidor{% endif %}{% if pedido.activo %} · {{ pedido.hora_entrega|time:"G:i" }}{% endif %}
                     </button>
                   {% endfor %}
                   {# Más de los que caben: la casilla no crece, se ven todos en un popup. #}
@@ -112,10 +112,10 @@
       </div>
       {% if empleado or cliente %}<p class="lista__resultado">Filtrando por {% if empleado %}{{ empleado.nombre_completo }}{% endif %}{% if empleado and cliente %} y {% endif %}{% if cliente %}{{ cliente.nombre_completo }}{% endif %} · <a href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}">Quitar filtros</a></p>{% endif %}
       <nav class="filtro-estados" aria-label="Filtrar por estado">
-        <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=todos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "todos" %}aria-current="true"{% endif %}>Todos ({{ conteos.todos }})</a>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=activos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "activos" %}aria-current="true"{% endif %}>Activos ({{ conteos.activos }})</a>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=entregados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "entregados" %}aria-current="true"{% endif %}>Entregados ({{ conteos.entregados }})</a>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=cancelados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "cancelados" %}aria-current="true"{% endif %}>Cancelados ({{ conteos.cancelados }})</a>
+        <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=todos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "todos" %}aria-current="true"{% endif %}>Todos ({{ conteos.todos }})</a>
       </nav>
       {% if pedidos %}
         <div class="pedidos__cabeza solo-amplio" aria-hidden="true">
@@ -129,7 +129,7 @@
         <p class="lista-vacia__texto">No hay pedidos {% if estado != "todos" %}{{ estado }} {% endif %}en {{ primero|date:"F"|lower }}.</p>
       {% endif %}
       {% if puede_entregar %}
-        <p class="alerta nota-pedidos">{% icono "en_reparto" %}<span><b>Entregar al empleado</b> cambia el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de hoy de ese empleado. Ej.: Carlos tenía 50 paquetes + 10 kg y con el pedido #1 quedó con 50 paquetes + 15 kg. Un pedido CANCELADO no se asigna a nadie.</span></p>
+        <p class="alerta nota-pedidos">{% icono "en_reparto" %}<span><b>Entregar al empleado</b> cambia el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de hoy de ese empleado. Ej.: Carlos tenía 50 paquetes + 10 kg y con el pedido #1 quedó con 50 paquetes + 15 kg. Si no tiene repartidor, primero hay que asignarlo. Un pedido CANCELADO no se asigna a nadie.</span></p>
       {% endif %}
     </section>
   {% endif %}
