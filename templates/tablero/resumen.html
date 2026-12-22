@@ -41,7 +41,7 @@
     <div class="kpi resumen__kpi-ganancia">
       <span class="kpi__etiqueta">GANANCIA VENDEDORES {{ periodo_texto|upper }}</span>
       <span class="kpi__valor">{{ k.ganancia|cop }}</span>
-      <span class="kpi__detalle">De cuentas cerradas y ventas · {{ k.ganancia_pagada|cop }} pagada · {{ k.ganancia_por_pagar|cop }} por pagar</span>
+      <span class="kpi__detalle">De cuentas cerradas y ventas · {{ k.ganancia_pagada|cop }} pagada · {{ k.ganancia_por_pagar|cop }} por pagar{% if k.ganancia_de_mas %} · {{ k.ganancia_de_mas|cop }} pagada de más{% endif %}</span>
     </div>
   </div>
   {% endwith %}

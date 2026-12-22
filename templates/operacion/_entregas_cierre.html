@@ -30,6 +30,9 @@
   </div>
 
   {# Créditos de días ya recibidos que trae cobrados: solo su valor (sin comisión). Al recibir, solo los marcados quedan pagados. #}
+  {% if creditos_que_faltan %}
+    <p class="alerta alerta--error" role="status">Esta entrega traía créditos que ya no se pueden marcar: {{ creditos_que_faltan|join:"; " }}. El monto recibido los incluía: revísalo antes de recibir.</p>
+  {% endif %}
   {% if creditos_anteriores %}
     <details class="cobros-anteriores"{% if cobrar %} open{% endif %}>
       <summary class="cobros-anteriores__titulo">¿Trae pago de créditos anteriores? <span class="cobros-anteriores__n">{{ creditos_anteriores|length }}</span></summary>
@@ -58,6 +61,7 @@
 <div class="cierre__recibido">
   <div class="campo">
     <label class="campo__etiqueta" for="monto-recibido">Monto recibido<span class="obligatorio" aria-hidden="true">*</span></label>
+    {% if corrigiendo %}<p class="campo__ayuda">Llega con lo que se había recibido la primera vez: cámbialo si no era correcto.</p>{% endif %}
     <span class="campo__grupo cierre__monto"><span class="campo__afijo">$</span><input id="monto-recibido" name="monto" inputmode="numeric" autocomplete="off" x-model="monto" :placeholder="miles(aRecibir)" value="{{ cierre.monto }}"></span>
     <button type="button" class="ficha-exacto" @click="monto = miles(aRecibir)">Recibí exacto <span x-text="pesos(aRecibir)"></span></button>
   </div>

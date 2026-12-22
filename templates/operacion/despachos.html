@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load formato %}
+{% load formato entregas %}
 
 {% block acciones %}
   <form method="get" class="filtro-fecha">
@@ -57,7 +57,7 @@
         </div>
         <div class="despacho-salido__botones">
           <button type="button" class="boton boton--borde" hx-get="{% url 'despacho_ver' despacho.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Ver despacho</button>
-          {% if not despacho.cuenta_recibida %}
+          {% if despacho|se_puede_cambiar:request.user %}
             <button type="button" class="boton boton--primario" hx-get="{% url 'despacho_editar' despacho.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar despacho</button>
           {% endif %}
         </div>

@@ -41,6 +41,7 @@
                 <td class="num">{% if c.total_creditos_vista %}<span class="vino">−{{ c.total_creditos_vista|cop }}</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
                 <td class="num">
                   {% if c.recibida %}<span class="pastilla pastilla--recibida">Recibido</span>
+                  {% elif c.reabierta %}<span class="pastilla pastilla--borde">Reabierta</span>
                   {% elif c.estado == "EN_PROCESO" %}<span class="pastilla pastilla--arepas">En proceso</span>
                   {% else %}<span class="pastilla pastilla--activo">Pendiente</span>{% endif %}
                 </td>

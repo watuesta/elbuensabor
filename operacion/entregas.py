@@ -14,13 +14,15 @@ from django.db.models import Count, Max, Q, Sum
 from django.utils import timezone
 
 from core.formato import formato_cop
+from core.permisos import puede
 from personas.models import Empleado
 
 from . import calculos
-from .models import ComisionMovimiento, CuentaDia, Credito, CreditoItem, Despacho, DespachoItem, Recepcion, Venta
-from .servicios import CANTIDAD_MAXIMA, TOTAL_MAXIMO, _guardar, total_linea
+from .models import ComisionMovimiento, CuentaDia, Credito, CreditoItem, Despacho, DespachoItem, Reapertura, Recepcion, Venta
+from .servicios import CANTIDAD_MAXIMA, LARGO_MOTIVO, TOTAL_MAXIMO, _guardar, exigir_permiso_si_reabierta, total_linea
 
 LARGO_DETALLE = 200
+LARGO_COMENTARIO = 300
 
 
 @dataclass
@@ -51,7 +53,10 @@ class Totales:
 
 
 def totales(cuenta):
-    """Totales de la cuenta. Abierta: con lo registrado hasta ahora y el % actual. Recibida: la foto guardada."""
+    """Totales de la cuenta. Abierta: con lo registrado hasta ahora y el % actual. Recibida: la foto guardada.
+
+    Reabierta: se recalcula, pero con el porcentaje que ya se le había aplicado.
+    """
     if cuenta.recibida:
         return Totales(
             cuenta.total_entregado,
@@ -66,7 +71,7 @@ def totales(cuenta):
     devuelto = sum(calculos.valor_linea(item.devuelto, item.precio_unitario) for item in items)
     vendido = calculos.vendido(entregado, devuelto)
     creditos = sum(credito.valor for credito in cuenta.creditos.all())
-    porcentaje = cuenta.despacho.empleado.porcentaje_ganancia
+    porcentaje = cuenta.porcentaje_aplicado if cuenta.reabierta else cuenta.despacho.empleado.porcentaje_ganancia
     return Totales(entregado, devuelto, vendido, creditos, porcentaje, calculos.comision(vendido, porcentaje))
 
 
@@ -82,13 +87,17 @@ def sumas_libro(desde=None, hasta=None):
     - de_ventas: causada por ventas genéricas con fecha en el periodo (como sus ventas).
     - reversada: quitada en el periodo al anular ventas genéricas.
     - pagada: pagada en el periodo.  - saldo: lo que se le debe hoy (de todos los días).
+
+    Lo de una entrega reabierta no cuenta hasta que se reciba otra vez. Por eso el saldo puede quedar
+    negativo: ya se le había pagado una ganancia que se está corrigiendo.
     """
     tipo = ComisionMovimiento.Tipo
-    sumas = {"saldo": Sum("valor", filter=Q(tipo=tipo.CAUSADA), default=0)
+    vigente = Q(cuenta__isnull=True) | Q(cuenta__estado=CuentaDia.Estado.RECIBIDA)
+    sumas = {"saldo": Sum("valor", filter=Q(tipo=tipo.CAUSADA) & vigente, default=0)
              - Sum("valor", filter=Q(tipo=tipo.REVERSADA), default=0)
-             - Sum("valor", filter=Q(tipo=tipo.PAGADA), default=0)}
+             - Sum("valor", filter=Q(tipo=tipo.PAGADA) & vigente, default=0)}
     if desde is not None:
-        creado = Q(creado_en__date__range=(desde, hasta))
+        creado = Q(creado_en__date__range=(desde, hasta)) & vigente
         sumas.update(
             de_cuentas=Sum("valor", filter=Q(tipo=tipo.CAUSADA, venta__isnull=True) & creado, default=0),
             de_ventas=Sum("valor", filter=Q(tipo=tipo.CAUSADA, venta__fecha__range=(desde, hasta)), default=0),
@@ -99,8 +108,14 @@ def sumas_libro(desde=None, hasta=None):
 
 
 def saldo_comision(empleado):
-    """Ganancia acumulada sin pagar del vendedor: Σ causadas − Σ reversadas − Σ pagadas."""
+    """Ganancia acumulada sin pagar del vendedor: Σ causadas − Σ reversadas − Σ pagadas. Negativa: se le pagó de más."""
     return ComisionMovimiento.objects.filter(empleado=empleado).aggregate(**sumas_libro())["saldo"]
+
+
+def saldos_de_vendedores():
+    """(lo que se les debe, lo que se les pagó de más) entre todos. No se compensan: son personas distintas."""
+    saldos = [f["saldo"] for f in ComisionMovimiento.objects.values("empleado").annotate(**sumas_libro())]
+    return sum(s for s in saldos if s > 0), -sum(s for s in saldos if s < 0)
 
 
 def version():
@@ -160,9 +175,10 @@ def _cuenta_bloqueada(cuenta_id):
     return CuentaDia.objects.select_for_update().select_related("despacho__empleado").get(pk=cuenta_id)
 
 
-def _exigir_sin_recibir(cuenta):
+def _exigir_sin_recibir(cuenta, usuario):
     if cuenta.recibida:
         raise ValidationError(f"La cuenta del {cuenta.fecha:%d/%m/%Y} de {cuenta.empleado} ya se recibió: no se cambia.")
+    exigir_permiso_si_reabierta(cuenta, usuario)
 
 
 def _marcar_en_proceso(cuenta, usuario):
@@ -179,7 +195,7 @@ def guardar_devoluciones(cuenta, devueltos, usuario, sin_credito=None):
     cuentan aquí (las nuevas se validan después contra estas devoluciones).
     """
     cuenta = _cuenta_bloqueada(cuenta.pk)
-    _exigir_sin_recibir(cuenta)
+    _exigir_sin_recibir(cuenta, usuario)
     items = {item.pk: item for item in cuenta.despacho.items.select_related("producto")}
     en_credito = acreditados(cuenta.despacho, sin_credito)
     cambiados = 0
@@ -309,9 +325,9 @@ def _validar_medio(medio):
         raise ValidationError("Elige cómo se cobró: efectivo o transferencia.")
 
 
-def _marcar_cobrado(credito, medio, usuario, cobrado_en=None, motivo="Pago del cliente"):
+def _marcar_cobrado(credito, medio, usuario, cobrado_en=None, motivo="Pago del cliente", fecha=None):
     credito.pagado = True
-    credito.pagado_en = timezone.now()
+    credito.pagado_en = fecha or timezone.now()
     credito.pagado_por = usuario
     credito.medio_pago = medio
     credito.cobrado_en = cobrado_en
@@ -326,7 +342,7 @@ def agregar_credito(cuenta, cliente, valor, fecha, detalle, usuario, cobrado_con
     sus precios; sin ellas, un monto. Con `cobrado_con` (medio de pago) queda ya cobrado por el negocio.
     """
     cuenta = _cuenta_bloqueada(cuenta.pk)
-    _exigir_sin_recibir(cuenta)
+    _exigir_sin_recibir(cuenta, usuario)
     armadas = _armar_lineas(cuenta, lineas) if lineas is not None else None
     if armadas:
         valor = sum(v for _, _, v in armadas)
@@ -349,7 +365,7 @@ def agregar_credito(cuenta, cliente, valor, fecha, detalle, usuario, cobrado_con
 def editar_credito(credito, cliente, valor, fecha, detalle, usuario, lineas=None):
     """Sin `lineas` queda como crédito por monto (se quitan los productos que tuviera)."""
     cuenta = _cuenta_bloqueada(credito.cuenta_id)
-    _exigir_sin_recibir(cuenta)
+    _exigir_sin_recibir(cuenta, usuario)
     credito = Credito.objects.select_for_update().get(pk=credito.pk)
     _exigir_sin_cobrar(credito)
     armadas = _armar_lineas(cuenta, lineas, sin_credito=credito.pk) if lineas is not None else []
@@ -367,7 +383,7 @@ def editar_credito(credito, cliente, valor, fecha, detalle, usuario, lineas=None
 @transaction.atomic
 def quitar_credito(credito, usuario):
     cuenta = _cuenta_bloqueada(credito.cuenta_id)
-    _exigir_sin_recibir(cuenta)
+    _exigir_sin_recibir(cuenta, usuario)
     _exigir_sin_cobrar(Credito.objects.select_for_update().get(pk=credito.pk))
     credito._change_reason = f"Quitado por {usuario}"
     credito.delete()
@@ -379,9 +395,12 @@ def cobrar_credito(credito, medio, usuario):
 
     Si fue antes, el vendedor tampoco entrega ese valor: ya lo tiene el negocio. Su ganancia no cambia.
     """
+    # Primero el crédito y después su cuenta, como _creditos_a_cobrar: en otro orden se podrían trabar entre sí.
     credito = Credito.objects.select_for_update().select_related("cuenta").get(pk=credito.pk)
+    exigir_permiso_si_reabierta(credito.cuenta, usuario)
     if credito.pagado:
         raise ValidationError(f"El crédito de {credito.cliente} ya estaba cobrado.")
+    _exigir_sin_reservar(credito)
     _validar_medio(medio)
     return _marcar_cobrado(credito, medio, usuario)
 
@@ -389,10 +408,15 @@ def cobrar_credito(credito, medio, usuario):
 @transaction.atomic
 def deshacer_cobro(credito, usuario):
     """Corrige un cobro marcado por error, solo mientras la cuenta del vendedor no se haya recibido."""
-    _exigir_sin_recibir(_cuenta_bloqueada(credito.cuenta_id))
+    _exigir_sin_recibir(_cuenta_bloqueada(credito.cuenta_id), usuario)
     credito = Credito.objects.select_for_update().get(pk=credito.pk)
     if not credito.pagado:
         raise ValidationError(f"El crédito de {credito.cliente} no estaba cobrado.")
+    if credito.cobrado_en_id:
+        raise ValidationError(
+            f"El crédito de {credito.cliente} se cobró en otra entrega ({timezone.localtime(credito.cobrado_en.creado_en):%d/%m/%Y}): "
+            "deshacerlo aquí la descuadraría. Reabre esa entrega para corregirlo."
+        )
     credito.pagado, credito.pagado_en, credito.pagado_por, credito.medio_pago = False, None, None, ""
     return _guardar(credito, usuario, "Cobro deshecho")
 
@@ -400,13 +424,40 @@ def deshacer_cobro(credito, usuario):
 # ───────── Paso 3: cerrar la cuenta ─────────
 
 
-def creditos_para_cobrar_en_entrega(vendedor, excluir_cuentas=()):
+def creditos_que_trajo(recepcion):
+    """Ids de los créditos anteriores que traía cobrados una entrega reabierta, al reabrirla."""
+    return set(recepcion.reaperturas.last().antes["creditos"]) if recepcion is not None and recepcion.reabierta else set()
+
+
+def creditos_reservados(sin_recepcion=None):
+    """{crédito_id: recepción} de los que trajo cobrados una entrega que ahora está reabierta.
+
+    Ese dinero ya se recibió: se confirma o se suelta al recibirla otra vez. Cobrarlo por otro lado lo
+    contaría dos veces.
+    """
+    abiertas = Recepcion.objects.filter(reabierta=True).exclude(pk=sin_recepcion.pk if sin_recepcion else None)
+    return {pk: r for r in abiertas.select_related("vendedor").prefetch_related("reaperturas") for pk in creditos_que_trajo(r)}
+
+
+def _exigir_sin_reservar(credito, recepcion=None):
+    reservada = creditos_reservados(recepcion).get(credito.pk)
+    if reservada:
+        raise ValidationError(
+            f"El crédito de {credito.cliente} lo trajo cobrado {reservada.vendedor} en una entrega que está reabierta: "
+            "se confirma cuando el Super admin la reciba otra vez."
+        )
+
+
+def creditos_para_cobrar_en_entrega(vendedor, excluir_cuentas=(), recepcion=None):
     """Créditos sin pagar del vendedor, de días cuya cuenta ya se recibió, que puede traer cobrados.
 
-    Los de días que aún no se reciben no salen: se arreglan en su propia cuenta.
+    Los de días que aún no se reciben no salen: se arreglan en su propia cuenta. Al corregir una entrega
+    (`recepcion`) salen además los que ella misma traía, aunque su cuenta también esté reabierta.
     """
     return (
-        Credito.objects.filter(vendedor=vendedor, pagado=False, cuenta__estado=CuentaDia.Estado.RECIBIDA)
+        Credito.objects.filter(vendedor=vendedor, pagado=False)
+        .filter(Q(cuenta__estado=CuentaDia.Estado.RECIBIDA) | Q(pk__in=creditos_que_trajo(recepcion)))
+        .exclude(pk__in=creditos_reservados(recepcion))
         .exclude(cuenta__in=list(excluir_cuentas))
         .select_related("cliente", "cuenta__despacho")
         .prefetch_related("items__item__producto")
@@ -414,7 +465,7 @@ def creditos_para_cobrar_en_entrega(vendedor, excluir_cuentas=()):
     )
 
 
-def _creditos_a_cobrar(ids, vendedor, cuentas):
+def _creditos_a_cobrar(ids, vendedor, cuentas, recepcion=None):
     """Bloquea y valida los créditos anteriores que el repartidor trae cobrados en esta entrega."""
     ids = {pk for pk in ids if pk}
     if not ids:
@@ -423,12 +474,14 @@ def _creditos_a_cobrar(ids, vendedor, cuentas):
     if len(creditos) != len(ids):
         raise ValidationError("Uno de los créditos anteriores ya no existe. Recarga la página.")
     recibiendo = {c.pk for c in cuentas}
+    propios = creditos_que_trajo(recepcion)
     for credito in creditos:
+        _exigir_sin_reservar(credito, recepcion)
         if credito.vendedor_id != vendedor.pk:
             raise ValidationError(f"El crédito de {credito.cliente} es de otro repartidor.")
         if credito.pagado:
             raise ValidationError(f"El crédito de {credito.cliente} ya estaba cobrado. Recarga la página.")
-        if credito.cuenta_id in recibiendo or credito.cuenta.estado != CuentaDia.Estado.RECIBIDA:
+        if credito.cuenta_id in recibiendo or (credito.cuenta.estado != CuentaDia.Estado.RECIBIDA and credito.pk not in propios):
             raise ValidationError(f"El crédito de {credito.cliente} es de una cuenta que todavía no se ha recibido.")
     return creditos
 
@@ -461,6 +514,9 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
     `creditos`: ids de créditos de días anteriores (cuentas ya recibidas) que el repartidor trae
     cobrados. Solo su valor se suma a lo que debe entregar (sin comisión: ya se causó el día de la
     venta) y quedan pagados con esta entrega; los que no vengan aquí siguen pendientes.
+
+    Una entrega reabierta se corrige sobre su misma recepción y sus mismos movimientos de ganancia: todo
+    sigue contando en la fecha en que se recibió la primera vez.
     """
     if not cuentas:
         raise ValidationError("Elige al menos una cuenta para recibir.")
@@ -487,9 +543,12 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
     if len(vendedores) > 1:
         raise ValidationError("Solo se reciben juntas cuentas del mismo vendedor.")
     for cuenta in bloqueadas:
-        _exigir_sin_recibir(cuenta)
+        _exigir_sin_recibir(cuenta, usuario)
         if cuenta.despacho.estado != Despacho.Estado.EN_REPARTO:
             raise ValidationError(f"El despacho del {cuenta.fecha:%d/%m/%Y} todavía no ha salido.")
+
+    corregida = _recepcion_a_corregir(bloqueadas)
+    fecha_original = corregida.creado_en if corregida else None
 
     vendedor = bloqueadas[0].despacho.empleado
     calculadas = [(cuenta, totales(cuenta)) for cuenta in bloqueadas]
@@ -499,24 +558,25 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
                 f"Cuenta del {cuenta.fecha:%d/%m/%Y}: los créditos ({formato_cop(t.creditos)}) superan lo vendido ({formato_cop(t.vendido)}). Revisa devoluciones y créditos."
             )
     pagos = repartir_ganancia_de_hoy(calculadas, modo)
-    anteriores = _creditos_a_cobrar(creditos, vendedor, bloqueadas)
+    propios = creditos_que_trajo(corregida)
+    anteriores = _creditos_a_cobrar(creditos, vendedor, bloqueadas, corregida)
     cobrados = sum(c.valor for c in anteriores)
     esperado = sum(t.cobrado - pagos[cuenta.pk] for cuenta, t in calculadas) + cobrados
 
-    recepcion = Recepcion(
-        vendedor=vendedor,
-        monto_recibido=monto,
-        medio_pago=medio,
-        monto_efectivo=efectivo,
-        monto_transferencia=transferencia,
-        dinero_esperado=esperado,
-        diferencia=calculos.diferencia(monto, esperado),
-        total_creditos_cobrados=cobrados,
-    )
-    _guardar(recepcion, usuario)
+    recepcion = corregida or Recepcion(vendedor=vendedor)
+    recepcion.monto_recibido = monto
+    recepcion.medio_pago = medio
+    recepcion.monto_efectivo = efectivo
+    recepcion.monto_transferencia = transferencia
+    recepcion.dinero_esperado = esperado
+    recepcion.diferencia = calculos.diferencia(monto, esperado)
+    recepcion.total_creditos_cobrados = cobrados
+    recepcion.reabierta = False
+    _guardar(recepcion, usuario, "Entrega corregida" if corregida else "Cuentas recibidas")
     medio_credito = medio if medio in Credito.Medio.values else ""  # mixto: no se sabe cuál
     for credito in anteriores:
-        _marcar_cobrado(credito, medio_credito, usuario, cobrado_en=recepcion, motivo="Cobrado en la entrega del repartidor")
+        _marcar_cobrado(credito, medio_credito, usuario, cobrado_en=recepcion, motivo="Cobrado en la entrega del repartidor",
+                        fecha=fecha_original if credito.pk in propios else None)  # uno nuevo se cobró hoy, no antes
 
     for cuenta, t in calculadas:
         cuenta.estado = CuentaDia.Estado.RECIBIDA
@@ -529,13 +589,107 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
         cuenta.comision_modo = modo
         cuenta.dinero_esperado = t.cobrado - pagos[cuenta.pk]
         cuenta.recepcion = recepcion
-        _guardar(cuenta, usuario, "Cuenta recibida")
-        if t.comision:
-            _guardar(ComisionMovimiento(empleado=vendedor, cuenta=cuenta, tipo=ComisionMovimiento.Tipo.CAUSADA, valor=t.comision), usuario)
-            # Con «Pagar hoy» se paga lo que alcanzó de lo cobrado; el resto queda en su saldo.
-            if pagos[cuenta.pk]:
-                _guardar(ComisionMovimiento(empleado=vendedor, cuenta=cuenta, tipo=ComisionMovimiento.Tipo.PAGADA, valor=pagos[cuenta.pk]), usuario)
+        _guardar(cuenta, usuario, "Cuenta corregida" if corregida else "Cuenta recibida")
+        # Con «Pagar hoy» se paga lo que alcanzó de lo cobrado; el resto queda en su saldo.
+        _asentar_ganancia(cuenta, ComisionMovimiento.Tipo.CAUSADA, t.comision, usuario, fecha_original)
+        _asentar_ganancia(cuenta, ComisionMovimiento.Tipo.PAGADA, pagos[cuenta.pk], usuario, fecha_original)
     return recepcion
+
+
+def _asentar_ganancia(cuenta, tipo, valor, usuario, fecha=None):
+    """Deja en el libro la ganancia de la cuenta. Al corregir, sobre el mismo movimiento y con la fecha original."""
+    movimiento = ComisionMovimiento.objects.filter(cuenta=cuenta, tipo=tipo).first()
+    if movimiento is None:
+        if not valor:
+            return
+        movimiento = ComisionMovimiento(empleado=cuenta.empleado, cuenta=cuenta, tipo=tipo)
+    movimiento.valor = valor
+    _guardar(movimiento, usuario)
+    if fecha and movimiento.creado_en != fecha:
+        ComisionMovimiento.objects.filter(pk=movimiento.pk).update(creado_en=fecha)
+
+
+def _recepcion_a_corregir(cuentas):
+    """La recepción reabierta que se está corrigiendo, bloqueada; None si es una entrega nueva.
+
+    Los días que se recibieron juntos comparten un solo pago: se corrigen juntos y sin mezclar otros.
+    """
+    recepciones = {c.recepcion_id for c in cuentas}
+    if recepciones == {None}:
+        return None
+    if len(recepciones) > 1:
+        raise ValidationError("Una entrega reabierta se recibe sola, sin mezclarla con otras cuentas.")
+    recepcion = Recepcion.objects.select_for_update().get(pk=recepciones.pop())
+    if recepcion.cuentas.count() != len(cuentas):
+        raise ValidationError("Esos días se recibieron con un solo pago: corrígelos y recíbelos todos juntos.")
+    return recepcion
+
+
+# ───────── Reabrir una entrega recibida (solo Super admin) ─────────
+
+
+def al_reabrir(recepcion):
+    """Lo que va a pasar si se reabre: días que se abren, créditos que vuelven a pendientes y saldo del vendedor."""
+    cuentas = list(recepcion.cuentas.select_related("despacho").order_by("despacho__fecha"))
+    tipo = ComisionMovimiento.Tipo
+    libro = ComisionMovimiento.objects.filter(cuenta__in=cuentas).aggregate(
+        causada=Sum("valor", filter=Q(tipo=tipo.CAUSADA), default=0), pagada=Sum("valor", filter=Q(tipo=tipo.PAGADA), default=0)
+    )
+    return {
+        "cuentas": cuentas,
+        "creditos": list(recepcion.creditos_cobrados.select_related("cliente", "cuenta__despacho")),
+        "saldo": saldo_comision(recepcion.vendedor) - (libro["causada"] - libro["pagada"]),
+    }
+
+
+@transaction.atomic
+def reabrir_entrega(recepcion, comentario, usuario):
+    """Reabre todas las cuentas de una recepción para corregirlas. Deja el comentario y los valores anteriores.
+
+    Su dinero y su ganancia dejan de contar hasta que se reciba otra vez, y los créditos anteriores que
+    trajo cobrados vuelven a quedar pendientes.
+    """
+    if not puede(usuario, "entregas", "reabrir"):
+        raise ValidationError("Solo el Super admin puede reabrir una entrega.")
+    comentario = " ".join((comentario or "").split())
+    if not comentario:
+        raise ValidationError("Escribe por qué se reabre la entrega.")
+    if len(comentario) > LARGO_COMENTARIO:
+        raise ValidationError(f"El comentario puede tener máximo {LARGO_COMENTARIO} caracteres.")
+    # Mismo orden de bloqueo que recibir_cuentas: primero las cuentas, después la recepción.
+    cuentas = list(
+        CuentaDia.objects.select_for_update().filter(recepcion=recepcion).select_related("despacho__empleado").order_by("despacho__fecha")
+    )
+    recepcion = Recepcion.objects.select_for_update().get(pk=recepcion.pk)
+    if recepcion.reabierta:
+        raise ValidationError("Esta entrega ya estaba reabierta.")
+    creditos = list(Credito.objects.select_for_update().filter(cobrado_en=recepcion))
+    antes = {
+        "monto": recepcion.monto_recibido,
+        "medio_pago": recepcion.medio_pago,
+        "efectivo": recepcion.monto_efectivo,
+        "transferencia": recepcion.monto_transferencia,
+        "esperado": recepcion.dinero_esperado,
+        "diferencia": recepcion.diferencia,
+        "modo": cuentas[0].comision_modo,
+        "creditos": [c.pk for c in creditos],
+        "cuentas": [
+            {"cuenta": c.pk, "vendido": c.total_vendido, "creditos": c.total_creditos, "comision": c.comision, "devuelto": c.total_devuelto}
+            for c in cuentas
+        ],
+    }
+    reapertura = _guardar(Reapertura(recepcion=recepcion, comentario=comentario, antes=antes), usuario)
+    motivo = f"Reabierta: {comentario}"[:LARGO_MOTIVO]
+    for credito in creditos:
+        credito.pagado, credito.pagado_en, credito.pagado_por = False, None, None
+        credito.medio_pago, credito.cobrado_en = "", None
+        _guardar(credito, usuario, "Entrega reabierta")
+    for cuenta in cuentas:
+        cuenta.estado = CuentaDia.Estado.EN_PROCESO
+        _guardar(cuenta, usuario, motivo)
+    recepcion.reabierta = True
+    _guardar(recepcion, usuario, motivo)
+    return reapertura
 
 
 @transaction.atomic

@@ -1,0 +1,37 @@
+{% extends base_popup %}
+{% load formato %}
+{# Solo Super admin: reabrir una entrega recibida para corregirla (operacion/entregas.py::reabrir_entrega). #}
+{% block modal_titulo %}Reabrir entrega{% endblock %}
+{% block modal_subtitulo %}{{ recepcion.vendedor.nombre_con_apodo }} · recibida el {{ recepcion.creado_en|date:"j b Y" }}{% endblock %}
+{% block contenido_modal %}
+<form method="post" class="modal__form" novalidate action="{{ request.path }}"
+      hx-post="{{ request.path }}" hx-target="#modal" hx-swap="innerHTML" hx-disabled-elt="find [type=submit]" @input="cambios = true">
+  {% csrf_token %}
+  <div class="modal__cuerpo">
+    {% if errores %}<p class="alerta alerta--error" role="alert">{{ errores|join:" " }}</p>{% endif %}
+    <div class="totales">
+      <div class="totales__fila"><span>Día{{ cuentas|length|pluralize }}</span><b>{% for c in cuentas %}{{ c.fecha|date:"D j b"|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}</b></div>
+      <div class="totales__fila totales__fila--fuerte"><span>Se había recibido</span><b>{{ recepcion.monto_recibido|cop }} · {{ recepcion.get_medio_pago_display|lower }}</b></div>
+    </div>
+    <div class="campo{% if errores %} campo--error{% endif %}">
+      <label class="campo__etiqueta" for="comentario-reabrir">¿Por qué se reabre?<span class="obligatorio" aria-hidden="true">*</span></label>
+      <textarea id="comentario-reabrir" name="comentario" maxlength="{{ largo_comentario }}" rows="3" autofocus placeholder="Ej.: faltó registrar una devolución de 5 paquetes">{{ comentario }}</textarea>
+      <p class="campo__ayuda">Queda guardado con tu nombre y se ve en la cuenta.</p>
+    </div>
+    <div class="alerta reabrir__avisos">
+      <p><b>Qué va a pasar</b></p>
+      <ul>
+        <li>El dinero y la ganancia de esta entrega dejan de contar hasta que la recibas otra vez. Entonces vuelven a contar en su fecha original.</li>
+        <li>Mientras tanto, solo el Super admin puede cambiarla.</li>
+        {% if cuentas|length > 1 %}<li>Estos {{ cuentas|length }} días se recibieron con un solo pago: se reabren y se reciben juntos.</li>{% endif %}
+        {% if creditos %}<li>Vuelven a quedar pendientes los créditos anteriores que trajo cobrados: {% for c in creditos %}{{ c.cliente.nombre_completo }} ({{ c.valor|cop }}){% if not forloop.last %}, {% endif %}{% endfor %}. Llegan marcados para confirmarlos.</li>{% endif %}
+        {% if saldo < 0 %}<li><b>Ya se le pagó ganancia de esta entrega:</b> su saldo queda en {{ saldo|cop }} mientras la corriges.</li>{% endif %}
+      </ul>
+    </div>
+  </div>
+  <footer class="modal__pie">
+    <button type="button" class="boton boton--borde" @click="cerrar()">Cancelar</button>
+    <button type="submit" class="boton boton--accion">Reabrir entrega</button>
+  </footer>
+</form>
+{% endblock %}

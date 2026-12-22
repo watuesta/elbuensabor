@@ -168,11 +168,11 @@ def cuentas_recibidas(desde, hasta, hoy):
     columnas = [Columna("Recibido el", FECHA), Columna("Vendedor"), Columna("Días"), Columna("Vendido", PESOS),
                 Columna("Créditos", PESOS), Columna("Ganancia", PESOS), Columna("Ganancia"),
                 Columna("Créditos anteriores cobrados", PESOS), Columna("Dinero a recibir", PESOS), Columna("Recibido", PESOS),
-                Columna("Medio"), Columna("Diferencia", PESOS)]
+                Columna("Medio"), Columna("Diferencia", PESOS), Columna("Corrección")]
     recepciones = (
-        Recepcion.objects.filter(creado_en__date__range=(desde, hasta))
+        Recepcion.objects.filter(creado_en__date__range=(desde, hasta), reabierta=False)
         .select_related("vendedor")
-        .prefetch_related("cuentas__despacho")
+        .prefetch_related("cuentas__despacho", "reaperturas")
         .order_by("creado_en")
     )
     filas = []
@@ -184,6 +184,7 @@ def cuentas_recibidas(desde, hasta, hoy):
             sum(c.total_vendido or 0 for c in cuentas), sum(c.total_creditos or 0 for c in cuentas),
             sum(c.comision or 0 for c in cuentas), " / ".join(sorted(modos)),
             r.total_creditos_cobrados, r.dinero_esperado, r.monto_recibido, r.get_medio_pago_display(), r.diferencia,
+            " · ".join(x.comentario for x in r.reaperturas.all()),
         ])
     return Reporte("Cuentas recibidas", "Cada cierre de cuentas en Entregas. El dinero a recibir incluye los créditos anteriores que el repartidor trajo cobrados. Diferencia positiva: sobró; negativa: faltó.",
                    columnas, filas, _fila_totales(filas, columnas))
@@ -210,7 +211,8 @@ def creditos_pendientes(desde, hasta, hoy):
 def comisiones(desde, hasta, hoy):
     columnas = [Columna("Repartidor"), Columna("Causada en el periodo", PESOS), Columna("De cuentas", PESOS),
                 Columna("De ventas genéricas", PESOS), Columna("Reversada por anulaciones", PESOS),
-                Columna("Pagada en el periodo", PESOS), Columna("Saldo por pagar hoy", PESOS)]
+                Columna("Pagada en el periodo", PESOS), Columna("Saldo por pagar hoy", PESOS),
+                Columna("Pagado de más hoy", PESOS)]
     filas_db = ComisionMovimiento.objects.values(
         "empleado", "empleado__primer_nombre", "empleado__segundo_nombre", "empleado__primer_apellido", "empleado__segundo_apellido",
         "empleado__apodo",
@@ -222,7 +224,7 @@ def comisiones(desde, hasta, hoy):
         if f["empleado__apodo"]:
             nombre = f"{nombre} ({f['empleado__apodo']})"
         valores = [f["de_cuentas"] + f["de_ventas"] - f["reversada"], f["de_cuentas"], f["de_ventas"], f["reversada"],
-                   f["pagada"], f["saldo"]]
+                   f["pagada"], max(f["saldo"], 0), max(-f["saldo"], 0)]
         if any(valores):
             filas.append([nombre, *valores])
     filas.sort(key=lambda f: -f[6])

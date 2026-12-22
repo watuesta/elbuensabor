@@ -1,4 +1,4 @@
-{% load formato %}
+{% load formato entregas %}
 {% comment %}Créditos del despacho en la tarjeta de En reparto: los mismos que se ven en Entregas, paso 2.{% endcomment %}
 {% if despacho.creditos %}
 <div class="reparto__creditos">
@@ -19,7 +19,7 @@
           {% endif %}
           {% if credito.descripcion %}<span>{{ credito.descripcion }}</span>{% endif %}
         </span>
-        {% if not despacho.cuenta_recibida %}
+        {% if despacho|se_puede_cambiar:request.user %}
           <div class="acciones credito-reparto__acciones">
             {% if puede_cobrar and not credito.pagado %}
               <button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'credito_cobrar' credito.pk %}?volver={{ request.get_full_path|urlencode }}" hx-target="#modal" hx-swap="innerHTML">Marcar cobrado</button>

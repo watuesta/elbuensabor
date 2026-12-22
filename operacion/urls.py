@@ -28,6 +28,7 @@ urlpatterns = [
     path("creditos/<int:pk>/cobrar/", views_creditos.cobrar_credito, name="credito_cobrar"),
     path("creditos/<int:pk>/deshacer-cobro/", views_creditos.deshacer_cobro, name="credito_deshacer_cobro"),
     path("entregas/recibir/", views_entregas.recibir, name="entrega_recibir"),
+    path("entregas/cuentas/<int:pk>/reabrir/", views_entregas.reabrir_entrega, name="entrega_reabrir"),
     path("entregas/vendedores/<int:empleado>/estado/", views_entregas.estado_cuenta, name="entregas_estado"),
     path("entregas/comision/<int:empleado>/pagar/", views_entregas.pagar_comision, name="comision_pagar"),
     path("ventas/", views_ventas.ventas, name="ventas"),

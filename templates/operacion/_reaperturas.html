@@ -1,0 +1,12 @@
+{% load formato %}
+{# Por qué se reabrió esta entrega, quién y qué se había recibido antes. #}
+{% if reaperturas %}
+  <section class="alerta reaperturas" aria-label="Correcciones de esta entrega">
+    {% if corrigiendo %}<p><b>Entrega reabierta.</b> {% if puede_reabrir %}Corrige lo que haga falta y vuelve a recibirla; no cuenta en el Resumen ni en los reportes hasta entonces.{% else %}Solo el Super admin puede corregirla y recibirla otra vez.{% endif %}</p>{% endif %}
+    <ul class="reaperturas__lista">
+      {% for r in reaperturas %}
+        <li><b>«{{ r.comentario }}»</b> <span>Reabierta el {{ r.creado_en|date:"j b Y" }} a las {{ r.creado_en|time:"g:i a" }} por {{ r.creado_por.firma }} · se habían recibido {{ r.antes.monto|cop }} ({{ r.medio_anterior|lower }})</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}

@@ -82,7 +82,8 @@ def ventas_entre(desde, hasta):
             # Lo cerrado vale con su foto: el porcentaje que se aplicó ese día.
             venta.comision, venta.porcentaje = cuenta.comision, cuenta.porcentaje_aplicado
         else:
-            venta.porcentaje = despacho.empleado.porcentaje_ganancia
+            reabierta = cuenta is not None and cuenta.reabierta  # conserva el porcentaje que ya se le aplicó
+            venta.porcentaje = cuenta.porcentaje_aplicado if reabierta else despacho.empleado.porcentaje_ganancia
             venta.comision = calculos.comision(venta.vendido, venta.porcentaje)
         ventas.append(venta)
     genericas = (
@@ -108,7 +109,8 @@ def kpis_periodo(desde, hasta, hoy):
     despachados = Despacho.objects.filter(fecha__range=(desde, hasta), estado=Despacho.Estado.EN_REPARTO)
     despachado = DespachoItem.objects.filter(despacho__in=despachados).aggregate(s=Sum("total"))["s"] or 0
 
-    recepciones = Recepcion.objects.filter(creado_en__date__range=(desde, hasta))
+    # Una entrega reabierta no cuenta hasta que se reciba otra vez (y entonces, en su fecha original).
+    recepciones = Recepcion.objects.filter(creado_en__date__range=(desde, hasta), reabierta=False)
     # Las ventas genéricas son de contado: su dinero llega el día de la venta.
     genericas = Venta.objects.filter(fecha__range=(desde, hasta), activo=True)
     recibido = (recepciones.aggregate(s=Sum("monto_recibido"))["s"] or 0) + (genericas.aggregate(s=Sum("total"))["s"] or 0)
@@ -124,6 +126,7 @@ def kpis_periodo(desde, hasta, hoy):
     # Ganancia de vendedores desde su libro (operacion/entregas.py::sumas_libro): causada al cerrar
     # cuentas y por ventas genéricas del periodo, menos lo reversado al anular; y lo pagado.
     libro = ComisionMovimiento.objects.aggregate(**entregas.sumas_libro(desde, hasta))
+    por_pagar, de_mas = entregas.saldos_de_vendedores()
     return {
         "despachado": despachado,
         "vendedores_en_reparto": despachados.values("empleado").distinct().count(),
@@ -138,7 +141,8 @@ def kpis_periodo(desde, hasta, hoy):
         "clientes_con_credito": creditos.values("cliente").distinct().count(),
         "ganancia": libro["de_cuentas"] + libro["de_ventas"] - libro["reversada"],
         "ganancia_pagada": libro["pagada"],
-        "ganancia_por_pagar": libro["saldo"],  # de todos los días
+        "ganancia_por_pagar": por_pagar,  # de todos los días
+        "ganancia_de_mas": de_mas,
     }
 
 
@@ -280,7 +284,8 @@ def para_atender(hoy, urls):
 
     alertas = []
     pendientes = {}
-    for cuenta in entregas.pendientes().select_related("despacho__empleado").prefetch_related("despacho__items"):
+    # Una entrega reabierta no es un repartidor que no ha entregado.
+    for cuenta in entregas.pendientes().filter(recepcion__isnull=True).select_related("despacho__empleado").prefetch_related("despacho__items"):
         datos = pendientes.setdefault(cuenta.despacho.empleado, {"dias": 0, "valor": 0})
         datos["dias"] += 1
         datos["valor"] += sum(item.total for item in cuenta.despacho.items.all())

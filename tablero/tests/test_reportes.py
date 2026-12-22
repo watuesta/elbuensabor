@@ -49,7 +49,7 @@ class ReportesTests(TestCase):
 
     def test_comisiones_y_resultados(self):
         comisiones = self.generar("comisiones")
-        self.assertEqual(comisiones.filas, [["Carlos Prueba", 22000, 18000, 4000, 0, 0, 22000]])
+        self.assertEqual(comisiones.filas, [["Carlos Prueba", 22000, 18000, 4000, 0, 0, 22000, 0]])
         resultados = self.generar("resultados")
         self.assertEqual(resultados.totales, ["Utilidad estimada", 115000 - 22000])
 

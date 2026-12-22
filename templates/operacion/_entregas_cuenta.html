@@ -10,6 +10,8 @@
           <h2 class="cuenta-dia__titulo">{{ cuenta.empleado.nombre_completo }}</h2>
           {% if cuenta.recibida %}
             <span class="pastilla pastilla--recibida">{% icono "check" %}Recibida</span>
+          {% elif cuenta.reabierta %}
+            <span class="pastilla pastilla--borde">Reabierta</span>
           {% elif cuenta.estado == "EN_PROCESO" %}
             <span class="pastilla pastilla--arepas">En proceso{% if cuenta.dias > 0 %} · {{ cuenta.dias|antiguedad|lower }}{% endif %}</span>
           {% else %}
@@ -22,6 +24,8 @@
       <button type="button" class="boton boton--borde cuenta-dia__estado"
               hx-get="{% url 'entregas_estado' cuenta.empleado.pk %}?actual={{ cuenta.pk }}&volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">Estado de cuenta{% icono "derecha" %}</button>
     </header>
+
+    {% include "operacion/_reaperturas.html" %}
 
     {# ───── 1. Devoluciones ───── #}
     <section class="tarjeta paso" aria-labelledby="paso-devoluciones">
@@ -191,8 +195,20 @@
             </div>
             {% if recibidas_juntas %}<p class="campo__ayuda">Se recibió junto con {% for otra in recibidas_juntas %}{{ otra.despacho.fecha|date:"j b" }}{% if not forloop.last %}, {% endif %}{% endfor %}: el recibido y la diferencia son del total.</p>{% endif %}
             <p class="autoria">{% icono "persona" %}<span>Recibida el {{ cuenta.recepcion.creado_en|date:"j b Y" }} a las {{ cuenta.recepcion.creado_en|time:"g:i a" }} por <b>{{ cuenta.recepcion.creado_por.firma }}</b></span></p>
+            {% if puede_reabrir %}
+              <button type="button" class="boton boton--borde" hx-get="{% url 'entrega_reabrir' cuenta.pk %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">{% icono "editar" %}Reabrir entrega</button>
+            {% endif %}
           </div>
         </div>
+      {% elif reabiertas_juntas %}
+        {# Se recibió con un solo pago: aquí se corrige cada día; el dinero, todos juntos. #}
+        <p class="paso__ayuda">Se había recibido junto con otros días, con un solo pago. Corrige cada día y después recíbelos todos juntos.</p>
+        <form method="post" action="{% url 'entrega_devoluciones' cuenta.pk %}?{{ consulta }}" hx-include="[name^='devuelto_']">
+          {% csrf_token %}
+          <input type="hidden" name="a_juntos" value="1">
+          <button type="submit" class="boton cierre__boton">Recibir los {{ reabiertas_juntas }} días</button>
+          <p class="campo__ayuda">Guarda las devoluciones de este día y pasa a recibir.</p>
+        </form>
       {% else %}
         <form method="post" action="{% url 'entrega_recibir' %}?{{ consulta }}" hx-include="[name^='devuelto_']" class="cierre" novalidate>
           {% csrf_token %}

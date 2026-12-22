@@ -1,10 +1,11 @@
+from django.contrib import messages
 from django.db.models import Avg
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
 from core.busqueda import filtrar_por_texto
 from core.catalogo import CatalogoView, vista_eliminar
-from core.formato import formato_porcentaje
+from core.formato import formato_cop, formato_porcentaje
 from core.permisos import puede, requiere_permiso
 
 from .forms import ClienteForm, ClienteRapidoForm, EmpleadoForm
@@ -33,6 +34,16 @@ class EmpleadosView(CatalogoView):
     def get_form_kwargs(self, objeto):
         puede_cambiar = puede(self.request.user, "empleados", "cambiar_porcentaje")
         return {**super().get_form_kwargs(objeto), "puede_cambiar_porcentaje": puede_cambiar}
+
+    def despues_de_guardar(self, objeto, creado):
+        if not creado and not objeto.es_repartidor:
+            from operacion.entregas import saldo_comision  # evita la importación circular personas ↔ operacion
+
+            saldo = saldo_comision(objeto)
+            if saldo < 0:
+                # Ya no gana comisión: no se le descuenta solo.
+                messages.info(self.request, f"A {objeto} se le habían pagado {formato_cop(-saldo)} de más como repartidor: descuéntalos en Nómina.")
+        return super().despues_de_guardar(objeto, creado)
 
     def contexto_extra(self):
         activos = Empleado.objects.filter(activo=True)

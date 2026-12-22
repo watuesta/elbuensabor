@@ -1,5 +1,5 @@
 {% extends base_popup %}
-{% load formato %}
+{% load formato entregas %}
 {% block modal_titulo %}Detalle del despacho{% endblock %}
 {% block modal_subtitulo %}{{ despacho.fecha|date:"l j \d\e F \d\e Y"|capfirst }}{% endblock %}
 {% block modal_cuerpo %}
@@ -28,7 +28,7 @@
 {% endblock %}
 {% block modal_pie %}
   <button type="button" class="boton boton--borde" @click="cerrar()">Cerrar</button>
-  {% if not despacho.cuenta_recibida %}
+  {% if despacho|se_puede_cambiar:request.user %}
     <button type="button" class="boton boton--primario" hx-get="{% url 'despacho_editar' despacho.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar despacho</button>
   {% endif %}
 {% endblock %}
