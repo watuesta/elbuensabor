@@ -802,6 +802,41 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   }
 }
 
+/* Productos, Empleados y Clientes (componentes/catalogo_arriba.html): el formulario es una sección
+   encima del listado en todos los tamaños. Deshace la hoja de tablet y móvil de arriba. */
+.catalogo--arriba .formulario {
+  position: static; z-index: auto; transform: none; width: auto; max-height: none; display: flex;
+  border-radius: 16px; box-shadow: 0 10px 28px rgba(59, 7, 16, .08); scroll-margin: 24px;
+}
+.catalogo--arriba .segmentado__opcion span { height: 48px; }
+.catalogo--arriba span.campo__fijo { display: flex; align-items: center; }
+.catalogo--arriba .formulario__cabeza { align-items: center; padding: 14px 24px; }
+.catalogo--arriba .formulario__nota { margin-left: auto; font-size: 12px; }
+.catalogo--arriba .formulario__cerrar {
+  display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0;
+  border: none; border-radius: var(--radio); background: rgba(246, 227, 180, .12); color: var(--crema); cursor: pointer;
+}
+.catalogo--arriba .formulario__cerrar:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; }
+.catalogo--arriba .formulario__cuerpo {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 20px; align-items: start; padding: 24px; overflow: visible;
+}
+/* Los grupos de campos se reparten en la misma cuadrícula. */
+.catalogo--arriba .campos-par, .catalogo--arriba .campos-grupo { display: contents; }
+.catalogo--arriba .formulario__cuerpo > .alerta, .catalogo--arriba .autoria, .catalogo--arriba .formulario__botones { grid-column: 1 / -1; }
+.catalogo--arriba .campo--ancho { grid-column: span 2; }
+.catalogo--arriba .formulario__botones { position: static; display: flex; justify-content: flex-end; margin: 0; padding: 0; }
+.catalogo--arriba .formulario__botones .boton { min-width: 160px; }
+@media (max-width: 1199px) {
+  .catalogo--arriba .formulario__cuerpo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalogo--arriba .campo--ancho { grid-column: auto; }
+}
+@media (max-width: 767px) {
+  .catalogo--arriba .formulario { scroll-margin-top: 80px; }
+  .catalogo--arriba .formulario__cabeza { padding: 12px 16px; }
+  .catalogo--arriba .formulario__cuerpo { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
+  .catalogo--arriba .formulario__botones .boton { flex: 1 1 0; min-width: 0; }
+}
+
 /* ───────── Tablet: rail de íconos (768–1199) ───────── */
 
 @media (max-width: 1199px) {

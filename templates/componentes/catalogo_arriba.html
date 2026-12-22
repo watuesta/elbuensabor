@@ -1,0 +1,81 @@
+{% extends "componentes/catalogo.html" %}
+{% load formato %}
+{% comment %}
+Catálogo con el formulario encima del listado (Productos, Empleados y Clientes), debajo de los KPIs.
+Solo se ve al presionar «Nuevo …», al editar o si el servidor devolvió errores. Es una sección de la
+página en todos los tamaños, no una hoja como en componentes/catalogo.html.
+Al editar, o si hubo errores, cerrar vuelve a la lista: así no quedan datos ni errores viejos.
+{% endcomment %}
+
+{% block contenido %}
+<div class="catalogo catalogo--arriba"
+     x-data="{
+       formAbierto: {{ abrir_form|yesno:'true,false' }},
+       cambios: {{ form.is_bound|yesno:'true,false' }}, // Esc no cierra si se perdería lo escrito
+       abrir() {
+         this.formAbierto = true;
+         // x-show lo pinta un poco después: se espera a que se vea para poder enfocar.
+         const mostrar = () => {
+           const zona = document.getElementById('formulario');
+           if (!zona || !this.formAbierto) return;
+           if (!zona.offsetParent) return requestAnimationFrame(mostrar);
+           const campo = 'input:not([type=hidden]):not([disabled])';
+           (zona.querySelector('.campo--error ' + campo) || zona.querySelector(campo))?.focus({ preventScroll: true });
+           // Solo se mueve si no se ve completo; siempre muestra el comienzo.
+           const caja = zona.getBoundingClientRect();
+           if (caja.top < 0 || caja.bottom > window.innerHeight) zona.scrollIntoView({ block: 'start' });
+         };
+         requestAnimationFrame(mostrar);
+       },
+       cerrar() {
+         {% if objeto or form.is_bound %}window.location = '{{ url_lista|escapejs }}';{% else %}document.querySelector('#formulario form').reset();
+         this.formAbierto = false;
+         this.cambios = false;
+         document.querySelector('.boton--nuevo')?.focus();{% endif %}
+       },
+     }"
+     {% if abrir_form %}x-init="abrir()"{% endif %} @abrir-formulario.window="abrir()">
+  <div class="catalogo__principal">
+    <div class="kpis">{% block kpis %}{% endblock %}</div>
+
+    {% if form %}
+      <section id="formulario" class="formulario" x-show="formAbierto"{% if not abrir_form %} x-cloak{% endif %}
+               aria-labelledby="titulo-formulario" @keydown.escape="cambios || cerrar()" @input="cambios = true">
+        <header class="formulario__cabeza">
+          <h2 id="titulo-formulario" class="formulario__titulo">{% if objeto %}Editar {{ singular }}{% else %}{{ texto_nuevo }}{% endif %}</h2>
+          <span class="formulario__nota">* obligatorio</span>
+          <button type="button" class="formulario__cerrar" aria-label="Cerrar" @click="cerrar()">{% icono "cerrar" %}</button>
+        </header>
+        <form method="post" class="formulario__cuerpo" novalidate
+              action="{% if objeto %}{% url url_editar objeto.pk %}{% else %}{{ url_lista }}{% endif %}">
+          {% csrf_token %}
+          {% if form.non_field_errors %}<p class="alerta alerta--error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+          {% block campos %}{% endblock %}
+          {% block autoria %}
+            <p class="autoria">{% icono "persona" %}<span>{% if objeto %}Registrado por <b>{{ objeto.creado_por }}</b> · {{ objeto.creado_por.get_rol_display }}{% else %}Quedará registrado por <b>{{ user }}</b> · {{ user.get_rol_display }}{% endif %}</span></p>
+          {% endblock %}
+          <div class="formulario__botones">
+            <button type="button" class="boton boton--borde" @click="cerrar()">Cancelar</button>
+            <button type="submit" class="boton boton--primario">Guardar</button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+
+    {% block antes_lista %}{% endblock %}
+    <section class="tarjeta lista" aria-label="Lista">
+      <form method="get" class="lista__buscador" role="search">
+        <div class="lista__buscar">
+          {% include "componentes/combobox.html" with url=url_busqueda nombre="q" modo="filtro" texto=q etiqueta=etiqueta_buscar placeholder=etiqueta_buscar %}
+        </div>
+      </form>
+      {% if q %}<p class="lista__resultado">Resultados para «{{ q }}» · <a href="{{ url_lista }}">Ver todos</a></p>{% endif %}
+      {% block lista %}{% endblock %}
+    </section>
+  </div>
+
+  {% if puede_crear and not objeto %}
+    <button type="button" class="boton boton--accion fab" x-show="!formAbierto" @click="$dispatch('abrir-formulario')">{% icono "mas" %}{{ texto_nuevo }}</button>
+  {% endif %}
+</div>
+{% endblock %}
