@@ -282,12 +282,12 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
 .pastilla--arepas { background: var(--dorado); color: var(--vinotinto-900); }
 .pastilla--activo { background: var(--vinotinto); color: #fff; }
 .pastilla--inactivo { background: #ECE6DD; color: var(--texto-suave); }
-/* Apodo del empleado: suave, para que no compita con el nombre ni con el estado. */
+/* Apodo del empleado: borde vinotinto sobre blanco, para que se vea sin confundirse con las pastillas de estado (con relleno). */
 .pastilla--apodo {
   align-self: flex-start; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
-  background: #F2E9E1; color: var(--texto-suave); font-weight: 500; font-size: 13px; padding: 3px 10px;
+  background: #fff; color: var(--vinotinto); border: 2px solid var(--vinotinto); font-size: 13px; font-weight: 700; padding: 3px 12px;
 }
-.pastilla--apodo-compacto { font-size: 11px; padding: 2px 8px; vertical-align: middle; }
+.pastilla--apodo-compacto { font-size: 12px; padding: 1px 9px; border-width: 1.5px; vertical-align: middle; }
 b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6px; }
 .persona__datos > .pastilla--apodo-compacto, .tarjeta-item__datos > .pastilla--apodo-compacto,
 .combobox__textos > .pastilla--apodo-compacto { margin-left: 0; }
