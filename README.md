@@ -91,6 +91,8 @@ docker compose exec web python manage.py test
   Esc o clic fuera no hacen nada.
 - Los campos obligatorios o con formato inválido no muestran el globo del navegador: el campo se
   marca en rojo con el mensaje debajo, igual que los errores del servidor.
+- Si una acción falla (sin permiso, error del servidor o sin conexión), sale un aviso en rojo; con la
+  sesión vencida, la página se recarga y lleva a ingresar (`static/js/app.js`).
 
 ## Usuarios y roles
 

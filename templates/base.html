@@ -21,7 +21,7 @@
   <script src="{% estatico 'js/combobox.js' %}" defer></script>
   <script src="{% static 'vendor/alpine-3.17.6.min.js' %}" defer></script>
 </head>
-<body x-data="{ menuAbierto: false }" @keydown.escape.window="menuAbierto = false">
+<body data-login-url="{% url 'login' %}" x-data="{ menuAbierto: false }" @keydown.escape.window="menuAbierto = false">
   <a class="saltar" href="#contenido">Ir al contenido</a>
   <div class="app">
     {# Barra móvil (< 768 px) #}
