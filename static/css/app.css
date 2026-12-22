@@ -1292,7 +1292,7 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .cierre__boton { width: 100%; height: 64px; border-radius: 12px; font-size: 18px; font-weight: 700; background: var(--vinotinto); color: var(--crema); }
 .cierre__boton:hover { background: var(--vinotinto-700); color: #fff; }
 
-/* Créditos de clientes por cobrar (todos los vendedores). */
+/* Lista de enlaces con valor (popup «Estado de cuenta»). */
 .lista-simple { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .lista-simple a {
   display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--borde);
@@ -1300,9 +1300,30 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 }
 .lista-simple li:last-child a { border-bottom: none; }
 .lista-simple a:hover b:first-child { text-decoration: underline; }
-.lista-simple--columnas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); column-gap: 32px; }
-.lista-simple--columnas a, .lista-simple--columnas li:last-child a { border-bottom: none; padding: 6px 0; }
-.creditos-cobrar { padding: 18px 24px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Créditos de clientes por cobrar (todos los vendedores): lista de borde a borde de la tarjeta. */
+.creditos-cobrar { padding: 0; min-width: 0; overflow: hidden; }
+.creditos-cobrar__titulo { margin: 0; padding: 20px 24px 16px; display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+.creditos-cobrar__cabeza, .creditos-cobrar__fila {
+  display: grid; grid-template-columns: minmax(0, 1.6fr) 80px minmax(0, 1fr) 110px 16px; align-items: center; gap: 4px 16px; padding: 0 24px;
+}
+.creditos-cobrar__cabeza { padding-top: 10px; padding-bottom: 10px; background: var(--fondo); font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+.creditos-cobrar__lista { list-style: none; margin: 0; padding: 0; }
+.creditos-cobrar__lista li + li { border-top: 1px solid var(--borde); }
+.creditos-cobrar__fila { min-height: 54px; padding-top: 10px; padding-bottom: 10px; font-size: 15px; color: var(--texto); text-decoration: none; }
+.creditos-cobrar__fila:hover { background: var(--fondo); }
+.creditos-cobrar__fila:focus-visible { outline: 3px solid var(--dorado); outline-offset: -3px; }
+.creditos-cobrar__cliente, .creditos-cobrar__vendedor { overflow-wrap: anywhere; }
+.creditos-cobrar__fecha, .creditos-cobrar__vendedor { font-size: 14px; color: var(--texto-suave); }
+.creditos-cobrar__valor { text-align: right; white-space: nowrap; }
+.creditos-cobrar__fila .icono { width: 16px; height: 16px; color: var(--texto-suave); }
+.creditos-cobrar__mas { margin: 0; padding: 12px 24px; border-top: 1px solid var(--borde); font-size: 13px; color: var(--texto-suave); }
+/* Con la cuenta abierta va bajo los pasos 1 y 2, a su mismo ancho; el cierre ocupa las dos filas. */
+@media (min-width: 1200px) {
+  .cuenta-dia:has(> .creditos-cobrar) { grid-template-rows: auto 1fr; row-gap: 16px; }
+  .cuenta-dia > .creditos-cobrar { grid-column: 1; }
+  .cuenta-dia:has(> .creditos-cobrar) > .cuenta-dia__cierre { grid-column: 2; grid-row: 1 / span 2; }
+}
 
 /* Popup «Estado de cuenta». */
 .modal__caja:has(.estado-cuenta) { width: min(760px, 100%); }
@@ -1384,8 +1405,19 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .cuenta-dia__cierre .cierre { grid-template-columns: minmax(0, 1fr); }
   .cierre__total { padding: 16px 18px; }
   .cierre__total b { font-size: 30px; }
-  .lista-simple--columnas { grid-template-columns: minmax(0, 1fr); }
-  .creditos-cobrar { padding: 16px; }
+  .creditos-cobrar { padding: 0; }
+  .creditos-cobrar__titulo { padding: 16px 16px 12px; font-size: 16px; }
+  .creditos-cobrar__cabeza { display: none; }
+  .creditos-cobrar__lista { border-top: 1px solid var(--borde); }
+  /* Dos líneas: cliente y valor; fecha y vendedor. */
+  .creditos-cobrar__fila { grid-template-columns: auto minmax(0, 1fr) auto 16px; gap: 2px 8px; padding: 12px 16px; }
+  .creditos-cobrar__cliente { grid-column: 1 / 3; grid-row: 1; }
+  .creditos-cobrar__fila .creditos-cobrar__valor { grid-column: 3; grid-row: 1 / span 2; }
+  .creditos-cobrar__fila .icono { grid-column: 4; grid-row: 1 / span 2; }
+  .creditos-cobrar__fecha { grid-column: 1; grid-row: 2; font-size: 13px; }
+  .creditos-cobrar__vendedor { grid-column: 2; grid-row: 2; font-size: 13px; }
+  .creditos-cobrar__vendedor::before { content: "· "; }
+  .creditos-cobrar__mas { padding: 12px 16px; }
   .estado-cuenta__cifras { grid-template-columns: minmax(0, 1fr); }
   .estado-cuenta__cifra { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
   .estado-cuenta__cifra span { flex: 1 1 100%; }

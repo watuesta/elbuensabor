@@ -241,7 +241,8 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
   próxima entrega. Ejemplo: cobró $10.000 hoy, ganancia $3.980 → $6.020; trae $9.000 de un crédito
   del día anterior → debe entregar $15.020. La recepción guarda el total de créditos cobrados
   (columna en el reporte «Cuentas recibidas»).
-- **Cobro de créditos:** cada crédito por cobrar enlaza al día de la deuda, donde Gestión o Admin
+- **Cobro de créditos:** la lista «Créditos de clientes por cobrar» (cliente, fecha, vendedor y valor) va
+  debajo de los pasos, a su mismo ancho; cada crédito enlaza al día de la deuda, donde Gestión o Admin
   registran el pago en un popup con el medio (efectivo o transferencia). También se puede marcar
   cobrado antes de recibir la cuenta (desde aquí o desde En reparto).
 

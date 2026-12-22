@@ -113,23 +113,7 @@
         <button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'entregas_estado' vendedor_filtro.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">Estado de cuenta de {{ vendedor_filtro.nombre_pila }}{% icono "derecha" %}</button>
       {% endif %}
     </div>
-  {% endif %}
-
-  {% if creditos_por_cobrar %}
-    <section class="tarjeta creditos-cobrar" aria-labelledby="titulo-creditos-cobrar">
-      <h2 id="titulo-creditos-cobrar" class="seccion__titulo seccion__titulo--chico">Créditos de clientes por cobrar</h2>
-      <ul class="lista-simple lista-simple--columnas">
-        {% for credito in creditos_por_cobrar|slice:":8" %}
-          <li>
-            <a href="{% entregas_url nav fecha=credito.cuenta.despacho.fecha pestana='dia' vendedor=0 cuenta=credito.cuenta_id juntos=0 %}" title="Ir al día de la deuda">
-              <span><b>{{ credito.cliente.nombre_completo }}</b> <span class="tenue">· {{ credito.fecha|date:"j b" }} · {{ credito.vendedor.nombre_pila }}</span></span>
-              <b class="vino">{{ credito.valor|cop }}</b>
-            </a>
-          </li>
-        {% endfor %}
-      </ul>
-      {% if creditos_por_cobrar|length > 8 %}<p class="campo__ayuda">Y {{ creditos_por_cobrar|length|add:"-8" }} más. Búscalos por vendedor.</p>{% endif %}
-    </section>
+    {% include "operacion/_entregas_por_cobrar.html" %}
   {% endif %}
 </div>
 {% endblock %}
