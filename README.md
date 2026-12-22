@@ -142,6 +142,8 @@ Cada registro tiene un código para buscarlo, imprimirlo o nombrarlo («revísam
   autocompletar (`templates/componentes/combobox.html` + `static/js/combobox.js`). Busca sin
   importar tildes ni mayúsculas (extensión `unaccent` de PostgreSQL) en
   `/buscar/productos/`, `/buscar/empleados/` y `/buscar/clientes/`.
+  En Compras, Nómina y Gastos el buscador de la lista sugiere solo lo que hay en pantalla (el mes elegido o
+  lo que está por pagar): proveedores y detalles, empleados, o gastos (`?sugerencias=1`, `finanzas/views.py`).
 - **Tipo de empleado:** *Repartidor* (sale con despachos, gana comisión y se le paga en Entregas)
   o *Producción* (trabaja en la fábrica y se le paga por Nómina). Despachos, pedidos y Entregas
   solo buscan repartidores.

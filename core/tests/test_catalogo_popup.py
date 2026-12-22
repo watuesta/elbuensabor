@@ -64,6 +64,15 @@ class PopupsDeCatalogoTests(TestCase):
                 self.assertContains(pagina, f'hx-get="{reverse(vista)}?nuevo=1"')
                 self.assertContains(pagina, f'hx-get="{reverse(editar, args=[objeto.pk])}"')
 
+    def test_todo_buscador_autocompleta(self):
+        # Regla del proyecto: ningún catálogo se queda sin sugerencias.
+        for vista in self.vistas:
+            with self.subTest(vista=vista):
+                url = self.client.get(reverse(vista)).context["url_busqueda"]
+                self.assertTrue(url)
+                resultados = self.client.get(url).json()["resultados"]
+                self.assertTrue(resultados and all(r["texto"] for r in resultados))
+
     def test_crear_y_editar_abren_el_popup(self):
         for vista, (editar, objeto, _) in self.vistas.items():
             for url, titulo in ((reverse(vista) + "?nuevo=1", "Nuev"), (reverse(editar, args=[objeto.pk]), "Editar ")):
