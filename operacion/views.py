@@ -7,12 +7,13 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme, urlencode
+from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from catalogo.models import Producto
 from core.formato import formato_cop
 from core.permisos import puede, requiere_permiso
+from core.popups import es_htmx, render_popup, volver_seguro
 from personas.models import Empleado
 
 from . import servicios
@@ -20,23 +21,10 @@ from .calculos import comision
 from .models import Credito, Despacho, DespachoItem
 
 
-def es_htmx(request):
-    return request.headers.get("HX-Request") == "true"
-
-
 def pk_o_none(valor):
     """Id numérico o None: un valor raro en la URL no debe romper la página."""
     valor = str(valor or "").strip()
     return int(valor) if valor.isascii() and valor.isdigit() else None  # «²» o «٣» pasan isdigit() pero no int()
-
-
-def volver_seguro(request, valor, defecto):
-    """Adónde regresar después de un popup: solo rutas de esta misma app."""
-    if valor and valor.startswith("/") and url_has_allowed_host_and_scheme(
-        valor, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-    ):
-        return valor
-    return defecto
 
 
 def leer_fecha(texto, defecto=None):
@@ -199,12 +187,6 @@ def despachar(request, pk):
 
 
 # ───────── Popups: ver y editar despacho ─────────
-
-
-def render_popup(request, plantilla, contexto, status=200):
-    """Con HTMX devuelve solo el popup; sin JavaScript, una página con el mismo contenido."""
-    contexto["base_popup"] = "componentes/modal.html" if es_htmx(request) else "componentes/modal_pagina.html"
-    return render(request, plantilla, contexto, status=status)
 
 
 @requiere_permiso("despachos")
