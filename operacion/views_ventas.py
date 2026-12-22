@@ -118,7 +118,7 @@ def nueva_venta(request):
             venta = reglas.registrar_venta(
                 fecha, vendedor, cliente, datos.get("medio_pago", ""), leer_lineas(datos), request.user, datos.get("nota", "")
             )
-            texto = f"Venta #{venta.pk} por {formato_cop(venta.total)} registrada"
+            texto = f"Venta {venta.codigo} por {formato_cop(venta.total)} registrada"
             if venta.comision:
                 texto += f": se suman {formato_cop(venta.comision)} a la ganancia acumulada de {vendedor}"
             messages.success(request, texto + ".")
@@ -173,7 +173,7 @@ def anular_venta(request, pk):
     volver = volver_seguro(request, request.POST.get("volver"), url_ventas(venta.fecha))
     try:
         reglas.anular_venta(venta, request.POST.get("motivo", ""), request.user)
-        messages.success(request, f"Venta #{venta.pk} anulada.")
+        messages.success(request, f"Venta {venta.codigo} anulada.")
     except ValidationError as error:
         for mensaje in mensajes_de(error):
             messages.error(request, mensaje)

@@ -210,6 +210,9 @@ def por_vendedor(ventas):
     return sorted(filas, key=lambda f: (-f["vendido"], -f["por_recibir"], f["empleado"].nombre_completo if f["empleado"] else ""))
 
 
+MAS_VENDIDOS = 3
+
+
 def que_se_vende(ventas):
     por_tipo, por_producto = {}, {}
     for venta in ventas:
@@ -234,7 +237,12 @@ def que_se_vende(ventas):
         "tipos": sorted(tipos, key=lambda t: t["clave"]),  # AREPAS antes que MASA
         "total": total,
         "devoluciones": round(devuelto * 1000 / entregado) / 10 if entregado else 0,
-        "mas_vendido": max(por_producto, key=por_producto.get) if por_producto else None,
+        # Los que más dinero venden; en empate, por nombre.
+        "mas_vendidos": [
+            {"producto": producto, "valor": valor, "porcentaje": round(valor * 100 / total)}
+            for producto, valor in sorted(por_producto.items(), key=lambda par: (-par[1], par[0].nombre))
+            if valor > 0
+        ][:MAS_VENDIDOS],
     }
 
 
@@ -300,7 +308,7 @@ def para_atender(hoy, urls):
     manana = hoy + timedelta(days=1)
     for pedido in Pedido.objects.filter(fecha_entrega=manana, estado=Pedido.Estado.ACTIVO).select_related("producto", "empleado"):
         alertas.append(Alerta(
-            "aviso", f"Pedido #{pedido.pk} para mañana sin entregar al empleado",
+            "aviso", f"Pedido {pedido.codigo} para mañana sin entregar al empleado",
             f"{pedido.producto.nombre} · {pedido.empleado.nombre_pila if pedido.empleado else 'Sin repartidor'} · {time_format(pedido.hora_entrega, 'g:i a')}",
             urls["calendario"],
         ))

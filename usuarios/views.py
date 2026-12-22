@@ -50,7 +50,7 @@ class UsuariosView(CatalogoView):
         return {**super().get_form_kwargs(objeto), "editor": self.request.user}
 
     def mensaje_guardado(self, objeto, creado):
-        return f"Usuario {'creado' if creado else 'guardado'}: {objeto}."
+        return f"Usuario {objeto.codigo} {'creado' if creado else 'guardado'}: {objeto}."
 
     def despues_de_guardar(self, objeto, creado):
         if creado:

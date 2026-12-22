@@ -32,7 +32,7 @@
               <input type="hidden" name="producto" :value="fila.producto">
               <input type="hidden" name="cantidad" :value="fila.cantidad">
               <b x-text="fila.texto"></b>
-              <span class="tenue texto-chico" x-text="fila.cantidad + ' ' + fila.unidad + ' · pedido #' + fila.pedido + ' del calendario (no se cambia)'"></span>
+              <span class="tenue texto-chico" x-text="fila.cantidad + ' ' + fila.unidad + ' · pedido ' + fila.pedido + ' del calendario (no se cambia)'"></span>
             </div>
           </template>
           <template x-if="!fila.bloqueada">

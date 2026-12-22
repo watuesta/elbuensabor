@@ -3,6 +3,8 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
 
+from core.codigos import ConCodigo
+
 
 def normalizar_documento(texto):
     """"1.234.567" o "1 234 567" -> "1234567". Solo se aceptan dígitos."""
@@ -44,7 +46,7 @@ class UsuarioManager(BaseUserManager):
         return self._crear(documento, password, **campos)
 
 
-class Usuario(AbstractUser):
+class Usuario(ConCodigo, AbstractUser):
     """Usuario de la app. Entra con su número de documento y tiene un solo rol."""
 
     class Rol(models.TextChoices):

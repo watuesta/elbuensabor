@@ -1,6 +1,6 @@
 {% extends base_popup %}
 {% load formato %}
-{% block modal_titulo %}{% if pedido %}Editar pedido #{{ pedido.pk }}{% else %}Programar pedido{% endif %}{% endblock %}
+{% block modal_titulo %}{% if pedido %}Editar pedido {{ pedido.codigo }}{% else %}Programar pedido{% endif %}{% endblock %}
 {% block modal_subtitulo %}Se verá en el Calendario de pedidos{% endblock %}
 {% block contenido_modal %}
 <form method="post" class="modal__form" novalidate
@@ -13,8 +13,8 @@
     {% if form.non_field_errors %}<p class="alerta alerta--error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
     <div class="campos-par">
       <div class="campo">
-        <span class="campo__etiqueta">ID</span>
-        <input class="campo__fijo" value="{% if pedido %}#{{ pedido.pk }}{% else %}Automático{% endif %}" disabled aria-label="ID">
+        <span class="campo__etiqueta">Código</span>
+        <input class="campo__fijo" value="{% if pedido %}{{ pedido.codigo }}{% else %}Automático{% endif %}" disabled aria-label="Código">
       </div>
       <div class="campo">
         <span class="campo__etiqueta">Estado</span>

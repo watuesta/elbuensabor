@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
+from core.codigos import ConCodigo
 from core.models import Auditable
 
 
@@ -43,7 +44,7 @@ class Persona(Auditable):
             setattr(self, campo, " ".join((getattr(self, campo) or "").split()))
 
 
-class Empleado(Persona):
+class Empleado(ConCodigo, Persona):
     class Tipo(models.TextChoices):
         # Los repartidores salen con despachos y ganan comisión (se les paga en Entregas).
         # Los de producción trabajan en la fábrica y se les paga por Nómina.
@@ -84,7 +85,7 @@ class Empleado(Persona):
         self.apodo = " ".join((self.apodo or "").split())
 
 
-class Cliente(Persona):
+class Cliente(ConCodigo, Persona):
     telefono = models.CharField("número de teléfono", max_length=20, blank=True)
     nombre_negocio = models.CharField("nombre del negocio", max_length=120, blank=True)
     direccion_negocio = models.CharField("dirección del negocio", max_length=200, blank=True)

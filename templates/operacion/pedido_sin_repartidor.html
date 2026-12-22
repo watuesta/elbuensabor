@@ -2,7 +2,7 @@
 {% load formato %}
 {# Se presionó «Entregar» en un pedido sin repartidor: no se entrega hasta asignarlo. #}
 {% block modal_titulo %}Falta el repartidor{% endblock %}
-{% block modal_subtitulo %}Pedido #{{ pedido.pk }} · {{ pedido.fecha_entrega|date:"l j \d\e F"|capfirst }}, {{ pedido.hora_entrega|time:"g:i a" }}{% endblock %}
+{% block modal_subtitulo %}Pedido {{ pedido.codigo }} · {{ pedido.fecha_entrega|date:"l j \d\e F"|capfirst }}, {{ pedido.hora_entrega|time:"g:i a" }}{% endblock %}
 {% block modal_cuerpo %}
   <div class="aviso-popup" role="alert">
     <span class="confirmacion__icono" aria-hidden="true">{% icono "alerta" %}</span>

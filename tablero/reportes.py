@@ -146,7 +146,7 @@ def ventas_genericas(desde, hasta, hoy):
         .order_by("fecha", "pk")
     )
     filas = [
-        [v.fecha, f"#{v.pk}", v.vendedor.nombre_con_apodo if v.vendedor else "Venta directa",
+        [v.fecha, f"{v.codigo}", v.vendedor.nombre_con_apodo if v.vendedor else "Venta directa",
          v.cliente.nombre_completo if v.cliente else "",
          ", ".join(f"{_cantidad_texto(i.cantidad)} {i.producto.unidad_corta} {i.producto.nombre}" for i in v.items.all()),
          v.get_medio_pago_display(), str(v.creado_por), v.total, v.comision]

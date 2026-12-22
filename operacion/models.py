@@ -6,11 +6,12 @@ from django.db import models
 from simple_history.models import HistoricalRecords
 
 from catalogo.models import Producto
+from core.codigos import ConCodigo, codigo_de
 from core.models import Auditable
 from personas.models import Cliente, Empleado
 
 
-class Pedido(Auditable):
+class Pedido(ConCodigo, Auditable):
     """Pedido programado en el Calendario: un producto para entregar a un cliente en fecha y hora."""
 
     class Estado(models.TextChoices):
@@ -41,7 +42,7 @@ class Pedido(Auditable):
         indexes = [models.Index(fields=["fecha_entrega", "estado"])]
 
     def __str__(self):
-        return f"#{self.pk} {self.producto} × {self.cantidad}"
+        return f"{self.codigo} {self.producto} × {self.cantidad}"
 
     @property
     def activo(self):
@@ -133,6 +134,10 @@ class DespachoItem(Auditable):
         verbose_name = "ítem del despacho"
         verbose_name_plural = "ítems del despacho"
         ordering = ["pk"]
+
+    @property
+    def codigo_pedido(self):
+        return codigo_de(Pedido, self.pedido_id)
 
     def __str__(self):
         return f"{self.producto} × {self.cantidad}"
@@ -291,7 +296,7 @@ class CreditoItem(models.Model):
         return f"{self.cantidad.normalize():f} {self.item.producto.unidad_corta} {self.item.producto}"
 
 
-class Venta(Auditable):
+class Venta(ConCodigo, Auditable):
     """Venta genérica de contado, por fuera de un despacho («venta extra»).
 
     La registran Super admin, Admin o Gestión. Si la hizo un repartidor, su porcentaje (congelado
@@ -330,7 +335,7 @@ class Venta(Auditable):
         indexes = [models.Index(fields=["fecha", "activo"])]
 
     def __str__(self):
-        return f"Venta #{self.pk} · {self.total}"
+        return f"Venta {self.codigo} · {self.total}"
 
 
 class VentaItem(models.Model):

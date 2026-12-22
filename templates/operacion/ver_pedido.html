@@ -1,6 +1,6 @@
 {% extends base_popup %}
 {% load formato %}
-{% block modal_titulo %}Pedido #{{ pedido.pk }}{% endblock %}
+{% block modal_titulo %}Pedido {{ pedido.codigo }}{% endblock %}
 {% block modal_subtitulo %}Entrega {{ pedido.fecha_entrega|date:"l j \d\e F"|capfirst }} · {{ pedido.hora_entrega|time:"g:i a" }}{% endblock %}
 {% block modal_cuerpo %}
   <dl class="datos">

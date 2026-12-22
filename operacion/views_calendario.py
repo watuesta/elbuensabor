@@ -203,7 +203,7 @@ def formulario_pedido(request, pedido=None):
     form = PedidoForm(request.POST or None, instance=pedido, initial=inicial)
     if request.method == "POST" and form.is_valid():
         guardado = guardar_pedido(form, pedido, request.user)
-        messages.success(request, f"Pedido #{guardado.pk} {'guardado' if pedido else 'programado'} para el {guardado.fecha_entrega:%d/%m/%Y}.")
+        messages.success(request, f"Pedido {guardado.codigo} {'guardado' if pedido else 'programado'} para el {guardado.fecha_entrega:%d/%m/%Y}.")
         return _respuesta_guardado(request, volver)
     elegido = {
         campo: form.cleaned_data.get(campo) if form.is_bound and hasattr(form, "cleaned_data") else getattr(pedido, campo, None)
@@ -295,7 +295,7 @@ def entregar_pedido(request, pk):
     try:
         item = servicios.entregar_al_empleado(pedido, request.user)
         messages.success(
-            request, f"Pedido #{pedido.pk} entregado: se sumó a las cuentas de hoy de {item.despacho.empleado}."
+            request, f"Pedido {pedido.codigo} entregado: se sumó a las cuentas de hoy de {item.despacho.empleado}."
         )
     except servicios.PedidoSinRepartidor:
         contexto = {"pedido": pedido, "volver": volver, **permisos_calendario(request.user)}
@@ -312,7 +312,7 @@ def cancelar_pedido(request, pk):
     pedido = get_object_or_404(Pedido, pk=pk)
     try:
         servicios.cancelar_pedido(pedido, request.user)
-        messages.success(request, f"Pedido #{pedido.pk} cancelado.")
+        messages.success(request, f"Pedido {pedido.codigo} cancelado.")
     except ValidationError as error:
         for mensaje in mensajes_de(error):
             messages.error(request, mensaje)
