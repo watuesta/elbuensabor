@@ -132,8 +132,21 @@
       {% endif %}
       <dl class="numeros numeros--chico">
         <div><dt>Devoluciones</dt><dd>{{ q.devoluciones|floatformat:"-1" }}% del despachado</dd></div>
-        <div><dt>Producto más vendido</dt><dd>{{ q.mas_vendido.nombre|default:"—" }}</dd></div>
       </dl>
+      {% if q.mas_vendidos %}
+        <div>
+          <h3 class="mas-vendidos__titulo">{% if q.mas_vendidos|length > 1 %}Los {{ q.mas_vendidos|length }} productos más vendidos{% else %}Producto más vendido{% endif %}</h3>
+          <ol class="mas-vendidos">
+            {% for fila in q.mas_vendidos %}
+              <li>
+                <span class="mas-vendidos__puesto" aria-hidden="true">{{ forloop.counter }}</span>
+                <span class="mas-vendidos__nombre">{{ fila.producto.nombre }}</span>
+                <span class="mas-vendidos__valor"><b>{{ fila.valor|cop }}</b><span>{{ fila.porcentaje }}% de lo vendido</span></span>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+      {% endif %}
       {% endwith %}
     </section>
 

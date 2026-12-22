@@ -312,7 +312,7 @@ Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola 
 - **Ventas por día** del mes (o de la semana) con hoy resaltado, festivos y promedio diario.
 - **En números:** utilidad estimada = ventas − ganancia vendedores − compras − nómina − gastos.
   Compras, nómina y gastos salen de Finanzas.
-- **Ventas por vendedor**, **qué se vende** (Arepas vs Masa, devoluciones y producto más vendido),
+- **Ventas por vendedor**, **qué se vende** (Arepas vs Masa, devoluciones y los 3 productos más vendidos en pesos),
   **para atender** (cada alerta lleva a donde se resuelve) y **próximos pedidos** con festivos.
 - Ventas = vendido (entregado − devuelto) por fecha de despacho, más las ventas genéricas activas
   por su fecha. Las cuentas cerradas y las ventas usan el porcentaje que se les aplicó.

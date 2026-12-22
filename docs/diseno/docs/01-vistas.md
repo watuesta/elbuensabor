@@ -31,7 +31,7 @@ Pantalla de inicio **solo para Admin y Super admin**. Muestra el negocio "en viv
 - **Ventas por día del mes:** barras verticales; hoy resaltado, festivos en color tenue, línea/valor de promedio diario.
 - **Diciembre en números:** ventas del mes − ganancia vendedores − compras de insumos − nómina pagada − gastos = **Utilidad estimada** (tarjeta dorada).
 - **Ventas por vendedor:** barra por vendedor con su total del mes y lo que tiene por recibir.
-- **Qué se vende:** barra apilada Arepas vs Masa (% y $), devoluciones del mes (% del despachado) y producto más vendido.
+- **Qué se vende:** barra apilada Arepas vs Masa (% y $), devoluciones del mes (% del despachado) y los 3 productos más vendidos (en pesos).
 - **Para atender:** alertas con icono, cada una enlaza a la vista donde se resuelve: vendedor con N días sin entregar, crédito sin pagar, pedido de mañana sin entregar al empleado, festivo próximo, producto sin costo.
 - **Próximos pedidos** del calendario (incluye festivos) con link "Ver calendario".
 - Pie: "Cifras de ejemplo para el mockup".

@@ -98,6 +98,17 @@ class KpisTests(TestCase):
         self.assertEqual(numeros["utilidad"], numeros["ventas"] - numeros["ganancia"])
         self.assertEqual(numeros["porcentaje"], Decimal("20"))
 
+    def test_top_3_de_mas_vendidos(self):
+        nombres = {"UNO": 50000, "DOS": 30000, "TRES": 30000, "CUATRO": 1000}
+        for nombre, valor in nombres.items():
+            self.despachar(self.juan if nombre == "UNO" else crear_empleado(self.gestion, nombre), [(crear_producto(self.gestion, nombre, costo=valor), 1)], self.hoy)
+        top = kpis.que_se_vende(kpis.ventas_entre(self.hoy, self.hoy))["mas_vendidos"]
+        self.assertEqual([(f["producto"].nombre, f["valor"]) for f in top], [("UNO", 50000), ("DOS", 30000), ("TRES", 30000)])
+        self.assertEqual(top[0]["porcentaje"], 45)  # 50.000 de 111.000
+        self.client.force_login(crear_usuario(R.ADMIN))
+        self.assertContains(self.client.get(reverse("resumen")), "Los 3 productos más vendidos")
+        self.assertEqual(kpis.que_se_vende([])["mas_vendidos"], [])
+
     def test_porcentaje_cerrado_no_cambia_el_resumen(self):
         cuenta = self.armar_mockup()
         from personas.models import Empleado
@@ -111,7 +122,7 @@ class KpisTests(TestCase):
         q = kpis.que_se_vende(kpis.ventas_entre(self.hoy - timedelta(days=2), self.hoy))
         arepas = next(t for t in q["tipos"] if t["clave"] == "AREPAS")
         self.assertEqual(arepas["valor"], 70000 + 100000 + 60000)
-        self.assertEqual(q["mas_vendido"], self.paquete)
+        self.assertEqual(q["mas_vendidos"][0]["producto"], self.paquete)
         # 10.000 devueltos de 292.200 despachados = 3,4 %
         self.assertEqual(q["devoluciones"], 3.4)
 
