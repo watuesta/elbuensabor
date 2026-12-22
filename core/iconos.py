@@ -6,8 +6,9 @@ from django.utils.safestring import mark_safe
 TRAZOS = {
     "resumen": '<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>',
     "despachos": '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
-    "en_reparto": '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/>'
-    '<circle cx="17" cy="18" r="2"/>',
+    # Moto de domicilios con su caja.
+    "en_reparto": '<rect x="2" y="4" width="7" height="6" rx="1"/><circle cx="5" cy="17" r="3"/>'
+    '<circle cx="19" cy="17" r="3"/><path d="M2.5 13H11l1.5 4H14c0-3 1.2-5.2 3.3-6.3M14 6h2.5L19 17"/>',
     "calendario": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     "entregas": '<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/>'
     '<path d="M12 3v8M9 8l3 3 3-3"/>',
