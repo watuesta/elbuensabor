@@ -15,8 +15,8 @@
 {# En vivo: se refresca cada 30 s (y al volver a la pestaña), salvo con un popup abierto o escribiendo. #}
 <div id="trabajo" class="calendario" hx-get="{{ request.get_full_path }}" hx-trigger="every 30s [puedeRefrescar()], visibilitychange[!document.hidden && puedeRefrescar()] from:document" hx-headers='{"X-En-Vivo": "1"}' data-en-vivo hx-select="#trabajo" hx-target="this" hx-swap="outerHTML" hx-disinherit="*" hx-select-oob="#en-vivo">
   <nav class="pestanas" aria-label="Vistas del calendario">
-    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}" {% if pestana == "calendario" %}aria-current="page"{% endif %}>Calendario pedidos</a>
-    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&vista=despachados" {% if pestana == "despachados" %}aria-current="page"{% endif %}>Despachados <span class="contador">{{ total_despachados }}</span></a>
+    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}" {% if pestana == "calendario" %}aria-current="page"{% endif %}>Calendario pedidos</a>
+    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}&vista=despachados" {% if pestana == "despachados" %}aria-current="page"{% endif %}>Despachados <span class="contador">{{ total_despachados }}</span></a>
   </nav>
 
   {% if pestana == "despachados" %}
@@ -35,9 +35,9 @@
     <section class="tarjeta mes" aria-labelledby="titulo-mes">
       <header class="mes__cabeza">
         <div class="mes__navegar">
-          <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ anterior|date:'Y-m' }}" aria-label="Mes anterior">‹</a>
+          <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ anterior|date:'Y-m' }}&estado={{ estado }}" aria-label="Mes anterior">‹</a>
           <h2 id="titulo-mes" class="mes__titulo">{{ primero|date:"F Y"|capfirst }}</h2>
-          <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ siguiente|date:'Y-m' }}" aria-label="Mes siguiente">›</a>
+          <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ siguiente|date:'Y-m' }}&estado={{ estado }}" aria-label="Mes siguiente">›</a>
         </div>
         <ul class="leyenda" aria-label="Leyenda">
           <li><span class="leyenda__color leyenda__color--activo"></span>Activo</li>
@@ -112,10 +112,10 @@
       </div>
       {% if empleado or cliente %}<p class="lista__resultado">Filtrando por {% if empleado %}{{ empleado.nombre_completo }}{% endif %}{% if empleado and cliente %} y {% endif %}{% if cliente %}{{ cliente.nombre_completo }}{% endif %} · <a href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}">Quitar filtros</a></p>{% endif %}
       <nav class="filtro-estados" aria-label="Filtrar por estado">
-        <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=todos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "todos" %}aria-current="true"{% endif %}>Todos ({{ conteos.todos }})</a>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=activos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "activos" %}aria-current="true"{% endif %}>Activos ({{ conteos.activos }})</a>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=entregados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "entregados" %}aria-current="true"{% endif %}>Entregados ({{ conteos.entregados }})</a>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=cancelados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "cancelados" %}aria-current="true"{% endif %}>Cancelados ({{ conteos.cancelados }})</a>
+        <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=todos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "todos" %}aria-current="true"{% endif %}>Todos ({{ conteos.todos }})</a>
       </nav>
       {% if pedidos %}
         <div class="pedidos__cabeza solo-amplio" aria-hidden="true">

@@ -175,7 +175,7 @@ class VistasCalendarioTests(BaseCalendario):
         self.client.force_login(self.gestion)
         mes = uno.fecha_entrega.strftime("%Y-%m")
         # «Todos» deja fuera los cancelados: el de Juan solo sale en su filtro.
-        pagina = self.client.get(reverse("calendario"), {"mes": mes, "empleado": juan.pk})
+        pagina = self.client.get(reverse("calendario"), {"mes": mes, "empleado": juan.pk, "estado": "todos"})
         self.assertEqual(list(pagina.context["pedidos"]), [])
         pagina = self.client.get(reverse("calendario"), {"mes": mes, "empleado": juan.pk, "estado": "cancelados"})
         self.assertEqual(list(pagina.context["pedidos"]), [otro])
@@ -292,7 +292,7 @@ class PaginacionYDobleClicTests(BaseCalendario):
         primera = self.client.get(reverse("calendario"), {"mes": mes})
         self.assertEqual(len(primera.context["pedidos"]), 10)
         self.assertContains(primera, "Pedidos 1–10 de 12")
-        self.assertContains(primera, f"?mes={mes}&amp;estado=todos&pagina=2")
+        self.assertContains(primera, f"?mes={mes}&amp;estado=activos&pagina=2")
         segunda = self.client.get(reverse("calendario"), {"mes": mes, "pagina": "2", "empleado": self.carlos.pk})
         self.assertEqual(len(segunda.context["pedidos"]), 2)
         self.assertContains(segunda, f"empleado={self.carlos.pk}&pagina=1")  # conserva el filtro
@@ -335,7 +335,7 @@ class CanceladosYMasPedidosTests(BaseCalendario):
         cancelado = self.pedido()
         servicios.cancelar_pedido(cancelado, self.gestion)
         mes = f"{vigente.fecha_entrega:%Y-%m}"
-        pagina = self.client.get(reverse("calendario"), {"mes": mes})
+        pagina = self.client.get(reverse("calendario"), {"mes": mes, "estado": "todos"})
         self.assertEqual(list(pagina.context["pedidos"]), [vigente])
         self.assertEqual((pagina.context["conteos"]["todos"], pagina.context["conteos"]["cancelados"]), (1, 1))
         chips = [p for semana in pagina.context["semanas"] for dia in semana for p in dia["pedidos"]]

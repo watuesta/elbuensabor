@@ -64,7 +64,7 @@ Pedidos programados para fecha y hora futuras.
 - Pestañas: **Calendario pedidos** y **Despachados** (contador). *Despachados* lista **solo** los pedidos que entraron por el calendario y ya se entregaron al empleado.
 - Calendario mensual con navegación ‹ ›, leyenda (Activo, Entregado, Cancelado, Festivo) y pedidos dentro del día como chips por estado (cancelado tachado).
 - **Festivos de Colombia automáticos:** celda rosada, chip "★ Festivo · Navidad". En móvil se marcan con ★ y hay una lista "Festivos de Colombia (automático)" bajo el calendario.
-- **Pedidos programados** (tabla/tarjetas): filtros por estado (Todos, Activos, Entregados, Cancelados) y por empleado y cliente. Columnas: ID, producto (cantidad y valor), entrega (día y hora), cliente, empleado, estado, acciones.
+- **Pedidos programados** (tabla/tarjetas): filtros por estado (Activos —por defecto—, Entregados, Cancelados, Todos) y por empleado y cliente. Columnas: ID, producto (cantidad y valor), entrega (día y hora), cliente, empleado, estado, acciones.
   - ACTIVO → **Entregar al empleado**, Editar, Cancelar.
   - ENTREGADO → Ver (ojo).
   - CANCELADO → "Descartado", sin acciones.

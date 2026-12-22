@@ -97,7 +97,10 @@ def calendario_vista(request):
     del_calendario = list(base.filter(fecha_entrega__range=(desde, hasta)).exclude(estado=Pedido.Estado.CANCELADO))
 
     pestana = "despachados" if request.GET.get("vista") == "despachados" else "calendario"
-    estado = request.GET.get("estado", "todos")
+    # Abre en «Activos»; «Todos» solo si se pide.
+    estado = request.GET.get("estado")
+    if estado != "todos" and estado not in ESTADOS_FILTRO:
+        estado = "activos"
     empleado = Empleado.objects.filter(pk=pk_o_none(request.GET.get("empleado"))).first()
     cliente = Cliente.objects.filter(pk=pk_o_none(request.GET.get("cliente"))).first()
 
@@ -121,7 +124,7 @@ def calendario_vista(request):
     lista = lista.order_by("-fecha_entrega", "-hora_entrega", "-pk")
     pagina, rango_paginas = paginar(lista, request.GET.get("pagina"), PEDIDOS_POR_PAGINA)
     # Lo que se conserva al cambiar de página.
-    filtros = {"mes": f"{primero:%Y-%m}", "estado": estado if estado in ESTADOS_FILTRO else "todos"}
+    filtros = {"mes": f"{primero:%Y-%m}", "estado": estado}
     if empleado:
         filtros["empleado"] = empleado.pk
     if cliente:
@@ -141,7 +144,7 @@ def calendario_vista(request):
             "semanas": semanas_del_mes(primero, del_calendario),
             "festivos_mes": festivos_mes,
             "pestana": pestana,
-            "estado": estado if estado in ESTADOS_FILTRO else "todos",
+            "estado": estado,
             "empleado": empleado,
             "cliente": cliente,
             "pedidos": pagina.object_list,
