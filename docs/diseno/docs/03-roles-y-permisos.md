@@ -24,7 +24,7 @@ La app tiene 4 roles. Cada usuario tiene uno solo, y solo el Super admin crea us
 | Calendario de pedidos | Total | Total | Crear, editar, entregar al empleado y cancelar pedidos | Ver en pantalla y crear pedidos |
 | Entregas (recibir cuentas) | Total | Total | Recibir cuentas, registrar devoluciones y créditos, pagar o acumular comisión | — |
 | Créditos de clientes | Total | Total | Registrar y consultar | — |
-| Productos | Total | Total | Ver y buscar | — |
+| Productos | Total | Total | Ver, buscar y crear | — |
 | Empleados | Total | Total, único que cambia el porcentaje | Crear y editar datos, sin cambiar el porcentaje | — |
 | Clientes | Total | Total | Buscar, crear y editar | Buscar |
 | Compras | Total | Total | — | — |
@@ -116,7 +116,7 @@ Ejemplo: Carlos vendió $127.000, un cliente le quedó debiendo $9.000 y su comi
 
 - **Empleados:** crea y edita sus datos, y cada registro guarda quién lo creó. No cambia el porcentaje.
 - **Clientes:** busca, crea y edita.
-- **Productos:** solo los ve y busca.
+- **Productos:** los ve, busca y crea (con su costo). No los edita ni los elimina.
 
 ## Info
 

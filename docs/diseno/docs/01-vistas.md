@@ -91,9 +91,11 @@ Antes "Recibir cuentas". Cierre de la cuenta de cada vendedor. Es la vista más 
   3. **Cerrar la cuenta:** total vendido − créditos − ganancia del vendedor (con **Pagar hoy / Acumular**) = **Dinero a recibir**; monto recibido, medio de pago (Efectivo / Transferencia / Mixto), diferencia ("$0 ✓ Cuadra"). Botón **Recibir cuenta del 17 dic**.
 - **Estado de cuenta del vendedor:** por día (despachado, créditos, estado: En proceso / Pendiente / Recibido), créditos de clientes por cobrar y ganancia acumulada sin pagar.
 
+> En **Productos, Empleados y Clientes** el formulario ya no es lateral como en el mockup: va encima del listado, debajo de los KPIs, y solo se ve al crear o editar (pedido de Will, 21 dic 2026).
+
 ## 07 · Productos — `mockup/07-productos/`
 
-KPI (n.º de productos, tipos). Buscador. Tabla: ID, producto, tipo (pastilla Arepas/Masa), unidad, costo unitario, Editar/Eliminar. Formulario lateral **Nuevo producto**: ID automático, nombre*, tipo* (botones Masa / Arepas), unidad de medida (se asigna sola: Masa → KG, Arepas → PAQUETE), costo unitario (COP)*. En móvil, lista de tarjetas.
+KPI (n.º de productos, tipos). Buscador. Tabla: ID, producto, tipo (pastilla Arepas/Masa), unidad, costo unitario, Editar/Eliminar. Formulario **Nuevo producto**: ID automático, nombre*, tipo* (botones Masa / Arepas), unidad de medida (se asigna sola: Masa → KG, Arepas → PAQUETE), costo unitario (COP)*. En móvil, lista de tarjetas.
 
 ## 08 · Empleados — `mockup/08-empleados/`
 

@@ -1,4 +1,4 @@
-{% extends "componentes/catalogo.html" %}
+{% extends "componentes/catalogo_arriba.html" %}
 {% load formato %}
 
 {% block kpis %}
@@ -74,7 +74,8 @@
   {% include "componentes/campo.html" with campo=form.apodo ayuda="Si le dicen de cariño de otra forma. También sirve para buscarlo." %}
   {% include "componentes/campo.html" with campo=form.celular %}
   {% include "componentes/campo.html" with campo=form.fecha_nacimiento %}
-  <div class="campos-grupo" x-data="{ tipo: '{{ form.tipo.value|default:"REPARTIDOR"|escapejs }}' }">
+  <div class="campos-grupo" x-data="{ tipo: '{{ form.tipo.value|default:"REPARTIDOR"|escapejs }}' }"
+       @reset.window="tipo = '{{ form.tipo.value|default:"REPARTIDOR"|escapejs }}'">
   <fieldset class="campo campo--sin-borde{% if form.tipo.errors %} campo--error{% endif %}">
     <legend class="campo__etiqueta">Tipo de empleado<span class="obligatorio" aria-hidden="true">*</span></legend>
     <div class="segmentado">

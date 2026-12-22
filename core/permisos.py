@@ -62,7 +62,7 @@ PERMISOS = {
     "productos": {
         "ver": OPERACION,
         "buscar": TODOS,  # Info elige producto al programar un pedido (sin ver el costo).
-        "crear": ADMINS,
+        "crear": OPERACION,  # Gestión lo crea con su costo; corregirlo después es de Admin y Super admin
         "editar": ADMINS,
         "eliminar": ADMINS,
     },

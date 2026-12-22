@@ -1,4 +1,4 @@
-{% extends "componentes/catalogo.html" %}
+{% extends "componentes/catalogo_arriba.html" %}
 {% load formato %}
 
 {% block kpis %}
@@ -60,5 +60,5 @@
   </div>
   {% include "componentes/campo.html" with campo=form.telefono %}
   {% include "componentes/campo.html" with campo=form.nombre_negocio %}
-  {% include "componentes/campo.html" with campo=form.direccion_negocio %}
+  {% include "componentes/campo.html" with campo=form.direccion_negocio clase="campo--ancho" %}
 {% endblock %}

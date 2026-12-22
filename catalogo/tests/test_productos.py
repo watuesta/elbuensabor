@@ -92,21 +92,25 @@ class ProductoTests(TestCase):
         self.assertEqual(producto.actualizado_por, self.admin)
         self.assertNotContains(self.client.get(reverse("productos")), "PAQUETE PRUEBA")
 
-    def test_gestion_solo_ve_y_busca(self):
+    def test_gestion_no_edita_ni_elimina(self):
         producto = self.crear()
         self.client.force_login(self.gestion)
         lista = self.client.get(reverse("productos"))
         self.assertContains(lista, "PAQUETE PRUEBA")
-        self.assertNotContains(lista, "Nuevo producto")
         self.assertNotContains(lista, reverse("producto_editar", args=[producto.pk]))
         for url, datos in [
-            (reverse("productos"), {"nombre": "X", "tipo": "MASA", "costo_unitario": "1"}),
             (reverse("producto_editar", args=[producto.pk]), {"nombre": "X", "tipo": "MASA", "costo_unitario": "1"}),
             (reverse("producto_eliminar", args=[producto.pk]), {}),
         ]:
             with self.subTest(url=url):
                 self.assertEqual(self.client.post(url, datos).status_code, 403)
         self.assertEqual(self.client.get(reverse("producto_editar", args=[producto.pk])).status_code, 403)
+
+    def test_info_no_crea(self):
+        self.client.force_login(self.info)
+        datos = {"nombre": "X", "tipo": "MASA", "costo_unitario": "1"}
+        self.assertEqual(self.client.post(reverse("productos"), datos).status_code, 403)
+        self.assertFalse(Producto.objects.exists())
 
     def test_buscar_sin_tildes_y_sin_costo_para_info(self):
         self.crear("AREPA DE MAÍZ PELADO")
@@ -133,4 +137,4 @@ class ProductoTests(TestCase):
         self.client.force_login(self.gestion)
         respuesta = self.client.get(reverse("productos"), {"q": "blanca"})
         self.assertContains(respuesta, "MASA BLANCA")
-        self.assertNotContains(respuesta, "PAQUETE AREPA 300")
+        self.assertEqual([p.nombre for p in respuesta.context["objetos"]], ["MASA BLANCA"])
