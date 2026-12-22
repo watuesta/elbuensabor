@@ -75,7 +75,9 @@ class MatrizDePermisosTests(TestCase):
             self.assertFalse(puede(u[R.INFO], "calendario", accion))
         # Gestión solo ve productos.
         self.assertTrue(puede(u[R.GESTION], "productos", "ver"))
-        self.assertFalse(puede(u[R.GESTION], "productos", "crear"))
+        self.assertTrue(puede(u[R.GESTION], "productos", "crear"))
+        self.assertFalse(puede(u[R.GESTION], "productos", "editar"))
+        self.assertFalse(puede(u[R.INFO], "productos", "crear"))
 
     def test_usuario_inactivo_no_tiene_permisos(self):
         usuario = crear_usuario(R.SUPER_ADMIN, correo="inactivo@ejemplo.test", is_active=False)
