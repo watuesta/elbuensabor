@@ -24,10 +24,10 @@
       {% for item in objetos %}
         <tr>
           <td class="nowrap">{% if item.fecha|date:"Y-m" == mes|date:"Y-m" %}{{ item.fecha|date:"j b" }}{% else %}{{ item.fecha|date:"j b Y" }}{% endif %}<span class="persona__meta">{{ item.codigo }}</span></td>
-          <td class="nowrap"><div class="persona"><span class="avatar avatar--vino" aria-hidden="true">{{ item.empleado.iniciales }}</span><b>{{ item.empleado.nombre_completo }}</b>{% include "componentes/apodo.html" with apodo=item.empleado.apodo compacto=True %}</div></td>
+          <td><div class="persona"><span class="avatar avatar--vino" aria-hidden="true">{{ item.empleado.iniciales }}</span><b>{{ item.empleado.nombre_completo }}</b>{% include "componentes/apodo.html" with apodo=item.empleado.apodo compacto=True %}</div></td>
           <td><span class="pastilla{% if item.concepto == 'SALARIO' %} pastilla--arepas{% else %} pastilla--borde{% endif %}">{{ item.get_concepto_display }}</span></td>
           <td class="solo-ancho nowrap">{% if item.periodo_desde %}{{ item.periodo_desde|date:"j b" }}{% if item.periodo_hasta %} – {{ item.periodo_hasta|date:"j b" }}{% endif %}{% else %}—{% endif %}</td>
-          <td class="num nowrap">
+          <td class="num">
             <b class="dinero">{{ item.pagado|cop }}</b>
             {% if item.descuento_anticipos %}<span class="persona__meta">{{ item.valor|cop }} − anticipo {{ item.descuento_anticipos|cop }}</span>{% endif %}
           </td>

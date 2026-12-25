@@ -768,6 +768,18 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   .catalogo__lateral { display: contents; }
 }
 
+/* Finanzas: la columna de barras va al lado solo si a la tabla le alcanza el ancho (desde 1600px). */
+@media (max-width: 1599px) {
+  .catalogo--lateral { flex-direction: column; align-items: stretch; }
+  .catalogo--lateral .catalogo__lateral { display: contents; }
+}
+/* El nombre puede bajar de línea; el apodo no se recorta. */
+.catalogo--lateral .tabla .persona > .pastilla--apodo { flex: none; }
+/* Tablet angosta: las iniciales repiten el nombre; sin ellas la tabla de Nómina cabe. */
+@media (768px <= width < 900px) {
+  .catalogo--lateral .tabla .avatar { display: none; }
+}
+
 /* Popup de crear y editar (componentes/catalogo_popup.html): dos columnas, una en móvil. */
 .modal__cuerpo--campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; align-items: start; }
 .modal__cuerpo--campos .campos-par, .modal__cuerpo--campos .campos-grupo { display: contents; }
