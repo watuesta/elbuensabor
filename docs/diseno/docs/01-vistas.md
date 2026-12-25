@@ -6,7 +6,7 @@ Cada vista tiene capturas en `mockup/<carpeta>/` en tres tamaños: `desktop` (14
 
 - **Desktop:** sidebar vinotinto fijo a la izquierda (≈264 px) con el logo-sello arriba, grupos de links y, abajo, la tarjeta del usuario (avatar con inicial, nombre y rol). Link activo: fondo dorado y texto vinotinto.
 - **Tablet:** rail vertical de iconos (≈84 px), con el chef como icono arriba y el avatar abajo.
-- **Móvil:** barra superior vinotinto con botón hamburguesa, título de la vista en Lobster y el chef a la derecha.
+- **Móvil:** barra superior vinotinto con botón hamburguesa, título de la vista en Montserrat y el chef a la derecha.
 
 Grupos del menú, en orden (cada rol ve solo los suyos, ver `03-roles-y-permisos.md`):
 
@@ -18,7 +18,7 @@ Grupos del menú, en orden (cada rol ve solo los suyos, ver `03-roles-y-permisos
 | FINANZAS | Compras · Nómina · Gastos *(sin mockup todavía)* |
 | SISTEMA | Usuarios |
 
-Cada vista lleva una miga de pan pequeña (`Operación / Despachos`) sobre el título en Lobster.
+Cada vista lleva una miga de pan pequeña (`Operación / Despachos`) sobre el título en Montserrat.
 
 ---
 
@@ -72,7 +72,7 @@ Pedidos programados para fecha y hora futuras.
 
 ## 05 · Popups del calendario — `mockup/05-popups-calendario/`
 
-Modales centrados en desktop/tablet; hoja inferior (bottom sheet) en móvil con botones fijos abajo. Encabezado vinotinto con el chef, título en Lobster y botón cerrar.
+Modales centrados en desktop/tablet; hoja inferior (bottom sheet) en móvil con botones fijos abajo. Encabezado vinotinto con el chef, título en Montserrat y botón cerrar.
 
 - **Ver despacho** (`ver-despacho-*`): empleado, estado, fecha de despacho, despachado por, productos (cantidad, valor, "Asignado … por usuario/calendario"), total entregado y a pagar al empleado. Botones **Cerrar** y **Editar despacho**.
 - **Editar despacho** (`editar-despacho-*`): empleado (combobox), fecha, una fila por producto (combobox + stepper + valor + eliminar), **+ Agregar producto**, totales recalculados, **Motivo del cambio (opcional)**. Botones **Cancelar** y **Guardar cambios**.
