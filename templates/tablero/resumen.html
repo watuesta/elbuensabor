@@ -20,27 +20,27 @@
   <div class="resumen__kpis">
     <div class="kpi kpi--destacado">
       <span class="kpi__etiqueta">DESPACHADO {{ periodo_texto|upper }}</span>
-      <span class="kpi__valor">{{ k.despachado|cop }}</span>
+      <span class="kpi__valor dinero dinero--tarjeta">{{ k.despachado|cop }}</span>
       <span class="kpi__detalle">{{ k.vendedores_en_reparto }} vendedor{{ k.vendedores_en_reparto|pluralize:"es" }} en reparto</span>
     </div>
     <div class="kpi">
       <span class="kpi__etiqueta">RECIBIDO {{ periodo_texto|upper }}</span>
-      <span class="kpi__valor">{{ k.recibido|cop }}</span>
+      <span class="kpi__valor dinero dinero--tarjeta">{{ k.recibido|cop }}</span>
       <span class="kpi__detalle">{{ k.cuentas_cerradas }} cuenta{{ k.cuentas_cerradas|pluralize }} cerrada{{ k.cuentas_cerradas|pluralize }}{% if k.ventas_genericas %} · {{ k.ventas_genericas }} venta{{ k.ventas_genericas|pluralize }}{% endif %}{% if k.medio_recibido %} · {{ k.medio_recibido }}{% endif %}</span>
     </div>
     <a class="kpi kpi--enlace" href="{% url 'entregas' %}?pestana=todo">
       <span class="kpi__etiqueta">POR RECIBIR DE VENDEDORES</span>
-      <span class="kpi__valor">{{ k.por_recibir|cop }}</span>
+      <span class="kpi__valor dinero dinero--tarjeta">{{ k.por_recibir|cop }}</span>
       <span class="kpi__detalle">{{ k.cuentas_por_recibir }} cuenta{{ k.cuentas_por_recibir|pluralize }}{% if k.dias_mas_vieja %} · la más vieja de hace {{ k.dias_mas_vieja }} día{{ k.dias_mas_vieja|pluralize }}{% endif %}</span>
     </a>
     <div class="kpi">
       <span class="kpi__etiqueta">CRÉDITOS POR COBRAR</span>
-      <span class="kpi__valor">{{ k.creditos|cop }}</span>
+      <span class="kpi__valor dinero dinero--tarjeta">{{ k.creditos|cop }}</span>
       <span class="kpi__detalle">{{ k.clientes_con_credito }} cliente{{ k.clientes_con_credito|pluralize }}</span>
     </div>
     <div class="kpi resumen__kpi-ganancia">
       <span class="kpi__etiqueta">GANANCIA VENDEDORES {{ periodo_texto|upper }}</span>
-      <span class="kpi__valor">{{ k.ganancia|cop }}</span>
+      <span class="kpi__valor dinero dinero--tarjeta">{{ k.ganancia|cop }}</span>
       <span class="kpi__detalle">De cuentas cerradas y ventas · {{ k.ganancia_pagada|cop }} pagada · {{ k.ganancia_por_pagar|cop }} por pagar{% if k.ganancia_de_mas %} · {{ k.ganancia_de_mas|cop }} pagada de más{% endif %}</span>
     </div>
   </div>
@@ -50,7 +50,7 @@
     <section class="tarjeta resumen__grafica" aria-labelledby="titulo-grafica">
       <div class="resumen__cabeza">
         <h2 id="titulo-grafica" class="seccion__titulo">Ventas por día · {% if periodo == "semana" %}esta semana{% else %}{{ rango.0|date:"F"|lower }}{% endif %}</h2>
-        <span class="tenue texto-chico">Promedio diario <b class="texto-fuerte">{{ grafica.promedio|cop }}</b></span>
+        <span class="tenue texto-chico">Promedio diario <b class="texto-fuerte dinero">{{ grafica.promedio|cop }}</b></span>
       </div>
       <div class="grafica">
         <div class="grafica__area">
@@ -82,13 +82,13 @@
       <h2 id="titulo-numeros" class="seccion__titulo">{% if periodo == "semana" %}La semana{% else %}{{ rango.0|date:"F"|capfirst }}{% endif %} en números</h2>
       {% with n=numeros %}
       <dl class="numeros">
-        <div><dt>Ventas {% if periodo == "semana" %}de la semana{% else %}del mes{% endif %}</dt><dd>{{ n.ventas|cop }}</dd></div>
-        <div><dt>Ganancia vendedores{% if n.porcentaje is not None %} ({{ n.porcentaje|porcentaje }}){% endif %}</dt><dd>− {{ n.ganancia|cop }}</dd></div>
-        <div><dt><a href="{% url 'compras' %}">Compras de insumos</a></dt><dd>− {{ n.compras|cop }}</dd></div>
-        <div><dt><a href="{% url 'nomina' %}">Nómina pagada</a></dt><dd>− {{ n.nomina|cop }}</dd></div>
-        <div><dt><a href="{% url 'gastos' %}">Gastos</a></dt><dd>− {{ n.gastos|cop }}</dd></div>
+        <div><dt>Ventas {% if periodo == "semana" %}de la semana{% else %}del mes{% endif %}</dt><dd class="dinero dinero--linea">{{ n.ventas|cop }}</dd></div>
+        <div><dt>Ganancia vendedores{% if n.porcentaje is not None %} ({{ n.porcentaje|porcentaje }}){% endif %}</dt><dd class="dinero dinero--linea">− {{ n.ganancia|cop }}</dd></div>
+        <div><dt><a href="{% url 'compras' %}">Compras de insumos</a></dt><dd class="dinero dinero--linea">− {{ n.compras|cop }}</dd></div>
+        <div><dt><a href="{% url 'nomina' %}">Nómina pagada</a></dt><dd class="dinero dinero--linea">− {{ n.nomina|cop }}</dd></div>
+        <div><dt><a href="{% url 'gastos' %}">Gastos</a></dt><dd class="dinero dinero--linea">− {{ n.gastos|cop }}</dd></div>
       </dl>
-      <div class="utilidad"><span>Utilidad estimada</span><b>{{ n.utilidad|cop }}</b></div>
+      <div class="utilidad"><span>Utilidad estimada</span><b class="dinero dinero--tarjeta">{{ n.utilidad|cop }}</b></div>
       {% endwith %}
       <p class="campo__ayuda">Del {{ rango.0|date:"j" }} al {{ rango.1|date:"j b" }} · ventas = vendido menos devoluciones, más ventas genéricas.</p>
     </section>
@@ -105,7 +105,7 @@
               <span class="avatar avatar--vino" aria-hidden="true">{% icono "ventas" %}</span>
               <b>Ventas directas</b>
             {% endif %}
-            <b class="vendedor-barra__valor">{{ fila.vendido|cop }}</b>
+            <b class="vendedor-barra__valor dinero dinero--linea">{{ fila.vendido|cop }}</b>
           </div>
           <div class="vendedor-barra__pista"><span style="width: {{ fila.ancho|stringformat:'s' }}%"></span></div>
           <span class="tenue texto-chico">{% if fila.por_recibir %}{{ fila.por_recibir|cop }} por recibir{% if fila.dias_por_recibir > 1 %} · {{ fila.dias_por_recibir }} días{% endif %}{% elif fila.empleado %}Al día{% else %}De contado, sin vendedor{% endif %}</span>
@@ -124,7 +124,7 @@
         </div>
         <div class="apilada__leyenda">
           {% for t in q.tipos %}
-            <div><b><i class="leyenda__muestra leyenda__muestra--{{ t.clave|lower }}"></i>{{ t.tipo }} {{ t.porcentaje }}%</b><span class="tenue">{{ t.valor|cop }}</span></div>
+            <div><b><i class="leyenda__muestra leyenda__muestra--{{ t.clave|lower }}"></i>{{ t.tipo }} {{ t.porcentaje }}%</b><span class="tenue dinero">{{ t.valor|cop }}</span></div>
           {% endfor %}
         </div>
       {% else %}
@@ -141,7 +141,7 @@
               <li>
                 <span class="mas-vendidos__puesto" aria-hidden="true">{{ forloop.counter }}</span>
                 <span class="mas-vendidos__nombre">{{ fila.producto.nombre }}</span>
-                <span class="mas-vendidos__valor"><b>{{ fila.valor|cop }}</b><span>{{ fila.porcentaje }}% de lo vendido</span></span>
+                <span class="mas-vendidos__valor"><b class="dinero">{{ fila.valor|cop }}</b><span>{{ fila.porcentaje }}% de lo vendido</span></span>
               </li>
             {% endfor %}
           </ol>
@@ -173,7 +173,7 @@
       </div>
       {% if f.n %}
         <div class="facturas__total">
-          <span class="kpi__valor">{{ f.total|cop }}</span>
+          <span class="kpi__valor dinero dinero--tarjeta">{{ f.total|cop }}</span>
           <span class="kpi__detalle">{% if f.vencidas_n %}<b class="facturas__vencido">{{ f.vencidas_total|cop }} vencido{{ f.vencidas_n|pluralize }}</b>{% if f.pronto_n %} · {% endif %}{% endif %}{% if f.pronto_n %}{{ f.pronto_n }} vence{{ f.pronto_n|pluralize:"n" }} en 3 días o menos{% endif %}{% if not f.vencidas_n and not f.pronto_n %}Nada vencido{% endif %}</span>
         </div>
         <ul class="facturas">
@@ -185,7 +185,7 @@
                 <span class="tenue texto-chico">{{ fila.tipo|capfirst }} · {{ item.detalle }}{% if item.fecha_limite %} · límite {{ item.fecha_limite|date:"j b" }}{% endif %}</span>
               </div>
               <div class="factura__lado">
-                <b>{{ item.valor|cop }}</b>
+                <b class="dinero">{{ item.valor|cop }}</b>
                 <span class="factura__dias">{% if item.fecha_limite %}{{ item.texto_vencimiento }}{% else %}Sin fecha límite{% endif %}</span>
               </div>
             </li>

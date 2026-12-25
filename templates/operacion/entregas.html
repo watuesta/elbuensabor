@@ -59,7 +59,7 @@
   <section class="tarjeta por-recibir" aria-labelledby="titulo-por-recibir">
     <div class="por-recibir__cabeza">
       <h2 id="titulo-por-recibir" class="por-recibir__titulo">Cuentas</h2>
-      <span class="por-recibir__total">{% if pestana == "todo" %}{{ total_pendiente|cop }} pendiente en total{% elif n_del_dia %}{{ total_dia|cop }} pendiente · {{ n_recibidas }} de {{ n_del_dia }} recibida{{ n_del_dia|pluralize }}{% else %}Sin despachos {{ texto_dia }}{% endif %}</span>
+      <span class="por-recibir__total">{% if pestana == "todo" %}<span class="dinero">{{ total_pendiente|cop }}</span> pendiente en total{% elif n_del_dia %}<span class="dinero">{{ total_dia|cop }}</span> pendiente · {{ n_recibidas }} de {{ n_del_dia }} recibida{{ n_del_dia|pluralize }}{% else %}Sin despachos {{ texto_dia }}{% endif %}</span>
     </div>
     <nav class="pestanas pestanas--suaves" aria-label="Qué cuentas ver">
       <a class="pestanas__opcion" href="{% entregas_url nav pestana='dia' cuenta=0 juntos=0 %}"{% if pestana == "dia" %} aria-current="page"{% endif %}>Por recibir {{ texto_dia }} ({{ n_dia }})</a>
@@ -89,7 +89,7 @@
                   <span class="ficha-cuenta__meta">{% include "componentes/apodo.html" with apodo=c.empleado.apodo compacto=True %}<span class="ficha-cuenta__fecha">{% if c.fecha.month == hoy.month and c.fecha.year == hoy.year %}{{ c.fecha|date:"D j" }}{% else %}{{ c.fecha|date:"D j b" }}{% endif %}</span></span>
                 </span>
                 <span class="ficha-cuenta__cifras">
-                  <b class="ficha-cuenta__valor">{{ c.despachado|cop }}</b>
+                  <b class="ficha-cuenta__valor dinero">{{ c.despachado|cop }}</b>
                   {% if c.recibida %}<span class="ficha-cuenta__recibida">{% icono "check" %}Recibida</span>
                   {% elif c.reabierta %}<span class="ficha-cuenta__estado">Reabierta</span>
                   {% elif c.dias > 0 %}<span class="ficha-cuenta__estado ficha-cuenta__estado--vieja">{{ c.dias|antiguedad }}</span>

@@ -154,7 +154,7 @@ class PestanasDeCuentasTests(BaseEntregas):
         self.assertEqual(volver.url, reverse("entregas"))  # sigue en «Por recibir», con la siguiente
         respuesta, cuentas = self.ver()
         self.assertEqual(cuentas, [self.de_juan.pk])
-        self.assertContains(respuesta, "$20.000 pendiente · 1 de 2 recibidas")
+        self.assertContains(respuesta, '<span class="dinero">$20.000</span> pendiente · 1 de 2 recibidas')
         self.assertContains(respuesta, "Recibidas hoy (1)")
         self.assertContains(respuesta, "Pendientes de todos los días (2)")
         self.assertEqual(self.ver(pestana="recibidas")[1], [self.de_carlos.pk])

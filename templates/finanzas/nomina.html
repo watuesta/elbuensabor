@@ -4,9 +4,9 @@
 {% block acciones %}{% include "finanzas/_mes.html" %}{{ block.super }}{% endblock %}
 
 {% block kpis %}
-  <div class="kpi kpi--destacado"><span class="kpi__etiqueta">NÓMINA DE {{ mes|date:"F"|upper }}</span><span class="kpi__valor">{{ total_mes|cop }}</span><span class="kpi__detalle">{{ registros_mes }} pago{{ registros_mes|pluralize }}</span></div>
-  <div class="kpi"><span class="kpi__etiqueta">EMPLEADOS DE PRODUCCIÓN</span><span class="kpi__valor">{{ produccion }}</span></div>
-  <div class="kpi"><span class="kpi__etiqueta">ANTICIPOS DEL MES</span><span class="kpi__valor">{{ anticipos_mes|cop }}</span></div>
+  <div class="kpi kpi--destacado"><span class="kpi__etiqueta">NÓMINA DE {{ mes|date:"F"|upper }}</span><span class="kpi__valor dinero dinero--tarjeta">{{ total_mes|cop }}</span><span class="kpi__detalle">{{ registros_mes }} pago{{ registros_mes|pluralize }}</span></div>
+  <div class="kpi"><span class="kpi__etiqueta">EMPLEADOS DE PRODUCCIÓN</span><span class="kpi__valor dinero dinero--tarjeta">{{ produccion }}</span></div>
+  <div class="kpi"><span class="kpi__etiqueta">ANTICIPOS DEL MES</span><span class="kpi__valor dinero dinero--tarjeta">{{ anticipos_mes|cop }}</span></div>
 {% endblock %}
 
 {% block antes_lista %}
@@ -28,14 +28,14 @@
           <td><span class="pastilla{% if item.concepto == 'SALARIO' %} pastilla--arepas{% else %} pastilla--borde{% endif %}">{{ item.get_concepto_display }}</span></td>
           <td class="solo-ancho nowrap">{% if item.periodo_desde %}{{ item.periodo_desde|date:"j b" }}{% if item.periodo_hasta %} – {{ item.periodo_hasta|date:"j b" }}{% endif %}{% else %}—{% endif %}</td>
           <td class="num nowrap">
-            <b>{{ item.pagado|cop }}</b>
+            <b class="dinero">{{ item.pagado|cop }}</b>
             {% if item.descuento_anticipos %}<span class="persona__meta">{{ item.valor|cop }} − anticipo {{ item.descuento_anticipos|cop }}</span>{% endif %}
           </td>
           {% if puede_editar or puede_eliminar %}<td class="num">{% include "componentes/acciones_fila.html" %}</td>{% endif %}
         </tr>
       {% endfor %}
     </tbody>
-    <tfoot><tr><th scope="row" colspan="3">Total {% if q %}de la búsqueda{% else %}del mes{% endif %}</th><td class="solo-ancho"></td><td class="num nowrap"><b>{{ total_lista|cop }}</b></td>{% if puede_editar or puede_eliminar %}<td></td>{% endif %}</tr></tfoot>
+    <tfoot><tr><th scope="row" colspan="3">Total {% if q %}de la búsqueda{% else %}del mes{% endif %}</th><td class="solo-ancho"></td><td class="num nowrap"><b class="dinero dinero--total">{{ total_lista|cop }}</b></td>{% if puede_editar or puede_eliminar %}<td></td>{% endif %}</tr></tfoot>
   </table>
   </div>
   <ul class="tarjetas solo-movil">
@@ -45,7 +45,7 @@
         <div class="tarjeta-item__datos">
           <b class="tarjeta-item__titulo">{{ item.empleado.nombre_completo }}</b>{% include "componentes/apodo.html" with apodo=item.empleado.apodo compacto=True %}
           <span class="tarjeta-item__meta">{{ item.codigo }} · {% if item.fecha|date:"Y-m" == mes|date:"Y-m" %}{{ item.fecha|date:"j b" }}{% else %}{{ item.fecha|date:"j b Y" }}{% endif %} · {{ item.get_concepto_display }} · {{ item.get_medio_pago_display }}</span>
-          <span class="tarjeta-item__monto">{{ item.pagado|cop }}{% if item.descuento_anticipos %} <span class="persona__meta">({{ item.valor|cop }} − anticipo {{ item.descuento_anticipos|cop }})</span>{% endif %}</span>
+          <span class="tarjeta-item__monto"><span class="dinero">{{ item.pagado|cop }}</span>{% if item.descuento_anticipos %} <span class="persona__meta">({{ item.valor|cop }} − anticipo {{ item.descuento_anticipos|cop }})</span>{% endif %}</span>
         </div>
         {% include "componentes/acciones_fila.html" %}
       </li>
@@ -62,7 +62,7 @@
     <section class="tarjeta resumen-mes" aria-labelledby="titulo-anticipos">
       <h2 id="titulo-anticipos" class="seccion__titulo seccion__titulo--chico">Anticipos por descontar</h2>
       {% for fila in anticipos_pendientes %}
-        <div class="resumen-mes__cabeza"><span>{{ fila.empleado.nombre_con_apodo }}</span><b>{{ fila.saldo|cop }}</b></div>
+        <div class="resumen-mes__cabeza"><span>{{ fila.empleado.nombre_con_apodo }}</span><b class="dinero dinero--linea">{{ fila.saldo|cop }}</b></div>
       {% endfor %}
       <p class="campo__ayuda">Se descuentan solos del siguiente pago de cada empleado.</p>
     </section>

@@ -2,15 +2,15 @@
 {# Paso «Recibir el dinero», compartido (un día o varios juntos). Vista previa con Alpine (cierreCuenta); el servidor recalcula al recibir. #}
 <div class="cierre__resumen">
   <div class="cierre__lineas">
-    <div class="cierre__linea"><span>Total vendido</span><b x-text="pesos(vendido)"></b></div>
-    <div class="cierre__linea"><span>Ventas a crédito ({{ n_creditos }})</span><b x-text="'−' + pesos(creditos)"></b></div>
+    <div class="cierre__linea"><span>Total vendido</span><b class="dinero dinero--linea" x-text="pesos(vendido)"></b></div>
+    <div class="cierre__linea"><span>Ventas a crédito ({{ n_creditos }})</span><b class="dinero dinero--linea" x-text="'−' + pesos(creditos)"></b></div>
     {% if cobrados %}<p class="cierre__nota">Incluye <b>{{ cobrados|cop }}</b> que ya cobró el negocio: el vendedor no los entrega.</p>{% endif %}
-    <div class="cierre__linea cierre__subtotal"><span>Cobrado por el repartidor</span><b x-text="pesos(cobrado)"></b></div>
+    <div class="cierre__linea cierre__subtotal"><span>Cobrado por el repartidor</span><b class="dinero dinero--total" x-text="pesos(cobrado)"></b></div>
   </div>
 
   {# Su ganancia completa: sobre todo lo vendido (la venta a crédito también se hizo). #}
   <div class="ganancia-cierre">
-    <div class="ganancia-cierre__total"><span>Su ganancia ({{ porcentaje_texto }})</span><b x-text="pesos(comision)"></b></div>
+    <div class="ganancia-cierre__total"><span>Su ganancia ({{ porcentaje_texto }})</span><b class="dinero dinero--total" x-text="pesos(comision)"></b></div>
     <fieldset class="segmentado cierre__modo">
       <legend class="visualmente-oculto">Su ganancia</legend>
       {% for valor, etiqueta in modos.choices %}
@@ -20,8 +20,8 @@
         </label>
       {% endfor %}
     </fieldset>
-    <div class="ganancia-cierre__linea"><span>Se la queda hoy de lo cobrado</span><b x-text="pesos(pagadaHoy)"></b></div>
-    <div class="ganancia-cierre__linea" x-show="acumulada > 0" x-cloak><span>Se acumula para pagarle después</span><b x-text="pesos(acumulada)"></b></div>
+    <div class="ganancia-cierre__linea"><span>Se la queda hoy de lo cobrado</span><b class="dinero" x-text="pesos(pagadaHoy)"></b></div>
+    <div class="ganancia-cierre__linea" x-show="acumulada > 0" x-cloak><span>Se acumula para pagarle después</span><b class="dinero" x-text="pesos(acumulada)"></b></div>
     <p class="ganancia-cierre__nota">
       <span x-show="modo === 'PAGAR_HOY' && acumulada > 0" x-cloak>Lo cobrado no alcanza para toda su ganancia: lo que falta se le paga después, desde su estado de cuenta.</span>
       <span x-show="modo === 'ACUMULAR'" x-cloak>Se le paga después, desde su estado de cuenta.</span>
@@ -46,16 +46,16 @@
                 <b>{{ c.cliente.nombre_completo }}</b>
                 <span>{{ c.cuenta.despacho.fecha|date:"D j b"|capfirst }}{% if c.descripcion %} · {{ c.descripcion }}{% endif %}</span>
               </span>
-              <b class="cobro-anterior__valor">{{ c.valor|cop }}</b>
+              <b class="cobro-anterior__valor dinero">{{ c.valor|cop }}</b>
             </label>
           </li>
         {% endfor %}
       </ul>
     </details>
-    <div class="cierre__linea cierre__linea--suma" x-show="cobrosAnteriores > 0" x-cloak><span>Créditos anteriores que trae (<span x-text="nCobros"></span>)</span><b x-text="'+' + pesos(cobrosAnteriores)"></b></div>
+    <div class="cierre__linea cierre__linea--suma" x-show="cobrosAnteriores > 0" x-cloak><span>Créditos anteriores que trae (<span x-text="nCobros"></span>)</span><b class="dinero dinero--linea" x-text="'+' + pesos(cobrosAnteriores)"></b></div>
   {% endif %}
 
-  <div class="cierre__total"><span>Debe entregar</span><b x-text="pesos(aRecibir)"></b></div>
+  <div class="cierre__total"><span>Debe entregar</span><b class="dinero dinero--destacado" x-text="pesos(aRecibir)"></b></div>
 </div>
 
 <div class="cierre__recibido">
@@ -77,17 +77,17 @@
   <div class="campos-par" x-show="medio === 'MIXTO'" x-cloak>
     <div class="campo">
       <label class="campo__etiqueta" for="monto-efectivo">En efectivo</label>
-      <span class="campo__grupo"><span class="campo__afijo">$</span><input id="monto-efectivo" name="efectivo" inputmode="numeric" autocomplete="off" x-model="efectivo" value="{{ cierre.efectivo }}"></span>
+      <span class="campo__grupo campo__grupo--dinero"><span class="campo__afijo">$</span><input id="monto-efectivo" name="efectivo" inputmode="numeric" autocomplete="off" x-model="efectivo" value="{{ cierre.efectivo }}"></span>
     </div>
     <div class="campo">
       <label class="campo__etiqueta" for="monto-transferencia">Por transferencia</label>
-      <span class="campo__grupo"><span class="campo__afijo">$</span><input id="monto-transferencia" name="transferencia" inputmode="numeric" autocomplete="off" x-model="transferencia" value="{{ cierre.transferencia }}"></span>
+      <span class="campo__grupo campo__grupo--dinero"><span class="campo__afijo">$</span><input id="monto-transferencia" name="transferencia" inputmode="numeric" autocomplete="off" x-model="transferencia" value="{{ cierre.transferencia }}"></span>
     </div>
     <p class="campo__error" x-show="mixtoDescuadrado" x-text="'Efectivo + transferencia suman ' + pesos(aNumero(efectivo) + aNumero(transferencia)) + '; deben sumar el monto recibido.'"></p>
   </div>
   <div class="diferencia" :class="hayMonto && (diferencia === 0 ? 'diferencia--cuadra' : 'diferencia--descuadre')">
     <span>Diferencia</span>
-    <b>
+    <b class="dinero dinero--total">
       <span x-text="hayMonto ? pesos(diferencia) : '—'">—</span>
       <span x-show="hayMonto && diferencia === 0" x-cloak>· Cuadra{% icono "check" %}</span>
       <span x-show="hayMonto && diferencia > 0" x-cloak>· Sobra</span>

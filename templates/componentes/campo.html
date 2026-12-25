@@ -4,7 +4,7 @@
     {{ etiqueta|default:campo.label }}{% if campo.field.required and not campo.field.disabled %}<span class="obligatorio" aria-hidden="true">*</span>{% elif not campo.field.disabled %} <span class="opcional">(opcional)</span>{% endif %}
   </label>
   {% if sufijo or prefijo %}
-    <span class="campo__grupo">{% if prefijo %}<span class="campo__afijo">{{ prefijo }}</span>{% endif %}{{ campo }}{% if sufijo %}<span class="campo__afijo">{{ sufijo }}</span>{% endif %}</span>
+    <span class="campo__grupo{% if prefijo == "$" %} campo__grupo--dinero{% endif %}">{% if prefijo %}<span class="campo__afijo">{{ prefijo }}</span>{% endif %}{{ campo }}{% if sufijo %}<span class="campo__afijo">{{ sufijo }}</span>{% endif %}</span>
   {% else %}{{ campo }}{% endif %}
   {% for error in campo.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
   {% if ayuda %}<p class="campo__ayuda">{{ ayuda }}</p>{% endif %}

@@ -12,7 +12,7 @@
       <div class="totales__fila"><span>{% if factura.proveedor %}Proveedor{% else %}Categoría{% endif %}</span><b>{% if factura.proveedor %}{{ factura.proveedor }}{% else %}{{ factura.get_categoria_display }}{% endif %}</b></div>
       <div class="totales__fila"><span>Detalle</span><b>{{ factura.detalle }}</b></div>
       {% if factura.fecha_limite %}<div class="totales__fila"><span>Fecha límite</span><b>{{ factura.fecha_limite|date:"j b Y" }} · {{ factura.texto_vencimiento|lower }}</b></div>{% endif %}
-      <div class="totales__fila totales__fila--fuerte"><span>Valor a pagar</span><b>{{ factura.valor|cop }}</b></div>
+      <div class="totales__fila totales__fila--fuerte"><span>Valor a pagar</span><b class="dinero dinero--total">{{ factura.valor|cop }}</b></div>
     </div>
     {% include "componentes/campo.html" with campo=form.fecha_pago %}
     {% include "finanzas/_opciones.html" with campo=form.medio_pago %}

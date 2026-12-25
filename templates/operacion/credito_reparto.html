@@ -56,7 +56,7 @@
             <template x-if="modo === 'PRODUCTOS' && disponible(linea) > 0">
               <button type="button" class="credito-producto__todo" @click="linea.cantidad = linea.disponible">Todo</button>
             </template>
-            <b class="credito-producto__valor" x-text="pesos(valorDe(linea))"></b>
+            <b class="credito-producto__valor dinero" x-text="pesos(valorDe(linea))"></b>
           </li>
         </template>
       </ul>
@@ -68,7 +68,7 @@
       </div>
       <div class="campo" x-show="modo !== 'MONTO'">
         <span class="campo__etiqueta">Valor de la deuda</span>
-        <p class="campo__fijo campo__fijo--fuerte" x-text="pesos(total)">$0</p>
+        <p class="campo__fijo campo__fijo--fuerte dinero dinero--total" x-text="pesos(total)">$0</p>
       </div>
       <div class="campo">
         <span class="campo__etiqueta">Fecha</span>

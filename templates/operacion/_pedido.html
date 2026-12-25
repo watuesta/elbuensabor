@@ -4,7 +4,7 @@
   <span class="pedido__id">{{ pedido.codigo }}</span>
   <div class="pedido__producto">
     <b{% if pedido.estado == "CANCELADO" %} class="tachado"{% endif %}>{{ pedido.producto.nombre }}</b>
-    <span class="pedido__meta">{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }}{% if ver_montos %} · {{ pedido.valor|cop }}{% endif %}</span>
+    <span class="pedido__meta">{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }}{% if ver_montos %} · <span class="dinero">{{ pedido.valor|cop }}</span>{% endif %}</span>
     {% if pedido.estado == "ENTREGADO" and pedido.entregado_en %}
       <span class="pedido__nota">Sumado a las cuentas de {{ pedido.empleado.primer_nombre }} del {{ pedido.entregado_en|date:"j b" }}</span>
     {% endif %}

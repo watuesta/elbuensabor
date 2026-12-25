@@ -60,7 +60,7 @@ def celda_reporte(valor, columnas, indice, total=False):
     if total and indice == 0:
         tipo = "texto"  # la etiqueta «Total» va en la primera columna, sea del tipo que sea
     if tipo == "pesos":
-        clase = "num nowrap" + (" negativo" if valor < 0 else "")
+        clase = "num nowrap dinero--reporte" + (" negativo" if valor < 0 else "")
         return format_html('<{0} class="{1}">{2}</{0}>', etiqueta, clase, formato_cop(valor))
     if tipo == "numero":
         return format_html('<{0} class="num">{1}</{0}>', etiqueta, formato_cantidad(valor))
