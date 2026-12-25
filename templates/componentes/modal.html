@@ -1,5 +1,5 @@
 {% load static formato %}
-{% comment %}Popup (mockup 05): encabezado vinotinto con el chef, título en Lobster y cerrar. En móvil es una hoja inferior.
+{% comment %}Popup (mockup 05): encabezado vinotinto con el chef, título en Montserrat y cerrar. En móvil es una hoja inferior.
 Esc y clic fuera cierran, salvo que el formulario marque «cambios» (componentes/catalogo_popup.html).{% endcomment %}
 <div class="modal" x-data="{ cambios: false, cerrar() { $root.remove() }, descartar() { this.cambios || this.cerrar() } }" @keydown.escape.window="descartar()"
      role="dialog" aria-modal="true" aria-labelledby="modal-titulo">

@@ -1,6 +1,6 @@
 /* Tokens de diseño — Arepas El Buen Sabor del Tolima
    Sacados del mockup. Úsalos como variables CSS en base.html. */
-@import url("https://fonts.googleapis.com/css2?family=Lobster&family=Montserrat:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap");
 
 :root {
   /* Marca */
@@ -32,7 +32,7 @@
   --serie-tenue:      #D9A5AC;  /* barras de días no seleccionados */
 
   /* Tipografía */
-  --fuente-titulo:    "Lobster", cursive;          /* títulos de vista y de modal */
+  --fuente-titulo:    "Montserrat", system-ui, sans-serif; /* títulos de vista y de modal */
   --fuente-texto:     "Montserrat", system-ui, sans-serif;
 
   /* Forma */
