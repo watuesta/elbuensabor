@@ -21,6 +21,9 @@ Guía para Claude Code en el proyecto **elbuensabor**.
   aprobación, borra la rama en local y en GitHub.
 - Haz commits pequeños, uno por cambio lógico, con mensajes en español.
 - Solo haz commit, push o PR cuando yo lo pida explícitamente.
+- Antes de crear los commits, hacer push y crear el PR, actualiza el stack de
+  Docker local para que yo haga las pruebas. Solo cuando yo apruebe puedes
+  continuar.
 - Antes de abrir un PR, corre los tests y revisa los cambios con code-review.
 - Si el cambio afecta lo que hace la app, cómo se instala o cómo se despliega,
   actualiza el `README.md` en la misma rama antes de crear el PR, sin esperar a
