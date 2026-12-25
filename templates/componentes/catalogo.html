@@ -2,7 +2,7 @@
 {% load formato %}
 {% comment %}
 Pantalla de catálogo (mockups 07–10): KPIs + lista con buscador. Crear y editar abren un popup
-(componentes/catalogo_popup.html). Finanzas agrega una columna a la derecha con las barras del mes.
+(componentes/catalogo_popup.html). Finanzas agrega las barras del mes: a la derecha desde 1600px y debajo del listado en pantallas menores.
 {% endcomment %}
 
 {% block acciones %}
@@ -12,7 +12,7 @@ Pantalla de catálogo (mockups 07–10): KPIs + lista con buscador. Crear y edit
 {% endblock %}
 
 {% block contenido %}
-<div class="catalogo">
+<div class="catalogo{% if con_lateral %} catalogo--lateral{% endif %}">
   <div class="catalogo__principal">
     <div class="kpis">{% block kpis %}{% endblock %}</div>
     {% block antes_lista %}{% endblock %}
