@@ -36,9 +36,9 @@
       {% if empleado %}<span class="pastilla despachos__comision">Comisión {{ porcentaje|porcentaje }}</span>{% endif %}
     </form>
     {% if empleado %}
-      <div class="kpi despachos__kpi-items"><span class="kpi__etiqueta">ÍTEMS DESPACHADOS</span><span class="kpi__valor">{{ n_items }}</span></div>
-      <div class="kpi"><span class="kpi__etiqueta">TOTAL ENTREGADO</span><span class="kpi__valor">{{ total|cop }}</span></div>
-      <div class="kpi kpi--destacado"><span class="kpi__etiqueta">A PAGAR ({{ porcentaje|porcentaje }})</span><span class="kpi__valor">{{ a_pagar|cop }}</span></div>
+      <div class="kpi despachos__kpi-items"><span class="kpi__etiqueta">ÍTEMS DESPACHADOS</span><span class="kpi__valor dinero dinero--tarjeta">{{ n_items }}</span></div>
+      <div class="kpi"><span class="kpi__etiqueta">TOTAL ENTREGADO</span><span class="kpi__valor dinero dinero--tarjeta">{{ total|cop }}</span></div>
+      <div class="kpi kpi--destacado"><span class="kpi__etiqueta">A PAGAR ({{ porcentaje|porcentaje }})</span><span class="kpi__valor dinero dinero--tarjeta">{{ a_pagar|cop }}</span></div>
     {% endif %}
   </div>
 
@@ -89,7 +89,7 @@
           </div>
           <div class="agregar__subtotal">
             <span class="campo__etiqueta">Subtotal</span>
-            <span class="agregar__valor" x-text="subtotal === null ? '—' : pesos(subtotal)">—</span>
+            <span class="agregar__valor dinero dinero--linea" x-text="subtotal === null ? '—' : pesos(subtotal)">—</span>
           </div>
           <button type="submit" class="boton boton--accion agregar__boton">{% icono "mas" %}Agregar<span class="solo-movil" x-show="subtotal !== null" x-text="' · ' + pesos(subtotal)"></span></button>
           {% if frecuentes %}
@@ -132,7 +132,7 @@
                       </form>
                     {% endif %}
                   </td>
-                  <td class="num"><b>{{ item.total|cop }}</b></td>
+                  <td class="num"><b class="dinero">{{ item.total|cop }}</b></td>
                   <td>{% if item.origen == "CALENDARIO" %}<span class="pastilla">calendario</span>{% else %}<span class="pastilla pastilla--borde">{{ item.creado_por }}</span>{% endif %}</td>
                   {% if despacho.abierto %}
                     <td class="num">
@@ -152,10 +152,10 @@
             </tbody>
             <tfoot><tr>
               <th scope="row" colspan="2">Total</th>
-              <td class="num"><b>{{ unidades|cantidad }}</b></td>
-              <td class="num"><b>{{ total|cop }}</b></td>
+              <td class="num"><b class="dinero dinero--total">{{ unidades|cantidad }}</b></td>
+              <td class="num"><b class="dinero dinero--total">{{ total|cop }}</b></td>
               <td class="vino"><b>{{ porcentaje|porcentaje }} a pagar</b></td>
-              {% if despacho.abierto %}<td class="num vino"><b>{{ a_pagar|cop }}</b></td>{% endif %}
+              {% if despacho.abierto %}<td class="num vino"><b class="dinero dinero--total">{{ a_pagar|cop }}</b></td>{% endif %}
             </tr></tfoot>
           </table>
         </div>
@@ -165,7 +165,7 @@
               <div class="tarjeta-item__datos">
                 <b class="tarjeta-item__titulo">{{ item.producto.nombre }}</b>
                 <span class="tarjeta-item__meta">{{ despacho.fecha|date:"Y-m-d" }} · {% if item.origen == "CALENDARIO" %}<span class="pastilla">calendario</span>{% else %}por {{ item.creado_por }}{% endif %}</span>
-                <span x-show="!editando"><b>{{ item.cantidad|cantidad }}</b> {{ item.producto.unidad_corta }} · <b>{{ item.total|cop }}</b></span>
+                <span x-show="!editando"><b>{{ item.cantidad|cantidad }}</b> {{ item.producto.unidad_corta }} · <b class="dinero">{{ item.total|cop }}</b></span>
                 {% if despacho.abierto %}
                   <form x-show="editando" x-cloak method="post" action="{% url 'despacho_item_cantidad' item.pk %}" class="editar-cantidad">
                     {% csrf_token %}
@@ -199,9 +199,9 @@
         </div>
         <div class="barra-accion__totales">
           <span class="barra-accion__etiqueta">Total · {{ n_items }} ítem{{ n_items|pluralize }}</span>
-          <b class="barra-accion__total">{{ total|cop }}</b>
+          <b class="barra-accion__total dinero dinero--total">{{ total|cop }}</b>
           <span class="barra-accion__etiqueta">{{ porcentaje|porcentaje }} a pagar</span>
-          <b class="barra-accion__pagar">{{ a_pagar|cop }}</b>
+          <b class="barra-accion__pagar dinero dinero--total">{{ a_pagar|cop }}</b>
         </div>
         <form method="post" action="{% url 'despacho_despachar' despacho.pk %}">
           {% csrf_token %}

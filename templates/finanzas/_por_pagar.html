@@ -1,6 +1,6 @@
 {% load formato %}{% comment %}KPI «Por pagar» (Compras y Gastos): enlaza a las facturas sin pagar de todos los meses.{% endcomment %}
 <a class="kpi kpi--enlace kpi--por-pagar{% if vencidas_n %} kpi--alerta{% endif %}{% if solo_por_pagar %} kpi--activo{% endif %}" href="{{ url_lista }}?estado=por_pagar">
   <span class="kpi__etiqueta">POR PAGAR</span>
-  <span class="kpi__valor">{{ por_pagar_total|cop }}</span>
+  <span class="kpi__valor dinero dinero--tarjeta">{{ por_pagar_total|cop }}</span>
   <span class="kpi__detalle">{% if por_pagar_n %}{{ por_pagar_n }} factura{{ por_pagar_n|pluralize }}{% if vencidas_n %} · <b>{{ vencidas_n }} vencida{{ vencidas_n|pluralize }}</b>{% elif pronto_n %} · {{ pronto_n }} vence{{ pronto_n|pluralize:"n" }} pronto{% endif %}{% else %}Todo al día{% endif %}</span>
 </a>

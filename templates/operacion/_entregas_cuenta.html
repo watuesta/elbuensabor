@@ -73,7 +73,7 @@
                   {% endif %}
                 </td>
                 <td class="num solo-amplio"><span x-text="vendidoItem(cuentas[0].items[{{ forloop.counter0 }}])">{{ item.cantidad|cantidad }}</span> {{ item.producto.unidad_corta }}</td>
-                <td class="num"><b x-text="pesos(valorItem(cuentas[0].items[{{ forloop.counter0 }}]))">{{ item.total|cop }}</b></td>
+                <td class="num"><b class="dinero" x-text="pesos(valorItem(cuentas[0].items[{{ forloop.counter0 }}]))">{{ item.total|cop }}</b></td>
               </tr>
             {% endfor %}
           </tbody>
@@ -82,7 +82,7 @@
             <td class="solo-amplio"></td>
             <td class="centro vino texto-chico"><b x-show="devuelto > 0" x-text="'− ' + pesos(devuelto) + ' devuelto'">{% if t.devuelto %}− {{ t.devuelto|cop }} devuelto{% endif %}</b></td>
             <td class="solo-amplio"></td>
-            <td class="num"><b x-text="pesos(vendido)">{{ t.vendido|cop }}</b></td>
+            <td class="num"><b class="dinero dinero--total" x-text="pesos(vendido)">{{ t.vendido|cop }}</b></td>
           </tr></tfoot>
         </table>
       </div>
@@ -107,7 +107,7 @@
                 <span class="credito__meta">{% if credito.descripcion %}{{ credito.descripcion }} · {% endif %}{{ credito.fecha|date:"j b" }} · vendió {{ cuenta.empleado.nombre_pila }}</span>
                 {% if credito.pagado %}<span class="credito__meta credito__pagado">{% icono "check" %}{% if credito.cobrado_en %}Cobrado en la entrega del {{ credito.cobrado_en.creado_en|date:"j b Y" }}{% if credito.medio_pago %} ({{ credito.get_medio_pago_display|lower }}){% endif %} · lo trajo {{ cuenta.empleado.nombre_pila }} · registró {{ credito.pagado_por }}{% else %}Cobrado por el negocio el {{ credito.pagado_en|date:"j b Y" }}{% if credito.medio_pago %} ({{ credito.get_medio_pago_display|lower }}){% endif %} · registró {{ credito.pagado_por }}{% if credito.cobrado_antes_de_entregar %} · antes de la entrega{% endif %}{% endif %}</span>{% endif %}
               </div>
-              <b class="credito__valor">−{{ credito.valor|cop }}</b>
+              <b class="credito__valor dinero dinero--linea">−{{ credito.valor|cop }}</b>
               <div class="acciones credito__acciones">
                 {% if not credito.pagado and puede_cobrar %}
                   {% if cuenta.recibida %}
@@ -167,31 +167,31 @@
         <div class="cierre">
           <div class="cierre__resumen">
             <div class="cierre__lineas">
-              <div class="cierre__linea"><span>Total vendido</span><b>{{ t.vendido|cop }}</b></div>
-              <div class="cierre__linea"><span>Ventas a crédito ({{ creditos|length }})</span><b>−{{ t.creditos|cop }}</b></div>
+              <div class="cierre__linea"><span>Total vendido</span><b class="dinero dinero--linea">{{ t.vendido|cop }}</b></div>
+              <div class="cierre__linea"><span>Ventas a crédito ({{ creditos|length }})</span><b class="dinero dinero--linea">−{{ t.creditos|cop }}</b></div>
               {% if cobrados %}<p class="cierre__nota">Incluye <b>{{ cobrados|cop }}</b> que ya había cobrado el negocio.</p>{% endif %}
-              <div class="cierre__linea cierre__subtotal"><span>Cobrado por el repartidor</span><b>{{ t.cobrado|cop }}</b></div>
+              <div class="cierre__linea cierre__subtotal"><span>Cobrado por el repartidor</span><b class="dinero dinero--total">{{ t.cobrado|cop }}</b></div>
             </div>
             <div class="ganancia-cierre">
-              <div class="ganancia-cierre__total"><span>Ganancia del repartidor ({{ t.porcentaje|porcentaje }} de lo vendido)</span><b>{{ t.comision|cop }}</b></div>
-              <div class="ganancia-cierre__linea"><span>Se la quedó de lo cobrado</span><b>{{ ganancia_hoy|cop }}</b></div>
-              {% if ganancia_acumulada %}<div class="ganancia-cierre__linea"><span>Quedó acumulada para pagarle después</span><b>{{ ganancia_acumulada|cop }}</b></div>{% endif %}
+              <div class="ganancia-cierre__total"><span>Ganancia del repartidor ({{ t.porcentaje|porcentaje }} de lo vendido)</span><b class="dinero dinero--total">{{ t.comision|cop }}</b></div>
+              <div class="ganancia-cierre__linea"><span>Se la quedó de lo cobrado</span><b class="dinero">{{ ganancia_hoy|cop }}</b></div>
+              {% if ganancia_acumulada %}<div class="ganancia-cierre__linea"><span>Quedó acumulada para pagarle después</span><b class="dinero">{{ ganancia_acumulada|cop }}</b></div>{% endif %}
             </div>
-            <div class="cierre__total"><span>{% if recibidas_juntas %}Saldo de este día{% else %}Debía entregar{% endif %}</span><b>{{ cuenta.dinero_esperado|cop }}</b></div>
+            <div class="cierre__total"><span>{% if recibidas_juntas %}Saldo de este día{% else %}Debía entregar{% endif %}</span><b class="dinero dinero--destacado">{{ cuenta.dinero_esperado|cop }}</b></div>
             {% if recibidas_juntas %}<p class="cierre__nota">Se recibió junto con otros días: lo que entregó y su ganancia se calcularon sobre el total cobrado.</p>{% endif %}
           </div>
           <div class="cierre__recibido">
             {% if cobrados_en_entrega %}
               <div class="cobros-trajo">
-                <p class="cierre__dato"><span>Créditos anteriores que trajo</span><b>+{{ cuenta.recepcion.total_creditos_cobrados|cop }}</b></p>
+                <p class="cierre__dato"><span>Créditos anteriores que trajo</span><b class="dinero dinero--linea">+{{ cuenta.recepcion.total_creditos_cobrados|cop }}</b></p>
                 <ul>{% for c in cobrados_en_entrega %}<li><span>{{ c.cliente.nombre_completo }} · {{ c.cuenta.despacho.fecha|date:"j b" }}</span><span>{{ c.valor|cop }}</span></li>{% endfor %}</ul>
               </div>
             {% endif %}
-            <p class="cierre__dato"><span>Recibido</span><b>{{ cuenta.recepcion.monto_recibido|cop }}</b></p>
+            <p class="cierre__dato"><span>Recibido</span><b class="dinero dinero--linea">{{ cuenta.recepcion.monto_recibido|cop }}</b></p>
             <p class="cierre__dato"><span>Medio de pago</span><b>{{ cuenta.recepcion.get_medio_pago_display }}{% if cuenta.recepcion.medio_pago == "MIXTO" %} ({{ cuenta.recepcion.monto_efectivo|cop }} efectivo · {{ cuenta.recepcion.monto_transferencia|cop }} transferencia){% endif %}</b></p>
             <div class="diferencia{% if cuenta.recepcion.diferencia == 0 %} diferencia--cuadra{% else %} diferencia--descuadre{% endif %}">
               <span>Diferencia</span>
-              <b>{{ cuenta.recepcion.diferencia|cop }} · {% if cuenta.recepcion.diferencia == 0 %}Cuadra{% icono "check" %}{% elif cuenta.recepcion.diferencia > 0 %}Sobró{% else %}Faltó{% endif %}</b>
+              <b class="dinero dinero--total">{{ cuenta.recepcion.diferencia|cop }} · {% if cuenta.recepcion.diferencia == 0 %}Cuadra{% icono "check" %}{% elif cuenta.recepcion.diferencia > 0 %}Sobró{% else %}Faltó{% endif %}</b>
             </div>
             {% if recibidas_juntas %}<p class="campo__ayuda">Se recibió junto con {% for otra in recibidas_juntas %}{{ otra.despacho.fecha|date:"j b" }}{% if not forloop.last %}, {% endif %}{% endfor %}: el recibido y la diferencia son del total.</p>{% endif %}
             <p class="autoria">{% icono "persona" %}<span>Recibida el {{ cuenta.recepcion.creado_en|date:"j b Y" }} a las {{ cuenta.recepcion.creado_en|time:"g:i a" }} por <b>{{ cuenta.recepcion.creado_por.firma }}</b></span></p>

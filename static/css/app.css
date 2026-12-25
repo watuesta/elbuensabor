@@ -437,7 +437,6 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .despachos__elegir { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .despachos__comision { display: none; }
 .despachos__fila .kpi { padding: 18px 20px; justify-content: center; }
-.despachos__fila .kpi__valor { font-size: 30px; }
 .avatar--grande { width: 48px; height: 48px; font-size: 16px; background: var(--vinotinto); color: var(--crema); }
 
 .agregar { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border-radius: 16px; }
@@ -597,7 +596,6 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 
 /* En reparto */
 .kpis--reparto .kpi { flex: 0 1 372px; padding: 18px 20px; }
-.kpis--reparto .kpi__valor { font-size: 30px; }
 .repartos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 20px; align-items: start; }
 .reparto { background: #fff; border: 1px solid var(--borde); border-radius: 16px; overflow: hidden; }
 .reparto__cabeza { display: flex; align-items: center; gap: 12px; padding: 18px; border-bottom: 1px solid var(--borde); }
@@ -879,8 +877,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   /* Orden del mockup móvil: buscador, KPIs, aviso y tarjetas */
   .tarjeta.lista { display: contents; }
   .lista__buscador { order: -2; }
-  .catalogo__principal .kpis { order: -1; flex-direction: column; }
-  .catalogo__principal .kpi { flex-basis: auto; }
+  .catalogo__principal .kpis { order: -1; display: grid; grid-template-columns: minmax(0, 1fr); }
   .catalogo__principal { gap: 14px; }
   .fab {
     display: inline-flex; position: fixed; right: 16px; bottom: 20px; z-index: 25;
@@ -939,7 +936,6 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   .tarjeta.despachos__empleado { padding: 0; border: none; background: none; }
   .despachos__empleado .avatar, .despachos__empleado .kpi__etiqueta, .despachos__comision { display: none; }
   .despachos__fila .kpi { padding: 14px; }
-  .despachos__fila .kpi__valor { font-size: 22px; }
   .agregar, .entregado { padding: 18px; }
   .tarjeta.entregado { padding: 0; background: none; border: none; }
   .agregar__ayuda { display: none; }
@@ -974,9 +970,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   .filtros-reparto, .filtros-reparto__empleado, .filtros-reparto .filtro-fecha__campo, .filtros-reparto input[type="date"] { width: 100%; }
   .kpis--reparto { flex-direction: row; }
   .kpis--reparto .kpi { flex: 1 1 0; padding: 14px; }
-  .kpis--reparto .kpi__valor { font-size: 22px; }
   .repartos { gap: 14px; }
-  .reparto__total b { font-size: 24px; }
   .modal { padding: 0; align-items: flex-end; }
   .modal__caja { width: 100%; max-height: 92dvh; border-radius: 20px 20px 0 0; }
   .modal__pie { position: sticky; bottom: 0; background: #fff; }
@@ -1089,7 +1083,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .por-recibir { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px; padding: 18px 20px; }
 .por-recibir__cabeza { display: flex; flex-direction: column; gap: 1px; }
 .por-recibir__titulo { margin: 0; font-size: 18px; font-weight: 700; }
-.por-recibir__total { font-size: 13px; font-weight: 500; color: var(--texto-suave); white-space: nowrap; }
+.por-recibir__total { font-size: 13px; font-weight: 500; color: var(--texto-suave); }
 .pestanas--suaves { align-self: center; padding: 4px; background: var(--fondo); border-color: transparent; border-radius: 12px; }
 .pestanas--suaves .pestanas__opcion { height: 38px; padding: 0 16px; font-size: 14px; color: var(--texto-suave); }
 .pestanas--suaves .pestanas__opcion[aria-current="page"] { background: #fff; color: var(--vinotinto); box-shadow: 0 1px 3px rgba(59, 7, 16, .12); }
@@ -1284,32 +1278,27 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 /* «Recibir el dinero»: cifras grandes para leerlas de un vistazo. Solo en la tarjeta del cierre:
    el popup «Pagar ganancia» comparte algunas de estas clases. */
 .cuenta-dia__cierre :is(.cierre__linea, .ganancia-cierre__total, .ganancia-cierre__linea, .cierre__dato) { align-items: baseline; font-size: 16px; }
-.cuenta-dia__cierre :is(.cierre__linea, .cierre__dato) b { font-size: 19px; font-weight: 700; }
-.cuenta-dia__cierre .cierre__subtotal b, .cuenta-dia__cierre .ganancia-cierre__total b { font-size: 21px; }
 .cuenta-dia__cierre .cierre__linea--suma { font-size: 15px; }
-.cuenta-dia__cierre .cierre__linea--suma b { font-size: 18px; }
 .cuenta-dia__cierre .ganancia-cierre__linea { font-size: 15px; }
-.cuenta-dia__cierre .ganancia-cierre__linea b { font-size: 17px; }
 .cuenta-dia__cierre .cierre__dato { font-size: 15px; }
-.cuenta-dia__cierre .cierre__dato b { font-size: 18px; }
 .cuenta-dia__cierre :is(.cierre__nota, .ganancia-cierre__nota, .campo__ayuda, .campo__error, .cobros-anteriores__ayuda, .cobros-anteriores__titulo, .cobros-trajo li) { font-size: 14px; }
 .cuenta-dia__cierre .cobro-anterior__datos { font-size: 15px; }
 .cuenta-dia__cierre .cobro-anterior__datos span { font-size: 13px; }
-.cuenta-dia__cierre .cobro-anterior__valor { font-size: 17px; }
 .cuenta-dia__cierre .cierre__total { flex-wrap: wrap; font-size: 18px; }
-.cuenta-dia__cierre .cierre__total b { margin-left: auto; font-size: 40px; }
+.cuenta-dia__cierre .cierre__total b { margin-left: auto; }
 .cuenta-dia__cierre .campo__etiqueta { font-size: 15px; }
 .cuenta-dia__cierre .cierre__monto { height: 70px; }
 .cuenta-dia__cierre .cierre__monto .campo__afijo { font-size: 22px; }
 .cuenta-dia__cierre .cierre__monto input { font-size: 32px !important; }
 .cuenta-dia__cierre .campos-par .campo__afijo { font-size: 16px; }
-.cuenta-dia__cierre .campos-par input { font-size: 19px; font-weight: 700; }
 .cuenta-dia__cierre .ficha-exacto { min-height: 44px; font-size: 15px; }
 .cuenta-dia__cierre .segmentado__opcion span { font-size: 16px; }
 .cuenta-dia__cierre .cierre__medio .segmentado__opcion { flex-grow: 1; flex-basis: auto; }
 .cuenta-dia__cierre .cierre__medio .segmentado__opcion span { padding: 0 12px; }
 .cuenta-dia__cierre .diferencia { flex-wrap: wrap; font-size: 16px; }
-.cuenta-dia__cierre .diferencia b { margin-left: auto; font-size: 21px; }
+.cuenta-dia__cierre .diferencia b { margin-left: auto; }
+/* «Medio de pago» es texto con montos: mismo tamaño que sus vecinos, pero puede partirse. */
+.cuenta-dia__cierre .cierre__dato b { font-size: var(--dinero-linea); }
 .tabla--devoluciones tbody td, .tabla--devoluciones tfoot th, .tabla--devoluciones tfoot td,
 .tabla--devoluciones .stepper__valor { font-size: 17px; }
 
@@ -1332,7 +1321,7 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .creditos-cobrar { padding: 0; min-width: 0; overflow: hidden; }
 .creditos-cobrar__titulo { margin: 0; padding: 20px 24px 16px; display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
 .creditos-cobrar__cabeza, .creditos-cobrar__fila {
-  display: grid; grid-template-columns: minmax(0, 1.6fr) 80px minmax(0, 1fr) 110px 16px; align-items: center; gap: 4px 16px; padding: 0 24px;
+  display: grid; grid-template-columns: minmax(0, 1.6fr) 80px minmax(0, 1fr) 124px 16px; align-items: center; gap: 4px 16px; padding: 0 24px;
 }
 .creditos-cobrar__cabeza { padding-top: 10px; padding-bottom: 10px; background: var(--fondo); font-size: 13px; font-weight: 600; color: var(--texto-suave); }
 .creditos-cobrar__lista { list-style: none; margin: 0; padding: 0; }
@@ -1434,7 +1423,8 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .tabla--devoluciones tbody td.centro { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
   .tabla--devoluciones tbody td.centro::before { content: "Devuelto"; font-size: 14px; font-weight: 600; color: var(--vinotinto); }
   .tabla--devoluciones .stepper { margin: 0; }
-  .tabla--devoluciones tfoot tr { display: flex; justify-content: space-between; gap: 8px; padding: 14px; border-radius: 12px; background: var(--fondo); }
+  .tabla--devoluciones tfoot tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 14px; border-radius: 12px; background: var(--fondo); }
+  .tabla--devoluciones tfoot td:last-child { margin-left: auto; }
   .paso__tabla .tabla--devoluciones tfoot th, .paso__tabla .tabla--devoluciones tfoot td { padding: 0; background: none; }
   .tabla--devoluciones tfoot td:empty { display: none; }
   .paso__tabla .tabla--suave { min-width: 520px; }
@@ -1444,8 +1434,6 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .credito__acciones { flex: 1 1 100%; justify-content: flex-end; }
   .cuenta-dia__cierre .cierre { grid-template-columns: minmax(0, 1fr); }
   .cierre__total { padding: 16px 18px; }
-  .cierre__total b { font-size: 30px; }
-  .cuenta-dia__cierre .cierre__total b { font-size: 36px; }
   .cuenta-dia__cierre .cierre__medio { gap: 6px; }
   .cuenta-dia__cierre .cierre__medio .segmentado__opcion span { padding: 0 6px; font-size: 15px; }
   .creditos-cobrar { padding: 0; }
@@ -1797,3 +1785,29 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
 .boton-pagar:hover { color: var(--vinotinto-700); }
 .boton-pagar:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; border-radius: 4px; }
 .celda-doble { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* ───────── Cifras de dinero y totales ─────────
+   Una sola escala para toda la app (tamaños en tokens.css). La clase va en el elemento que
+   contiene la cifra; `:root` hace que gane a los tamaños de tablas, tarjetas y popups. */
+:root .dinero { font-size: var(--dinero-fila); font-weight: 700; white-space: nowrap; }
+:root .dinero--linea { font-size: var(--dinero-linea); }
+:root .dinero--total { font-size: var(--dinero-total); }
+/* En tarjetas se encoge con el ancho de la tarjeta, para que los millones no se salgan. */
+.kpi, .estado-cuenta__cifra, .utilidad, .reparto__total { container-type: inline-size; }
+:root .dinero--tarjeta { font-size: min(var(--dinero-tarjeta), 15cqi); }
+:root .dinero--destacado { font-size: var(--dinero-destacado); }
+:root .campo__grupo--dinero input { font-size: var(--dinero-linea); font-weight: 700; }
+/* Con cifras muy largas, el valor baja a otra línea en vez de salirse de la tarjeta. */
+.utilidad, .vendedor-barra__cabeza { flex-wrap: wrap; }
+.utilidad b { margin-left: auto; }
+/* Tablet y escritorio angosto: menos aire entre columnas para compensar la letra más grande. */
+@media (768px <= width < 1440px) {
+  .tabla:has(.dinero) th, .tabla:has(.dinero) td { padding-left: 7px; padding-right: 7px; }
+}
+@media screen {
+  :root .dinero--reporte { font-size: var(--dinero-reporte); }
+}
+@media (max-width: 767px) {
+  :root .dinero--destacado { font-size: 36px; }
+  :root .tabla--compacta .dinero { font-size: 15px; }
+}

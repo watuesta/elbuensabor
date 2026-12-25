@@ -17,13 +17,13 @@
           <b>{{ item.producto.nombre }}</b>
           <span class="linea__meta">Asignado {{ item.creado_en|date:"Y-m-d" }} · por {% if item.origen == "CALENDARIO" %}calendario{% else %}{{ item.creado_por }}{% endif %}</span>
         </div>
-        <div class="linea__valores"><span class="tenue">{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }}</span><b>{{ item.total|cop }}</b></div>
+        <div class="linea__valores"><span class="tenue">{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }}</span><b class="dinero">{{ item.total|cop }}</b></div>
       </li>
     {% endfor %}
   </ul>
   <div class="totales">
-    <div class="totales__fila"><span>Total entregado</span><b>{{ total|cop }}</b></div>
-    <div class="totales__fila totales__fila--fuerte"><span>A pagar al empleado ({{ porcentaje|porcentaje }})</span><b>{{ a_pagar|cop }}</b></div>
+    <div class="totales__fila"><span>Total entregado</span><b class="dinero dinero--linea">{{ total|cop }}</b></div>
+    <div class="totales__fila totales__fila--fuerte"><span>A pagar al empleado ({{ porcentaje|porcentaje }})</span><b class="dinero dinero--total">{{ a_pagar|cop }}</b></div>
   </div>
 {% endblock %}
 {% block modal_pie %}

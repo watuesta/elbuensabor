@@ -9,10 +9,10 @@
   <input type="hidden" name="volver" value="{{ volver }}">
   <div class="modal__cuerpo">
     {% if errores %}<p class="alerta alerta--error" role="alert">{{ errores|join:" " }}</p>{% endif %}
-    <p class="cierre__dato"><span>Ganancia acumulada sin pagar</span><b>{{ saldo|cop }}</b></p>
+    <p class="cierre__dato"><span>Ganancia acumulada sin pagar</span><b class="dinero dinero--linea">{{ saldo|cop }}</b></p>
     <div class="campo">
       <label class="campo__etiqueta" for="valor-pagar">Valor a pagar<span class="obligatorio" aria-hidden="true">*</span></label>
-      <span class="campo__grupo"><span class="campo__afijo">$</span><input id="valor-pagar" name="valor" inputmode="numeric" autocomplete="off" value="{{ valor }}"></span>
+      <span class="campo__grupo campo__grupo--dinero"><span class="campo__afijo">$</span><input id="valor-pagar" name="valor" inputmode="numeric" autocomplete="off" value="{{ valor }}"></span>
       <p class="campo__ayuda">Puedes pagar todo o una parte. Lo que quede sigue acumulado.</p>
     </div>
     <p class="autoria">{% icono "persona" %}<span>Quedará registrado por <b>{{ user }}</b> · {{ user.get_rol_display }}</span></p>

@@ -11,7 +11,7 @@
     {% if errores %}<p class="alerta alerta--error" role="alert">{{ errores|join:" " }}</p>{% endif %}
     <div class="totales">
       <div class="totales__fila"><span>Día{{ cuentas|length|pluralize }}</span><b>{% for c in cuentas %}{{ c.fecha|date:"D j b"|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}</b></div>
-      <div class="totales__fila totales__fila--fuerte"><span>Se había recibido</span><b>{{ recepcion.monto_recibido|cop }} · {{ recepcion.get_medio_pago_display|lower }}</b></div>
+      <div class="totales__fila totales__fila--fuerte"><span>Se había recibido</span><b><span class="dinero dinero--total">{{ recepcion.monto_recibido|cop }}</span> · {{ recepcion.get_medio_pago_display|lower }}</b></div>
     </div>
     <div class="campo{% if errores %} campo--error{% endif %}">
       <label class="campo__etiqueta" for="comentario-reabrir">¿Por qué se reabre?<span class="obligatorio" aria-hidden="true">*</span></label>

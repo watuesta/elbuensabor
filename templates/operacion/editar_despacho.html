@@ -44,15 +44,15 @@
           <template x-if="!fila.bloqueada">
             {% include "componentes/stepper.html" with modelo="fila.cantidad" nombre="cantidad" unidad_js="fila.unidad" %}
           </template>
-          <b class="fila-edicion__valor" x-text="pesos(valorFila(fila))"></b>
+          <b class="fila-edicion__valor dinero" x-text="pesos(valorFila(fila))"></b>
           <button type="button" class="boton-icono boton-icono--eliminar" aria-label="Quitar producto" @click="filas.splice(i, 1)" x-show="!fila.bloqueada">{% icono "eliminar" %}</button>
         </li>
       </template>
     </ul>
     <button type="button" class="agregar-fila" @click="agregarFila()">+ Agregar producto</button>
     <div class="totales">
-      <div class="totales__fila"><span>Total entregado</span><b x-text="pesos(total)">{{ total|cop }}</b></div>
-      <div class="totales__fila totales__fila--fuerte"><span>A pagar al empleado ({{ porcentaje|porcentaje }})</span><b x-text="pesos(total * porcentaje / 100)">{{ a_pagar|cop }}</b></div>
+      <div class="totales__fila"><span>Total entregado</span><b class="dinero dinero--linea" x-text="pesos(total)">{{ total|cop }}</b></div>
+      <div class="totales__fila totales__fila--fuerte"><span>A pagar al empleado ({{ porcentaje|porcentaje }})</span><b class="dinero dinero--total" x-text="pesos(total * porcentaje / 100)">{{ a_pagar|cop }}</b></div>
     </div>
     <label class="campo">
       <span class="campo__etiqueta">Motivo del cambio <span class="opcional">(opcional)</span></span>

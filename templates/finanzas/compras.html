@@ -4,9 +4,9 @@
 {% block acciones %}{% include "finanzas/_mes.html" %}{{ block.super }}{% endblock %}
 
 {% block kpis %}
-  <div class="kpi kpi--destacado"><span class="kpi__etiqueta">COMPRAS DE {{ mes|date:"F"|upper }}</span><span class="kpi__valor">{{ total_mes|cop }}</span><span class="kpi__detalle">{{ registros_mes }} compra{{ registros_mes|pluralize }}</span></div>
+  <div class="kpi kpi--destacado"><span class="kpi__etiqueta">COMPRAS DE {{ mes|date:"F"|upper }}</span><span class="kpi__valor dinero dinero--tarjeta">{{ total_mes|cop }}</span><span class="kpi__detalle">{{ registros_mes }} compra{{ registros_mes|pluralize }}</span></div>
   <div class="kpi"><span class="kpi__etiqueta">PROVEEDOR PRINCIPAL</span><span class="kpi__valor kpi__valor--texto">{{ principal.nombre|default:"—" }}</span>{% if principal %}<span class="kpi__detalle">{{ principal.total|cop }}</span>{% endif %}</div>
-  <div class="kpi"><span class="kpi__etiqueta">PROMEDIO POR COMPRA</span><span class="kpi__valor">{{ promedio|cop }}</span></div>
+  <div class="kpi"><span class="kpi__etiqueta">PROMEDIO POR COMPRA</span><span class="kpi__valor dinero dinero--tarjeta">{{ promedio|cop }}</span></div>
   {% include "finanzas/_por_pagar.html" %}
 {% endblock %}
 
@@ -24,12 +24,12 @@
           <td class="nowrap">{% if item.fecha|date:"Y-m" == mes|date:"Y-m" %}{{ item.fecha|date:"j b" }}{% else %}{{ item.fecha|date:"j b Y" }}{% endif %}</td>
           <td><div class="celda-doble"><b>{{ item.proveedor }}</b><span class="persona__meta">{{ item.codigo }} · {{ item.detalle }}{% if item.nota %} · {{ item.nota }}{% endif %}</span></div></td>
           <td><div class="celda-pago">{% include "finanzas/_estado_pago.html" %}{% include "finanzas/_pagar_boton.html" with url_pagar="compra_pagar" %}</div></td>
-          <td class="num nowrap"><b>{{ item.valor|cop }}</b></td>
+          <td class="num nowrap"><b class="dinero">{{ item.valor|cop }}</b></td>
           {% if puede_editar or puede_eliminar %}<td class="num">{% include "componentes/acciones_fila.html" %}</td>{% endif %}
         </tr>
       {% endfor %}
     </tbody>
-    <tfoot><tr><th scope="row" colspan="2">Total {% if q %}de la búsqueda{% elif solo_por_pagar %}por pagar{% else %}del mes{% endif %}</th><td></td><td class="num nowrap"><b>{{ total_lista|cop }}</b></td>{% if puede_editar or puede_eliminar %}<td></td>{% endif %}</tr></tfoot>
+    <tfoot><tr><th scope="row" colspan="2">Total {% if q %}de la búsqueda{% elif solo_por_pagar %}por pagar{% else %}del mes{% endif %}</th><td></td><td class="num nowrap"><b class="dinero dinero--total">{{ total_lista|cop }}</b></td>{% if puede_editar or puede_eliminar %}<td></td>{% endif %}</tr></tfoot>
   </table>
   </div>
   <ul class="tarjetas solo-movil">
@@ -38,7 +38,7 @@
         <div class="tarjeta-item__datos">
           <b class="tarjeta-item__titulo">{{ item.proveedor }}</b>
           <span class="tarjeta-item__meta">{{ item.codigo }} · {% if item.fecha|date:"Y-m" == mes|date:"Y-m" %}{{ item.fecha|date:"j b" }}{% else %}{{ item.fecha|date:"j b Y" }}{% endif %} · {{ item.detalle }}</span>
-          <span class="tarjeta-item__monto">{{ item.valor|cop }}</span>
+          <span class="tarjeta-item__monto dinero">{{ item.valor|cop }}</span>
           <div class="celda-pago">{% include "finanzas/_estado_pago.html" %}{% include "finanzas/_pagar_boton.html" with url_pagar="compra_pagar" %}</div>
         </div>
         {% include "componentes/acciones_fila.html" %}

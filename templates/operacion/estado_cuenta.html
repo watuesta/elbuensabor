@@ -8,17 +8,17 @@
   <dl class="estado-cuenta__cifras">
     <div class="estado-cuenta__cifra">
       <dt>Por recibir</dt>
-      <dd>{{ estado_por_recibir|cop }}</dd>
+      <dd class="dinero dinero--tarjeta">{{ estado_por_recibir|cop }}</dd>
       <span>{{ estado_n_por_recibir }} día{{ estado_n_por_recibir|pluralize }} sin entregar</span>
     </div>
     <div class="estado-cuenta__cifra">
       <dt>Créditos por cobrar</dt>
-      <dd class="vino">{{ estado_creditos_total|cop }}</dd>
+      <dd class="vino dinero dinero--tarjeta">{{ estado_creditos_total|cop }}</dd>
       <span>{{ estado_creditos|length }} crédito{{ estado_creditos|length|pluralize }} de clientes</span>
     </div>
     <div class="estado-cuenta__cifra estado-cuenta__cifra--ganancia">
       <dt>Ganancia sin pagar</dt>
-      <dd>{{ saldo_comision|cop }}</dd>
+      <dd class="dinero dinero--tarjeta">{{ saldo_comision|cop }}</dd>
       {% if saldo_comision > 0 and puede_pagar_comision %}
         <button type="button" class="boton boton--primario boton--chico" hx-get="{% url 'comision_pagar' vendedor.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">Pagar</button>
       {% else %}
@@ -37,8 +37,8 @@
             {% for c in estado_dias %}
               <tr{% if c.pk == actual %} class="fila-activa"{% endif %}>
                 <th scope="row"><a href="{{ c.url }}">{{ c.fecha|date:"D j b"|capfirst }}</a></th>
-                <td class="num">{{ c.despachado|cop }}</td>
-                <td class="num">{% if c.total_creditos_vista %}<span class="vino">−{{ c.total_creditos_vista|cop }}</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
+                <td class="num dinero">{{ c.despachado|cop }}</td>
+                <td class="num">{% if c.total_creditos_vista %}<span class="vino dinero">−{{ c.total_creditos_vista|cop }}</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
                 <td class="num">
                   {% if c.recibida %}<span class="pastilla pastilla--recibida">Recibido</span>
                   {% elif c.reabierta %}<span class="pastilla pastilla--borde">Reabierta</span>
@@ -63,7 +63,7 @@
           <li>
             <a href="{{ credito.url }}" title="Ir al día de la deuda">
               <span><b>{{ credito.cliente.nombre_completo }}</b> <span class="tenue">· {{ credito.fecha|date:"j b" }}</span></span>
-              <b class="vino">{{ credito.valor|cop }}</b>
+              <b class="vino dinero">{{ credito.valor|cop }}</b>
             </a>
           </li>
         {% endfor %}

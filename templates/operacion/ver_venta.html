@@ -18,13 +18,13 @@
     {% for item in venta.items.all %}
       <li class="linea">
         <div><b>{{ item.producto.nombre }}</b><span class="linea__meta">{{ item.precio_unitario|cop }} por {{ item.producto.unidad_corta }}</span></div>
-        <div class="linea__valores"><span class="tenue">{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }}</span><b>{{ item.total|cop }}</b></div>
+        <div class="linea__valores"><span class="tenue">{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }}</span><b class="dinero">{{ item.total|cop }}</b></div>
       </li>
     {% endfor %}
   </ul>
   <div class="totales">
-    <div class="totales__fila totales__fila--fuerte"><span>Total de la venta</span><b>{{ venta.total|cop }}</b></div>
-    {% if venta.vendedor %}<div class="totales__fila"><span>Ganancia del vendedor ({{ venta.porcentaje_aplicado|porcentaje }}) · acumulada</span><b>{{ venta.comision|cop }}</b></div>{% endif %}
+    <div class="totales__fila totales__fila--fuerte"><span>Total de la venta</span><b class="dinero dinero--total">{{ venta.total|cop }}</b></div>
+    {% if venta.vendedor %}<div class="totales__fila"><span>Ganancia del vendedor ({{ venta.porcentaje_aplicado|porcentaje }}) · acumulada</span><b class="dinero dinero--linea">{{ venta.comision|cop }}</b></div>{% endif %}
   </div>
   {% if puede_anular %}
     <form method="post" action="{% url 'venta_anular' venta.pk %}" hx-post="{% url 'venta_anular' venta.pk %}" class="anular-venta" x-data="{ abierto: false }">

@@ -41,10 +41,10 @@
             {% for c, t in juntas %}
               <tr>
                 <td><b>{{ c.fecha|date:"D j b"|capfirst }}</b> <span class="tenue texto-chico">{{ c.get_estado_display|lower }}</span></td>
-                <td class="num">{{ t.vendido|cop }}</td>
-                <td class="num">{% if t.creditos %}<span class="vino">−{{ t.creditos|cop }}</span>{% else %}—{% endif %}</td>
-                <td class="num">{{ t.comision|cop }} <span class="tenue texto-chico">({{ t.porcentaje|porcentaje }})</span></td>
-                <td class="num"><b x-text="pesos(cobradoDe(cuentas[{{ forloop.counter0 }}]))"></b></td>
+                <td class="num dinero">{{ t.vendido|cop }}</td>
+                <td class="num">{% if t.creditos %}<span class="vino dinero">−{{ t.creditos|cop }}</span>{% else %}—{% endif %}</td>
+                <td class="num"><span class="dinero">{{ t.comision|cop }}</span> <span class="tenue texto-chico">({{ t.porcentaje|porcentaje }})</span></td>
+                <td class="num"><b class="dinero" x-text="pesos(cobradoDe(cuentas[{{ forloop.counter0 }}]))"></b></td>
                 <td class="num"><a class="boton boton--borde boton--chico" href="{% entregas_url nav pestana='todo' cuenta=c.pk juntos=0 %}">Revisar</a></td>
               </tr>
             {% endfor %}

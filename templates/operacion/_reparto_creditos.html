@@ -4,13 +4,13 @@
 <div class="reparto__creditos">
   <div class="reparto__creditos-cabeza">
     <span class="kpi__etiqueta">CRÉDITOS ({{ despacho.creditos|length }})</span>
-    <b>{{ despacho.total_creditos|cop }}</b>
+    <b class="dinero dinero--total">{{ despacho.total_creditos|cop }}</b>
   </div>
   <ul class="creditos-reparto">
     {% for credito in despacho.creditos %}
       <li class="credito-reparto">
         <b class="credito-reparto__cliente">{{ credito.cliente.nombre_completo }}{% if credito.cliente.nombre_negocio %} · {{ credito.cliente.nombre_negocio }}{% endif %}</b>
-        <b class="credito-reparto__valor">{{ credito.valor|cop }}</b>
+        <b class="credito-reparto__valor dinero">{{ credito.valor|cop }}</b>
         <span class="credito-reparto__meta">
           {% if credito.pagado %}
             <span class="credito__pagado" title="Cobrado el {{ credito.pagado_en|date:'j b Y' }} a las {{ credito.pagado_en|time:'g:i a' }}">{% icono "check" %}Cobrado por {{ credito.pagado_por }} · {{ credito.get_medio_pago_display|lower }}</span>

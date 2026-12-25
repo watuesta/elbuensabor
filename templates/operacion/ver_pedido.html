@@ -5,7 +5,7 @@
 {% block modal_cuerpo %}
   <dl class="datos">
     <div><dt>PRODUCTO</dt><dd>{{ pedido.producto.nombre }}</dd></div>
-    <div><dt>CANTIDAD</dt><dd>{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }}{% if ver_montos %} · {{ pedido.valor|cop }}{% endif %}</dd></div>
+    <div><dt>CANTIDAD</dt><dd>{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }}{% if ver_montos %} · <span class="dinero">{{ pedido.valor|cop }}</span>{% endif %}</dd></div>
     <div><dt>CLIENTE</dt><dd>{{ pedido.cliente.nombre_completo }}{% if pedido.cliente.nombre_negocio %} · {{ pedido.cliente.nombre_negocio }}{% endif %}</dd></div>
     <div><dt>EMPLEADO</dt><dd>{% if pedido.empleado %}{{ pedido.empleado.nombre_con_apodo }}{% else %}<span class="sin-repartidor">Sin repartidor</span>{% endif %}</dd></div>
     <div><dt>ESTADO</dt><dd>

@@ -32,7 +32,7 @@
             {% include "componentes/combobox.html" with url=url_productos nombre="producto" modo="valor" init_js="texto: fila.texto, valor: fila.producto" etiqueta="Producto" placeholder="Busca el producto…" %}
           </div>
           {% include "componentes/stepper.html" with modelo="fila.cantidad" nombre="cantidad" unidad_js="fila.unidad" %}
-          <b class="fila-edicion__valor" x-text="pesos(valorFila(fila))"></b>
+          <b class="fila-edicion__valor dinero" x-text="pesos(valorFila(fila))"></b>
           <button type="button" class="boton-icono boton-icono--eliminar" aria-label="Quitar producto" @click="filas.splice(i, 1)" x-show="filas.length > 1">{% icono "eliminar" %}</button>
         </li>
       </template>
@@ -40,8 +40,8 @@
     <button type="button" class="agregar-fila" @click="agregarFila()">+ Agregar producto</button>
 
     <div class="totales">
-      <div class="totales__fila totales__fila--fuerte"><span>Total de la venta</span><b x-text="pesos(total)">$0</b></div>
-      <div class="totales__fila" x-show="porcentaje > 0" x-cloak><span>Ganancia del vendedor (<span x-text="porcentaje.toLocaleString('es-CO') + '%'"></span>) · se acumula</span><b x-text="pesos(total * porcentaje / 100)"></b></div>
+      <div class="totales__fila totales__fila--fuerte"><span>Total de la venta</span><b class="dinero dinero--total" x-text="pesos(total)">$0</b></div>
+      <div class="totales__fila" x-show="porcentaje > 0" x-cloak><span>Ganancia del vendedor (<span x-text="porcentaje.toLocaleString('es-CO') + '%'"></span>) · se acumula</span><b class="dinero dinero--linea" x-text="pesos(total * porcentaje / 100)"></b></div>
     </div>
 
     <fieldset class="campo">
