@@ -135,8 +135,8 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
 .encabezado__acciones:empty { display: none; }
 .miga { font-size: 13px; color: var(--texto-suave); font-weight: 500; }
 .titulo-vista {
-  margin: 0; font-family: var(--fuente-titulo); font-weight: 400;
-  font-size: 48px; line-height: 1.1; color: var(--vinotinto);
+  margin: 0; font-family: var(--fuente-titulo); font-weight: 700;
+  font-size: 34px; line-height: 1.1; letter-spacing: -0.01em; color: var(--vinotinto);
 }
 
 /* ───────── Componentes básicos ───────── */
@@ -530,7 +530,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 }
 .modal__cabeza { background: var(--vinotinto); padding: 16px 20px; display: flex; align-items: center; gap: 14px; flex: none; }
 .modal__titulos { flex: 1 1 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.modal__titulo { margin: 0; font-family: var(--fuente-titulo); font-weight: 400; font-size: 26px; line-height: 1.15; color: #fff; }
+.modal__titulo { margin: 0; font-family: var(--fuente-titulo); font-weight: 700; font-size: 20px; line-height: 1.15; color: #fff; }
 .modal__subtitulo { font-size: 13px; color: var(--crema); }
 .modal__cerrar {
   width: 44px; height: 44px; border: none; border-radius: var(--radio); flex: none;
@@ -808,7 +808,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   .tarjeta-usuario .avatar { width: 44px; height: 44px; font-size: 16px; }
 
   .contenido { padding: 28px 24px; gap: 20px; }
-  .titulo-vista { font-size: 42px; }
+  .titulo-vista { font-size: 30px; }
 }
 
 /* En el rail no hay títulos: los grupos siempre se ven completos. */
@@ -835,7 +835,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   .barra-movil__menu .icono { width: 22px; height: 22px; }
   .barra-movil__titulo {
     flex: 1 1 0; min-width: 0;
-    font-family: var(--fuente-titulo); font-size: 30px; color: #fff;
+    font-family: var(--fuente-titulo); font-weight: 700; font-size: 18px; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
@@ -1020,7 +1020,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 }
 .cuenta__titulo {
   margin: 0; text-align: center;
-  font-family: var(--fuente-titulo); font-weight: 400; font-size: 40px; line-height: 1.1;
+  font-family: var(--fuente-titulo); font-weight: 700; font-size: 28px; line-height: 1.1; letter-spacing: -0.01em;
   color: var(--vinotinto);
 }
 .cuenta__texto { margin: 0; text-align: center; color: var(--texto-suave); font-size: 14px; line-height: 1.5; }
@@ -1626,7 +1626,7 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; }
 .reportes__fechas { display: flex; align-items: end; gap: 10px; }
 .reportes__cabeza { display: grid; gap: 4px; }
 .reportes__cabeza p { margin: 0; }
-.reportes__titulo { margin: 0; font-family: var(--fuente-titulo); font-weight: 400; font-size: 28px; color: var(--vinotinto); }
+.reportes__titulo { margin: 0; font-family: var(--fuente-titulo); font-weight: 700; font-size: 22px; color: var(--vinotinto); }
 .reportes__marca { margin: 0; font-weight: 700; color: var(--vinotinto); }
 .tabla--reporte th, .tabla--reporte td { padding: 10px 12px; font-size: 13px; }
 .tabla--reporte tfoot th, .tabla--reporte tfoot td { font-weight: 700; }
