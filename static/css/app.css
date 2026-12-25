@@ -1124,7 +1124,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .entregas__sin-cuenta .boton .icono { width: 16px; height: 16px; }
 
 /* Cuenta elegida: pasos 1 y 2 a la izquierda, «Recibir el dinero» fijo a la derecha. */
-.cuenta-dia { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; }
+.cuenta-dia { display: grid; grid-template-columns: minmax(0, 1fr) clamp(400px, 30vw, 460px); gap: 20px; align-items: start; }
 .cuenta-dia--sin-cierre { grid-template-columns: minmax(0, 1fr); }
 .cuenta-dia__principal { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .cuenta-dia__cabeza { display: flex; align-items: center; gap: 16px; padding: 20px 24px; }
@@ -1281,6 +1281,44 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .cierre__boton { width: 100%; height: 64px; border-radius: 12px; font-size: 18px; font-weight: 700; background: var(--vinotinto); color: var(--crema); }
 .cierre__boton:hover { background: var(--vinotinto-700); color: #fff; }
 
+/* «Recibir el dinero»: cifras grandes para leerlas de un vistazo. Solo en la tarjeta del cierre:
+   el popup «Pagar ganancia» comparte algunas de estas clases. */
+.cuenta-dia__cierre :is(.cierre__linea, .ganancia-cierre__total, .ganancia-cierre__linea, .cierre__dato) { align-items: baseline; font-size: 16px; }
+.cuenta-dia__cierre :is(.cierre__linea, .cierre__dato) b { font-size: 19px; font-weight: 700; }
+.cuenta-dia__cierre .cierre__subtotal b, .cuenta-dia__cierre .ganancia-cierre__total b { font-size: 21px; }
+.cuenta-dia__cierre .cierre__linea--suma { font-size: 15px; }
+.cuenta-dia__cierre .cierre__linea--suma b { font-size: 18px; }
+.cuenta-dia__cierre .ganancia-cierre__linea { font-size: 15px; }
+.cuenta-dia__cierre .ganancia-cierre__linea b { font-size: 17px; }
+.cuenta-dia__cierre .cierre__dato { font-size: 15px; }
+.cuenta-dia__cierre .cierre__dato b { font-size: 18px; }
+.cuenta-dia__cierre :is(.cierre__nota, .ganancia-cierre__nota, .campo__ayuda, .campo__error, .cobros-anteriores__ayuda, .cobros-anteriores__titulo, .cobros-trajo li) { font-size: 14px; }
+.cuenta-dia__cierre .cobro-anterior__datos { font-size: 15px; }
+.cuenta-dia__cierre .cobro-anterior__datos span { font-size: 13px; }
+.cuenta-dia__cierre .cobro-anterior__valor { font-size: 17px; }
+.cuenta-dia__cierre .cierre__total { flex-wrap: wrap; font-size: 18px; }
+.cuenta-dia__cierre .cierre__total b { margin-left: auto; font-size: 40px; }
+.cuenta-dia__cierre .campo__etiqueta { font-size: 15px; }
+.cuenta-dia__cierre .cierre__monto { height: 70px; }
+.cuenta-dia__cierre .cierre__monto .campo__afijo { font-size: 22px; }
+.cuenta-dia__cierre .cierre__monto input { font-size: 32px !important; }
+.cuenta-dia__cierre .campos-par .campo__afijo { font-size: 16px; }
+.cuenta-dia__cierre .campos-par input { font-size: 19px; font-weight: 700; }
+.cuenta-dia__cierre .ficha-exacto { min-height: 44px; font-size: 15px; }
+.cuenta-dia__cierre .segmentado__opcion span { font-size: 16px; }
+.cuenta-dia__cierre .cierre__medio .segmentado__opcion { flex-grow: 1; flex-basis: auto; }
+.cuenta-dia__cierre .cierre__medio .segmentado__opcion span { padding: 0 12px; }
+.cuenta-dia__cierre .diferencia { flex-wrap: wrap; font-size: 16px; }
+.cuenta-dia__cierre .diferencia b { margin-left: auto; font-size: 21px; }
+.tabla--devoluciones tbody td, .tabla--devoluciones tfoot th, .tabla--devoluciones tfoot td,
+.tabla--devoluciones .stepper__valor { font-size: 17px; }
+
+/* Escritorio angosto: junto al cierre no caben las cinco columnas; se compactan como en tablet. */
+@media (1200px <= width < 1440px) {
+  .tabla--devoluciones .solo-amplio { display: none; }
+  .devolucion__meta { display: block; }
+}
+
 /* Lista de enlaces con valor (popup «Estado de cuenta»). */
 .lista-simple { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .lista-simple a {
@@ -1407,6 +1445,9 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .cuenta-dia__cierre .cierre { grid-template-columns: minmax(0, 1fr); }
   .cierre__total { padding: 16px 18px; }
   .cierre__total b { font-size: 30px; }
+  .cuenta-dia__cierre .cierre__total b { font-size: 36px; }
+  .cuenta-dia__cierre .cierre__medio { gap: 6px; }
+  .cuenta-dia__cierre .cierre__medio .segmentado__opcion span { padding: 0 6px; font-size: 15px; }
   .creditos-cobrar { padding: 0; }
   .creditos-cobrar__titulo { padding: 16px 16px 12px; font-size: 16px; }
   .creditos-cobrar__cabeza { display: none; }
