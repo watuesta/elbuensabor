@@ -35,6 +35,14 @@
   --fuente-titulo:    "Montserrat", system-ui, sans-serif; /* títulos de vista y de modal */
   --fuente-texto:     "Montserrat", system-ui, sans-serif;
 
+  /* Cifras de dinero y totales (clase .dinero) */
+  --dinero-fila:       17px;  /* tablas, tarjetas y listas */
+  --dinero-linea:      19px;  /* líneas «concepto — valor» */
+  --dinero-total:      21px;
+  --dinero-tarjeta:    30px;  /* máximo en tarjetas de resumen */
+  --dinero-destacado:  40px;  /* «Debe entregar» */
+  --dinero-reporte:    15px;
+
   /* Forma */
   --radio-sm:  8px;
   --radio:     10px;   /* inputs, botones */

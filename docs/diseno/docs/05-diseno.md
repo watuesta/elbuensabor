@@ -6,6 +6,7 @@ Variables listas en `design/tokens.css`. Logo y sus usos en `assets/`.
 
 - **Colores:** vinotinto (#7A0E1D) como primario, dorado (#D4A229) como acento, crema (#F6E3B4) y fondo crema claro (#FBF6EA).
 - **Tipografía:** **Montserrat** en toda la app: 700 en títulos de vista, títulos de modal y título de la barra móvil; 400/500/600/700 en lo demás. Los títulos usaban Lobster (la fuente de la marca, que aún se ve en el mockup); se cambió por legibilidad. Etiquetas de KPI y encabezados de tabla en MAYÚSCULAS pequeñas con tracking.
+- **Cifras:** dinero y totales usan la clase `.dinero` (tamaños en `tokens.css`): 17 px en tablas y listas, 19 px en líneas, 21 px en totales, hasta 30 px en tarjetas de resumen y 40 px en «Debe entregar»; 15 px en Reportes (solo pantalla). No va en fechas, teléfonos ni códigos, ni en cifras dentro de una frase.
 - **Logo:** `assets/logo-sello.png` (sello circular) arriba del sidebar desktop. `assets/chef-icono.png` (el chef) como icono: rail de tablet, barra móvil, encabezado de modales y favicon.
 
 ## Componentes recurrentes
