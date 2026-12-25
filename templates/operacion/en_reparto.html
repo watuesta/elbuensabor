@@ -38,7 +38,7 @@
                 {% include "componentes/apodo.html" with apodo=despacho.empleado.apodo %}
               </div>
               <span class="reparto__meta">Despachado {{ despacho.despachado_en|date:"j b Y" }} por {{ despacho.despachado_por }}</span>
-              {% if despacho.cuenta_recibida %}<span class="reparto__meta">Cuentas recibidas el {{ despacho.cuenta_recibida.recepcion.creado_en|date:"j b Y" }}</span>{% endif %}
+              {% if despacho.cuenta_recibida %}<span class="reparto__meta">Cuentas entregadas el {{ despacho.cuenta_recibida.recepcion.creado_en|date:"j b Y" }}</span>{% endif %}
             </div>
           </header>
           {# Esta vista no muestra el porcentaje de comisión (regla del negocio). #}
