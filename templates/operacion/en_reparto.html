@@ -31,11 +31,15 @@
           <header class="reparto__cabeza">
             <span class="avatar avatar--grande" aria-hidden="true">{{ despacho.empleado.iniciales }}</span>
             <div class="reparto__quien">
-              <h2 class="reparto__nombre">{{ despacho.empleado.nombre_completo }}</h2>
-              {% include "componentes/apodo.html" with apodo=despacho.empleado.apodo %}
-              <span class="reparto__meta">Despachado {{ despacho.despachado_en|date:"j b Y" }} · por {{ despacho.despachado_por }}{% if despacho.cuenta_recibida %} · cuentas entregadas el {{ despacho.cuenta_recibida.recepcion.creado_en|date:"j b Y" }}{% endif %}</span>
+              {# El estado va arriba, no en una columna aparte: en móvil el nombre usa todo el ancho. #}
+              <div class="reparto__estado">{% include "operacion/_pastilla_despacho.html" %}</div>
+              <div class="reparto__identidad">
+                <h2 class="reparto__nombre">{{ despacho.empleado.nombre_completo }}</h2>
+                {% include "componentes/apodo.html" with apodo=despacho.empleado.apodo %}
+              </div>
+              <span class="reparto__meta">Despachado {{ despacho.despachado_en|date:"j b Y" }} por {{ despacho.despachado_por }}</span>
+              {% if despacho.cuenta_recibida %}<span class="reparto__meta">Cuentas recibidas el {{ despacho.cuenta_recibida.recepcion.creado_en|date:"j b Y" }}</span>{% endif %}
             </div>
-            {% include "operacion/_pastilla_despacho.html" %}
           </header>
           {# Esta vista no muestra el porcentaje de comisión (regla del negocio). #}
           <div class="reparto__cuerpo">
