@@ -94,6 +94,12 @@ def devoluciones_de_entregas(request):
         return {}, campos  # al guardar, guardar_devoluciones dice qué está mal
 
 
+def _guardar_devueltos(request, cuenta, campos_devueltos):
+    """Guarda las devoluciones que viajan con un cobro, para no perder lo escrito al recargar."""
+    if campos_devueltos:
+        servicio.guardar_devoluciones(cuenta, servicio.leer_devueltos(dict(campos_devueltos)), request.user)
+
+
 def _popup_credito(request, cuenta, credito=None):
     usuario = request.user
     puede_cobrar = credito is None and puede(usuario, "creditos", "cobrar")
@@ -188,8 +194,11 @@ def quitar_credito(request, pk):
 @requiere_permiso("creditos", "cobrar")
 def deshacer_cobro(request, pk):
     credito = get_object_or_404(Credito.objects.select_related("cliente", "cuenta"), pk=pk)
+    _, campos_devueltos = devoluciones_de_entregas(request)
     try:
-        servicio.deshacer_cobro(credito, request.user)
+        with transaction.atomic():
+            _guardar_devueltos(request, credito.cuenta, campos_devueltos)
+            servicio.deshacer_cobro(credito, request.user)
         messages.success(request, f"Cobro deshecho: el crédito de {credito.cliente} vuelve a estar pendiente.")
     except ValidationError as error:
         for mensaje in mensajes_de(error):
@@ -203,13 +212,16 @@ def cobrar_credito(request, pk):
     credito = get_object_or_404(Credito.objects.select_related("cliente", "cuenta__despacho__empleado"), pk=pk)
     volver = _volver(request, credito.cuenta)
     form = CobroCreditoForm(request.POST or None)
+    _, campos_devueltos = devoluciones_de_entregas(request)  # escritas en Entregas y aún sin guardar
     if request.method == "POST" and form.is_valid():
         try:
-            servicio.cobrar_credito(credito, form.cleaned_data["medio_pago"], request.user)
+            with transaction.atomic():
+                _guardar_devueltos(request, credito.cuenta, campos_devueltos)
+                servicio.cobrar_credito(credito, form.cleaned_data["medio_pago"], request.user)
             messages.success(request, f"Cobro registrado: {credito.cliente} pagó {formato_cop(credito.valor)}.")
             return _ir(request, volver)
         except ValidationError as error:
             for mensaje in mensajes_de(error):
                 form.add_error(None, mensaje)
-    contexto = {"form": form, "credito": credito, "medios": Credito.Medio.choices, "volver": volver}
+    contexto = {"form": form, "credito": credito, "medios": Credito.Medio.choices, "volver": volver, "campos_devueltos": campos_devueltos}
     return render_popup(request, "operacion/cobrar_credito.html", contexto)

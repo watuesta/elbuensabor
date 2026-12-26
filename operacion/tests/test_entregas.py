@@ -712,6 +712,44 @@ class BotonRegistrarPagoTests(BaseEntregas):
         self.assertNotContains(pagina, 'title="Marcar cobrado"')
 
 
+class DevolucionesSinGuardarTests(BaseEntregas):
+    """Lo devuelto viaja con «Registrar pago» y «Deshacer cobro»: recargar no lo pierde."""
+
+    def setUp(self):
+        self.cuenta, (self.item,) = self.despachar(self.carlos, [(self.paquete, 10)])
+        self.credito = entregas.agregar_credito(self.cuenta, self.cliente, 4000, self.hoy, "", self.gestion)
+        self.client.force_login(self.gestion)
+        self.campo = f"devuelto_{self.item.pk}"
+
+    def devuelto(self):
+        self.item.refresh_from_db()
+        self.credito.refresh_from_db()
+        return self.item.devuelto, self.credito.pagado
+
+    def test_la_cuenta_abierta_ofrece_guardar_cambios(self):
+        pagina = self.client.get(reverse("entregas"), {"cuenta": self.cuenta.pk})
+        self.assertContains(pagina, "Guardar cambios</button>")
+        self.assertContains(pagina, "data-sin-guardar")
+
+    def test_registrar_pago_guarda_las_devoluciones(self):
+        url = reverse("credito_cobrar", args=[self.credito.pk])
+        popup = self.client.get(url, {self.campo: "2"}, HTTP_HX_REQUEST="true")
+        self.assertContains(popup, f'name="{self.campo}" value="2"')
+        self.client.post(url, {"medio_pago": EFECTIVO, self.campo: "2", "volver": "/entregas/"})
+        self.assertEqual(self.devuelto(), (Decimal("2"), True))
+
+    def test_una_devolucion_invalida_no_registra_el_cobro(self):
+        url = reverse("credito_cobrar", args=[self.credito.pk])
+        respuesta = self.client.post(url, {"medio_pago": EFECTIVO, self.campo: "50"}, HTTP_HX_REQUEST="true")
+        self.assertContains(respuesta, "no se pueden devolver más")
+        self.assertEqual(self.devuelto(), (Decimal("0"), False))
+
+    def test_deshacer_cobro_guarda_las_devoluciones(self):
+        entregas.cobrar_credito(self.credito, EFECTIVO, self.gestion)
+        self.client.post(reverse("credito_deshacer_cobro", args=[self.credito.pk]), {self.campo: "3", "volver": "/entregas/"})
+        self.assertEqual(self.devuelto(), (Decimal("3"), False))
+
+
 class HallazgosDeRevisionTests(BaseEntregas):
     def test_no_se_quita_una_linea_con_devoluciones(self):
         cuenta, (paquetes, masa) = self.despachar(self.carlos, [(self.paquete, 10), (self.masa, 2)])

@@ -366,7 +366,7 @@ class PermisosAlReabrirTests(BaseReabrir):
             self.client.force_login(usuario)
             pagina = self.client.get(reverse("entregas"), self.pagina)
             self.assertContains(pagina, "Solo el Super admin puede corregirla")
-            for oculto in ("Recibir el dinero", "Agregar crédito", "Guardar ahora"):
+            for oculto in ("Recibir el dinero", "Agregar crédito", "Guardar cambios"):
                 self.assertNotContains(pagina, oculto)
             reparto = self.client.get(reverse("en_reparto"), {"fecha": self.ayer.isoformat()})
             self.assertContains(reparto, "Entrega reabierta")

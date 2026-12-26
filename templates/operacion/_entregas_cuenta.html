@@ -36,10 +36,12 @@
           <p class="paso__ayuda">{% if cuenta.recibida %}Lo que el repartidor trajo de vuelta ese día.{% else %}Ajusta solo lo que el repartidor trajo de vuelta. Si no devolvió nada, sigue al paso 2.{% endif %}</p>
         </div>
         {% if not cuenta.recibida and puede_recibir %}
-          <form method="post" action="{% url 'entrega_devoluciones' cuenta.pk %}?{{ consulta }}" hx-include="[name^='devuelto_']" class="paso__extra">
+          {# «data-sin-guardar»: con cambios sin guardar, la app pregunta antes de salir (app.js). #}
+          <form method="post" action="{% url 'entrega_devoluciones' cuenta.pk %}?{{ consulta }}" hx-include="[name^='devuelto_']" class="paso__extra"
+                :data-sin-guardar="sinGuardar ? 'si' : 'no'">
             {% csrf_token %}
-            <span class="paso__nota">Se guarda al recibir</span>
-            <button type="submit" class="enlace-boton paso__guardar" title="Las devoluciones también se guardan al agregar un crédito o recibir la cuenta.">Guardar ahora</button>
+            <span class="paso__nota" :class="sinGuardar && 'paso__nota--pendiente'" x-text="sinGuardar ? 'Tienes cambios sin guardar' : 'Se guarda al recibir'" role="status">Se guarda al recibir</span>
+            <button type="submit" class="boton boton--primario boton--chico paso__guardar" :disabled="!sinGuardar" title="Las devoluciones también se guardan al agregar un crédito o recibir la cuenta.">Guardar cambios</button>
           </form>
         {% endif %}
       </div>
@@ -68,7 +70,7 @@
                     <div class="stepper stepper--chico stepper--suelto">
                       <button type="button" class="stepper__boton" aria-label="Quitar uno" @click="cuentas[0].items[{{ forloop.counter0 }}].devuelto = pasoCantidad(cuentas[0].items[{{ forloop.counter0 }}].devuelto, -1, 0)">−</button>
                       <input class="stepper__valor" type="text" inputmode="decimal" name="devuelto_{{ item.pk }}" value="{{ item.devuelto|cantidad }}"
-                             x-model="cuentas[0].items[{{ forloop.counter0 }}].devuelto" aria-label="Devuelto de {{ item.producto.nombre }}" autocomplete="off">
+                             x-model="cuentas[0].items[{{ forloop.counter0 }}].devuelto" :data-guardado="guardados[0][{{ forloop.counter0 }}]" aria-label="Devuelto de {{ item.producto.nombre }}" autocomplete="off">
                       <button type="button" class="stepper__boton" aria-label="Sumar uno" @click="cuentas[0].items[{{ forloop.counter0 }}].devuelto = pasoCantidad(cuentas[0].items[{{ forloop.counter0 }}].devuelto, 1, 0, {{ item.cantidad|stringformat:'s' }})">+</button>
                     </div>
                   {% endif %}
@@ -111,10 +113,10 @@
               <b class="credito__valor dinero dinero--linea">−{{ credito.valor|cop }}</b>
               <div class="acciones credito__acciones">
                 {% if not credito.pagado and puede_cobrar %}
-                  <button type="button" class="boton boton--primario boton--chico" aria-label="Registrar pago del crédito de {{ credito.cliente }}" hx-get="{% url 'credito_cobrar' credito.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">{% icono "check" %}Registrar pago</button>
+                  <button type="button" class="boton boton--primario boton--chico" aria-label="Registrar pago del crédito de {{ credito.cliente }}" hx-include="[name^='devuelto_']" data-solo-cambios hx-get="{% url 'credito_cobrar' credito.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">{% icono "check" %}Registrar pago</button>
                 {% endif %}
                 {% if credito.pagado and not cuenta.recibida and puede_cobrar %}
-                  <form method="post" action="{% url 'credito_deshacer_cobro' credito.pk %}"
+                  <form method="post" action="{% url 'credito_deshacer_cobro' credito.pk %}" hx-include="[name^='devuelto_']" data-solo-cambios
                         data-confirmar-titulo="Deshacer cobro"
                         data-confirmar="El crédito de {{ credito.cliente.nombre_completo }} vuelve a quedar pendiente: el negocio no recibió ese dinero."
                         data-confirmar-boton="Sí, deshacer">

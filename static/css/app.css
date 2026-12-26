@@ -1185,7 +1185,9 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .paso__vacio { margin: 0; font-size: 14px; color: var(--texto-suave); }
 .paso__extra { margin: 4px 0 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
 .paso__nota { font-size: 13px; color: var(--texto-suave); }
-.paso__guardar { font-size: 13px; font-weight: 700; color: var(--vinotinto); text-decoration: underline; text-underline-offset: 3px; }
+.paso__nota--pendiente { color: var(--vinotinto); font-weight: 700; }
+/* «Guardar cambios»: apagado (gris) sin cambios; con cambios, el botón principal. */
+.paso__guardar:disabled { opacity: 1; background: var(--borde); border-color: var(--borde-fuerte); color: var(--texto-suave); cursor: default; }
 
 /* Tablas de los pasos: de borde a borde de la tarjeta, encabezado suave. */
 .paso__tabla { margin: 0 -24px -22px; }
@@ -1431,7 +1433,7 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .cuenta-dia__botones .boton { flex: 1 1 0; }
   .paso { padding: 18px 16px; gap: 14px; }
   .paso__cabeza { flex-wrap: wrap; gap: 12px; }
-  .paso__extra { flex-direction: row; align-items: center; gap: 10px; flex: 1 1 100%; justify-content: space-between; margin: 0; padding-left: 42px; }
+  .paso__extra { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; flex: 1 1 100%; justify-content: space-between; margin: 0; padding-left: 42px; }
   .paso__tabla { margin: 0; overflow: visible; }
   .paso__tabla .tabla th:first-child, .paso__tabla .tabla td:first-child,
   .paso__tabla .tabla th:last-child, .paso__tabla .tabla td:last-child { padding-left: 0; padding-right: 0; }
