@@ -21,7 +21,7 @@ La app tiene 4 roles. Cada usuario tiene uno solo, y solo el Super admin crea us
 | --- | --- | --- | --- | --- |
 | Despachos | Total | Total | Agregar productos al empleado, editar, eliminar y despachar | — |
 | En reparto | Ver | Ver | Ver | — |
-| Calendario de pedidos | Total | Total | Crear, editar, entregar al empleado y cancelar pedidos | Ver en pantalla y crear pedidos |
+| Calendario de pedidos | Total | Total | Crear, editar, asignar al repartidor y cancelar pedidos | Ver en pantalla y crear pedidos |
 | Entregas (recibir cuentas) | Total, único que reabre una entrega recibida | Total, sin reabrir | Recibir cuentas, registrar devoluciones y créditos, pagar o acumular comisión | — |
 | Créditos de clientes | Total | Total | Registrar y consultar | — |
 | Productos | Total | Total | Ver, buscar y crear | — |
@@ -68,7 +68,7 @@ Gestiona las ventas del día: lo que sale con cada empleado, lo que vuelve y el 
 ### 2. Pedidos del calendario (vista Calendario de pedidos)
 
 - Crea, edita y cancela pedidos con producto, cantidad, fecha y hora de entrega, cliente y empleado.
-- **Entregar al empleado** cambia el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas del día de ese empleado.
+- **Asignar al repartidor** cambia el pedido de ACTIVO a ASIGNADO y lo suma a las cuentas del día de ese empleado.
 - Un pedido CANCELADO no se asigna a nadie y se descarta.
 
 ### 3. Recibir cuentas, devoluciones y créditos (vista Entregas)

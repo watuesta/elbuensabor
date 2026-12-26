@@ -201,7 +201,7 @@ Cada registro tiene un código para buscarlo, imprimirlo o nombrarlo («revísam
 
 ## Calendario de pedidos
 
-- **Calendario mensual** con los pedidos activos y entregados (los cancelados no se ven) y los
+- **Calendario mensual** con los pedidos activos y asignados (los cancelados no se ven) y los
   **festivos de Colombia automáticos** (librería `holidays`, con Ley Emiliani).
 - **Casillas de tamaño fijo:** cada día muestra hasta 3 filas (el festivo ocupa una). Si hay más
   pedidos, se ven los primeros y un botón **«+N más»** que abre todos los pedidos del día, con
@@ -213,15 +213,18 @@ Cada registro tiene un código para buscarlo, imprimirlo o nombrarlo («revísam
 - **Doble clic en un día** (de hoy en adelante) abre «Programar pedido» con esa fecha. Los días
   pasados no, porque no se programan pedidos en el pasado; los chips de pedido siguen abriendo su detalle.
 - **Pedidos programados:** abre en **Activos**, de a **10 por página**, lo más reciente arriba. **Todos** (al final) son los activos
-  y entregados; los cancelados solo salen en su filtro **Cancelados**; la página conserva el mes,
+  y asignados; los cancelados solo salen en su filtro **Cancelados**; la página conserva el mes,
   el estado y los filtros de empleado y cliente (`core/paginacion.py`, el mismo componente de Reportes).
-- **Entregar al empleado:** pasa el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de **hoy**
-  de ese empleado (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).
-  Si no tiene repartidor, no se entrega: un popup lo avisa y **«Asignar repartidor»** abre la edición
-  en ese campo; después de guardar se vuelve a presionar «Entregar».
+- **Asignar al repartidor:** pasa el pedido de ACTIVO a ASIGNADO y lo suma a las cuentas de **hoy**
+  de ese repartidor (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).
+  Si no tiene repartidor, no se asigna: un popup lo avisa y **«Elegir repartidor»** abre la edición
+  en ese campo; después de guardar se vuelve a presionar «Asignar».
   Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.
-- **Despachados:** solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
-- **Rol Info:** ve el calendario y agrega pedidos, sin valores en dinero y sin entregar, editar ni
+- **Asignados:** solo los pedidos que vinieron del calendario y ya se le asignaron al repartidor.
+- **Dirección del cliente:** si el cliente tiene dirección del negocio, sale en cada pedido y abre
+  Google Maps al tocarla (en el popup de los pedidos de un día sale como texto; el enlace está en el
+  detalle). La ven todos los roles que ven el calendario.
+- **Rol Info:** ve el calendario y agrega pedidos, sin valores en dinero y sin asignar, editar ni
   cancelar. Puede crear clientes **solo** desde el buscador («+ Crear cliente»), sin la vista Clientes. También ve **En reparto** (con los valores en pesos) pero no el botón «Ver detalle»,
   porque ahí aparece el porcentaje y lo que se le paga a cada repartidor.
 - Pendiente: avisar al programar en un festivo (`TODO(decidir)`).
