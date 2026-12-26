@@ -167,8 +167,8 @@ def _cantidad_texto(cantidad):
 def cuentas_recibidas(desde, hasta, hoy):
     columnas = [Columna("Recibido el", FECHA), Columna("Vendedor"), Columna("Días"), Columna("Vendido", PESOS),
                 Columna("Créditos", PESOS), Columna("Ganancia", PESOS),
-                Columna("Créditos anteriores cobrados", PESOS), Columna("Dinero a recibir", PESOS), Columna("Recibido", PESOS),
-                Columna("Medio"), Columna("Diferencia", PESOS), Columna("Corrección")]
+                Columna("Créditos anteriores cobrados", PESOS), Columna("Recibido", PESOS),
+                Columna("Medio"), Columna("Corrección")]
     recepciones = (
         Recepcion.objects.filter(creado_en__date__range=(desde, hasta), reabierta=False)
         .select_related("vendedor")
@@ -182,10 +182,10 @@ def cuentas_recibidas(desde, hasta, hoy):
             r.creado_en.date(), r.vendedor.nombre_con_apodo, ", ".join(f"{c.despacho.fecha:%d/%m}" for c in cuentas),
             sum(c.total_vendido or 0 for c in cuentas), sum(c.total_creditos or 0 for c in cuentas),
             sum(c.comision or 0 for c in cuentas),
-            r.total_creditos_cobrados, r.dinero_esperado, r.monto_recibido, r.get_medio_pago_display(), r.diferencia,
+            r.total_creditos_cobrados, r.monto_recibido, r.get_medio_pago_display(),
             " · ".join(x.comentario for x in r.reaperturas.all()),
         ])
-    return Reporte("Cuentas recibidas", "Cada cierre de cuentas en Entregas. El dinero a recibir incluye los créditos anteriores que el repartidor trajo cobrados. Diferencia positiva: sobró; negativa: faltó.",
+    return Reporte("Cuentas recibidas", "Cada cierre de cuentas en Entregas. Lo recibido incluye los créditos anteriores que el repartidor trajo cobrados.",
                    columnas, filas, _fila_totales(filas, columnas))
 
 

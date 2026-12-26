@@ -1290,15 +1290,6 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   border-radius: var(--radio-lg); background: var(--crema); font-size: 16px; font-weight: 700; color: var(--vinotinto-900);
 }
 .cierre__total b { font-size: 34px; line-height: 1; color: var(--vinotinto); white-space: nowrap; }
-.cierre__monto { height: 64px; border: 2px solid var(--vinotinto); border-radius: 12px; }
-.cierre__monto .campo__afijo { font-size: 18px; }
-.cierre__monto input { font-size: 26px !important; font-weight: 700 !important; }
-.ficha-exacto {
-  align-self: flex-start; margin-top: 4px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--borde-fuerte); background: #fff; font: 700 13px var(--fuente-texto); color: var(--vinotinto);
-}
-.ficha-exacto:hover { border-color: var(--vinotinto); background: var(--fondo); }
-.ficha-exacto:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; }
 .cierre__medio { flex-wrap: wrap; }
 .cierre__medio legend { padding: 0; margin-bottom: 8px; }
 .cierre__medio .segmentado__opcion span { height: 50px; padding: 0 6px; font-size: 15px; }
@@ -1306,15 +1297,9 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .cierre__dato b { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; text-align: right; }
 .diferencia {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px;
-  border-radius: 12px; background: var(--fondo); border: 1px solid var(--borde); color: var(--texto-suave); font-size: 15px;
+  border-radius: 12px; background: var(--alerta-fondo); border: 1px solid var(--festivo-borde); color: var(--texto-suave); font-size: 15px;
 }
-.diferencia b { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; color: var(--texto); }
-.diferencia b > span { display: inline-flex; align-items: center; gap: 4px; }
-.diferencia .icono { width: 16px; height: 16px; }
-.diferencia--cuadra { background: #E8F3EC; border-color: #CFE5D7; }
-.diferencia--cuadra b { color: var(--exito); }
-.diferencia--descuadre { background: var(--alerta-fondo); border-color: var(--festivo-borde); }
-.diferencia--descuadre b { color: var(--vinotinto); }
+.diferencia b { font-size: 16px; color: var(--vinotinto); }
 .cierre__boton { width: 100%; height: 64px; border-radius: 12px; font-size: 18px; font-weight: 700; background: var(--vinotinto); color: var(--crema); }
 .cierre__boton:hover { background: var(--vinotinto-700); color: #fff; }
 
@@ -1330,11 +1315,7 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .cuenta-dia__cierre .cierre__total { flex-wrap: wrap; font-size: 18px; }
 .cuenta-dia__cierre .cierre__total b { margin-left: auto; }
 .cuenta-dia__cierre .campo__etiqueta { font-size: 15px; }
-.cuenta-dia__cierre .cierre__monto { height: 70px; }
-.cuenta-dia__cierre .cierre__monto .campo__afijo { font-size: 22px; }
-.cuenta-dia__cierre .cierre__monto input { font-size: 32px !important; }
 .cuenta-dia__cierre .campos-par .campo__afijo { font-size: 16px; }
-.cuenta-dia__cierre .ficha-exacto { min-height: 44px; font-size: 15px; }
 .cuenta-dia__cierre .segmentado__opcion span { font-size: 16px; }
 .cuenta-dia__cierre .cierre__medio .segmentado__opcion { flex-grow: 1; flex-basis: auto; }
 .cuenta-dia__cierre .cierre__medio .segmentado__opcion span { padding: 0 12px; }

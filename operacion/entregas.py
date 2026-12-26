@@ -1,6 +1,6 @@
 """Reglas de Entregas: cerrar la cuenta del día de cada repartidor (02-reglas-de-negocio.md).
 
-Devoluciones, ventas a crédito, comisión (pagar hoy o acumular), dinero recibido y su diferencia.
+Devoluciones, ventas a crédito, comisión (pagar hoy o acumular), dinero recibido (exactamente lo que debe entregar).
 Las vistas solo llaman a estas funciones; los montos que valen se calculan aquí.
 """
 
@@ -505,7 +505,7 @@ def repartir_ganancia_de_hoy(calculadas, modo):
 
 
 @transaction.atomic
-def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferencia=0, creditos=()):
+def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferencia=0, creditos=(), visto=None):
     """Cierra una o varias cuentas del mismo vendedor con una sola recepción de dinero.
 
     Guarda en cada cuenta la foto de sus totales y del porcentaje aplicado, causa la comisión en el
@@ -514,6 +514,9 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
     `creditos`: ids de créditos de días anteriores (cuentas ya recibidas) que el repartidor trae
     cobrados. Solo su valor se suma a lo que debe entregar (sin comisión: ya se causó el día de la
     venta) y quedan pagados con esta entrega; los que no vengan aquí siguen pendientes.
+
+    `monto` None: se recibe exactamente lo que debe entregar (la pantalla no lo pregunta). `visto` es
+    el valor que se mostró: si ya no es el mismo (otra persona cambió la cuenta), no se recibe.
 
     Una entrega reabierta se corrige sobre su misma recepción y sus mismos movimientos de ganancia: todo
     sigue contando en la fecha en que se recibió la primera vez.
@@ -524,13 +527,6 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
         raise ValidationError("Elige si la ganancia del vendedor se paga hoy o se acumula.")
     if medio not in Recepcion.Medio.values:
         raise ValidationError("Elige el medio de pago.")
-    if medio == Recepcion.Medio.MIXTO:
-        if efectivo + transferencia != monto:
-            raise ValidationError("En pago mixto, efectivo + transferencia debe sumar el monto recibido.")
-    else:
-        efectivo = monto if medio == Recepcion.Medio.EFECTIVO else 0
-        transferencia = monto if medio == Recepcion.Medio.TRANSFERENCIA else 0
-
     bloqueadas = list(
         CuentaDia.objects.select_for_update()
         .filter(pk__in=[c.pk for c in cuentas])
@@ -562,6 +558,16 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
     anteriores = _creditos_a_cobrar(creditos, vendedor, bloqueadas, corregida)
     cobrados = sum(c.valor for c in anteriores)
     esperado = sum(t.cobrado - pagos[cuenta.pk] for cuenta, t in calculadas) + cobrados
+    if visto is not None and visto != esperado:
+        raise ValidationError(f"La cuenta cambió: ahora debe entregar {formato_cop(esperado)}. Revísala y vuelve a recibir.")
+    if monto is None:
+        monto = esperado
+    if medio == Recepcion.Medio.MIXTO:
+        if efectivo + transferencia != monto:
+            raise ValidationError("En pago mixto, efectivo + transferencia debe sumar lo que debe entregar.")
+    else:
+        efectivo = monto if medio == Recepcion.Medio.EFECTIVO else 0
+        transferencia = monto if medio == Recepcion.Medio.TRANSFERENCIA else 0
 
     recepcion = corregida or Recepcion(vendedor=vendedor)
     recepcion.monto_recibido = monto
