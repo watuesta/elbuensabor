@@ -76,6 +76,8 @@ docker compose exec web python manage.py test
 - **En reparto** y **Calendario de pedidos** se refrescan solos cada **30 s** y al volver a la
   pestaña (útil en la pantalla de la fábrica). Se espera mientras haya un popup abierto, se esté
   escribiendo en un campo o la pestaña esté oculta (`puedeRefrescar` en `static/js/app.js`).
+- En el **Calendario de pedidos**, los filtros, el mes, las pestañas y las páginas cambian solo el
+  contenido, sin recargar la página ni perder la posición (`componentes/sin_recargar.html`).
 - **Entregas** no se recarga sola, para no borrar lo que se está escribiendo: cada 30 s compara una
   huella de los datos (`/entregas/version/`, `operacion/entregas.py::version`) y, si algo cambió en
   otro equipo, muestra «Hay cambios nuevos · Actualizar».

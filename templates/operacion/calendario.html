@@ -7,14 +7,14 @@
 
 {% block acciones %}
   {% if puede_crear %}
-    <button type="button" class="boton boton--accion boton--nuevo" hx-get="{% url 'pedido_programar' %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}Programar pedido</button>
+    <button type="button" id="boton-programar" class="boton boton--accion boton--nuevo" hx-get="{% url 'pedido_programar' %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}Programar pedido</button>
   {% endif %}
 {% endblock %}
 
 {% block contenido %}
 {# En vivo: se refresca cada 30 s (y al volver a la pestaña), salvo con un popup abierto o escribiendo. #}
 <div id="trabajo" class="calendario" hx-get="{{ request.get_full_path }}" hx-trigger="every 30s [puedeRefrescar()], visibilitychange[!document.hidden && puedeRefrescar()] from:document" hx-headers='{"X-En-Vivo": "1"}' data-en-vivo hx-select="#trabajo" hx-target="this" hx-swap="outerHTML" hx-disinherit="*" hx-select-oob="#en-vivo">
-  <nav class="pestanas" aria-label="Vistas del calendario">
+  <nav class="pestanas" aria-label="Vistas del calendario" {% include "componentes/sin_recargar.html" %}>
     <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}" {% if pestana == "calendario" %}aria-current="page"{% endif %}>Calendario pedidos</a>
     <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}&vista=despachados" {% if pestana == "despachados" %}aria-current="page"{% endif %}>Despachados <span class="contador">{{ total_despachados }}</span></a>
   </nav>
@@ -34,7 +34,7 @@
   {% else %}
     <section class="tarjeta mes" aria-labelledby="titulo-mes">
       <header class="mes__cabeza">
-        <div class="mes__navegar">
+        <div class="mes__navegar" {% include "componentes/sin_recargar.html" %}>
           <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ anterior|date:'Y-m' }}&estado={{ estado }}" aria-label="Mes anterior">‹</a>
           <h2 id="titulo-mes" class="mes__titulo">{{ primero|date:"F Y"|capfirst }}</h2>
           <a class="boton-icono boton-icono--editar mes__flecha" href="?mes={{ siguiente|date:'Y-m' }}&estado={{ estado }}" aria-label="Mes siguiente">›</a>
@@ -93,16 +93,16 @@
     {% endif %}
 
     <section class="tarjeta lista-pedidos" aria-labelledby="titulo-pedidos">
-      <div class="lista-pedidos__cabeza">
+      <div class="lista-pedidos__cabeza" {% include "componentes/sin_recargar.html" %}>
         <h2 id="titulo-pedidos" class="seccion__titulo">Pedidos programados</h2>
-        <form method="get" class="lista-pedidos__filtros">
+        <form method="get" action="{% url 'calendario' %}" class="lista-pedidos__filtros">
           <input type="hidden" name="mes" value="{{ primero|date:'Y-m' }}">
           <input type="hidden" name="estado" value="{{ estado }}">
           {% if cliente %}<input type="hidden" name="cliente" value="{{ cliente.pk }}">{% endif %}
           {% url 'buscar_empleados' as url_empleados %}
           {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo apodo=empleado.apodo valor=empleado.pk etiqueta="Filtrar por empleado" placeholder="Empleado" %}
         </form>
-        <form method="get" class="lista-pedidos__filtros">
+        <form method="get" action="{% url 'calendario' %}" class="lista-pedidos__filtros">
           <input type="hidden" name="mes" value="{{ primero|date:'Y-m' }}">
           <input type="hidden" name="estado" value="{{ estado }}">
           {% if empleado %}<input type="hidden" name="empleado" value="{{ empleado.pk }}">{% endif %}
@@ -110,8 +110,8 @@
           {% include "componentes/combobox.html" with url=url_clientes nombre="cliente" modo="valor" enviar=True texto=cliente.nombre_completo valor=cliente.pk etiqueta="Filtrar por cliente" placeholder="Cliente" %}
         </form>
       </div>
-      {% if empleado or cliente %}<p class="lista__resultado">Filtrando por {% if empleado %}{{ empleado.nombre_completo }}{% endif %}{% if empleado and cliente %} y {% endif %}{% if cliente %}{{ cliente.nombre_completo }}{% endif %} · <a href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}">Quitar filtros</a></p>{% endif %}
-      <nav class="filtro-estados" aria-label="Filtrar por estado">
+      {% if empleado or cliente %}<p class="lista__resultado" {% include "componentes/sin_recargar.html" %}>Filtrando por {% if empleado %}{{ empleado.nombre_completo }}{% endif %}{% if empleado and cliente %} y {% endif %}{% if cliente %}{{ cliente.nombre_completo }}{% endif %} · <a href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}">Quitar filtros</a></p>{% endif %}
+      <nav class="filtro-estados" aria-label="Filtrar por estado" {% include "componentes/sin_recargar.html" %}>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=activos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "activos" %}aria-current="true"{% endif %}>Activos ({{ conteos.activos }})</a>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=entregados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "entregados" %}aria-current="true"{% endif %}>Entregados ({{ conteos.entregados }})</a>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=cancelados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "cancelados" %}aria-current="true"{% endif %}>Cancelados ({{ conteos.cancelados }})</a>
@@ -124,7 +124,7 @@
         <ul class="pedidos">
           {% for pedido in pedidos %}{% include "operacion/_pedido.html" %}{% endfor %}
         </ul>
-        {% include "componentes/paginacion.html" with rango=rango_paginas nombre="pedidos" etiqueta="Páginas de pedidos programados" %}
+        {% include "componentes/paginacion.html" with rango=rango_paginas nombre="pedidos" etiqueta="Páginas de pedidos programados" sin_recargar=True %}
       {% else %}
         <p class="lista-vacia__texto">No hay pedidos {% if estado != "todos" %}{{ estado }} {% endif %}en {{ primero|date:"F"|lower }}.</p>
       {% endif %}
