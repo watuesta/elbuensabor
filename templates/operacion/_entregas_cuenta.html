@@ -111,12 +111,7 @@
               <b class="credito__valor dinero dinero--linea">−{{ credito.valor|cop }}</b>
               <div class="acciones credito__acciones">
                 {% if not credito.pagado and puede_cobrar %}
-                  {% if cuenta.recibida %}
-                    <button type="button" class="boton boton--primario boton--chico" hx-get="{% url 'credito_cobrar' credito.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">{% icono "check" %}Registrar pago</button>
-                  {% else %}
-                    <button type="button" class="boton-icono boton-icono--editar" aria-label="Marcar cobrado el crédito de {{ credito.cliente }}" title="Marcar cobrado"
-                            hx-get="{% url 'credito_cobrar' credito.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">{% icono "check" %}</button>
-                  {% endif %}
+                  <button type="button" class="boton boton--primario boton--chico" aria-label="Registrar pago del crédito de {{ credito.cliente }}" hx-get="{% url 'credito_cobrar' credito.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">{% icono "check" %}Registrar pago</button>
                 {% endif %}
                 {% if credito.pagado and not cuenta.recibida and puede_cobrar %}
                   <form method="post" action="{% url 'credito_deshacer_cobro' credito.pk %}"
