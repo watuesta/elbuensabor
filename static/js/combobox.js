@@ -7,6 +7,20 @@
    modo "filtro": al elegir o al presionar Enter, envía el formulario que lo contiene (buscador de listas).
    Al elegir dispara el evento "combobox-elegido" con la opción ({id, texto, detalle, ...}).
 */
+// Al programar un pedido: con el cliente nuevo sin crear, enviar el formulario borraría lo escrito.
+// En captura, para detenerlo antes de que htmx lo mande.
+document.addEventListener(
+  "submit",
+  (evento) => {
+    const pendiente = evento.target.querySelector?.('[data-exige-crear][data-creando="si"]');
+    if (!pendiente) return;
+    evento.preventDefault();
+    evento.stopImmediatePropagation();
+    pendiente.dispatchEvent(new CustomEvent("falta-crear"));
+  },
+  true,
+);
+
 document.addEventListener("alpine:init", () => {
   // Quita tildes sin cambiar la longitud del texto, para resaltar "Gomez" dentro de "Gómez".
   const base = (texto) => Array.from(texto, (c) => c.normalize("NFD")[0].toLowerCase()).join("");
@@ -20,6 +34,7 @@ document.addEventListener("alpine:init", () => {
     creando: false,
     nuevo: { primer_nombre: "", primer_apellido: "", telefono: "", nombre_negocio: "" },
     errorCrear: "",
+    direccion: false, // «Agregar dirección» abierto (cliente nuevo al programar un pedido)
     texto: config.texto || "",
     valor: config.valor || "",
     apodo: config.apodo || "", // del empleado elegido; se ve mientras siga elegido
@@ -80,6 +95,7 @@ document.addEventListener("alpine:init", () => {
       this.abierto = false;
       this.activo = -1;
       this.creando = false;
+      this.direccion = false;
     },
 
     mover(paso) {
@@ -91,6 +107,10 @@ document.addEventListener("alpine:init", () => {
     },
 
     enter(evento) {
+      if (this.creando) {
+        evento.preventDefault(); // con el cliente nuevo a medio llenar, no se reinicia ni se envía
+        return;
+      }
       if (this.abierto && this.activo >= 0) {
         evento.preventDefault();
         if (this.activo === this.opciones.length) this.abrirCrear();
@@ -118,8 +138,38 @@ document.addEventListener("alpine:init", () => {
         ? { nombre: this.texto.trim(), telefono: "" }
         : { primer_nombre: primero || "", primer_apellido: resto.join(" "), telefono: "", nombre_negocio: "" };
       this.errorCrear = "";
+      this.direccion = false;
       this.creando = true;
       this.$nextTick(() => this.$root.querySelector(".combobox__crear input")?.focus());
+    },
+
+    // Enter crea; sobre un botón o un enlace hace lo suyo.
+    enterAlCrear(evento) {
+      if (evento.target.closest("button, a")) return;
+      evento.preventDefault();
+      evento.stopPropagation();
+      this.crear();
+    },
+
+    // Los campos de la dirección (personas/_direccion_campos.html), si están abiertos.
+    datosCrear() {
+      const datos = new URLSearchParams(this.nuevo);
+      this.$root.querySelectorAll(".combobox__direccion [name]").forEach((campo) => {
+        if (campo.type !== "radio" || campo.checked) datos.append(campo.name, campo.value);
+      });
+      return datos;
+    },
+
+    // «Placa: Falta este dato de la dirección.», con el nombre que se ve en el formulario.
+    erroresDireccion(errores) {
+      return Object.entries(errores)
+        .map(([nombre, mensajes]) => {
+          const campo = this.$root.querySelector(`.combobox__direccion [name="${nombre}"]`);
+          if (!campo) return "";
+          const etiqueta = campo.closest(".campo")?.querySelector("label")?.textContent || "";
+          return `${etiqueta.replace(/\*|\(opcional\)|^\s*[#-]/g, "").trim()}: ${mensajes.join(" ")}`;
+        })
+        .filter(Boolean);
     },
 
     async crear() {
@@ -128,13 +178,18 @@ document.addEventListener("alpine:init", () => {
       const respuesta = await fetch(this.crearUrl, {
         method: "POST",
         headers: { "X-CSRFToken": token, Accept: "application/json" },
-        body: new URLSearchParams(this.nuevo),
+        body: this.datosCrear(),
       });
       const datos = await respuesta.json().catch(() => ({}));
       if (!respuesta.ok) {
         const errores = Object.values(datos.errores || {}).flat();
         const quien = this.crearTipo === "proveedor" ? "el proveedor" : "el cliente";
-        const revisa = this.crearTipo === "proveedor" ? errores[0] : "Revisa nombre y apellido: son obligatorios.";
+        let revisa = errores[0];
+        if (this.crearTipo !== "proveedor") {
+          const porCampo = datos.errores || {};
+          const nombres = porCampo.primer_nombre || porCampo.primer_apellido ? ["Revisa nombre y apellido: son obligatorios."] : [];
+          revisa = [...nombres, ...this.erroresDireccion(porCampo)].join(" ") || errores[0];
+        }
         this.errorCrear = errores.length ? revisa : `No se pudo crear ${quien}. Intenta de nuevo.`;
         return;
       }

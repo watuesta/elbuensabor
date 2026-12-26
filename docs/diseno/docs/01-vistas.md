@@ -105,6 +105,8 @@ KPI (empleados, ganancia promedio). Aviso "Pueden registrar empleados: Super adm
 
 KPI (clientes, con negocio). Buscador por cliente o negocio. Tabla: ID, cliente, teléfono, negocio, dirección del negocio, acciones. Formulario **Nuevo cliente**: ID automático, primer nombre*, segundo nombre (opc.), primer apellido*, segundo apellido (opc.), teléfono (opc.), nombre del negocio (opc.), dirección del negocio (opc.).
 
+La dirección ya no es un solo texto (pedido de Will, dic 2026): **Con nomenclatura** (tipo de vía*, número*, cruce*, placa*, cada uno con Sur/Este opcional; local/piso/apartamento, barrio, municipio* —viene «Ibagué»—, indicaciones, enlace de Google Maps) o **Sin nomenclatura** (municipio* y barrio/vereda o indicaciones). Muestra «Así queda» y el botón **Probar en el mapa** (Maps URLs, sin API key): usa el enlace pegado o busca vía, barrio, municipio, Tolima y Colombia.
+
 ## 10 · Usuarios — `mockup/10-usuarios/`
 
 Solo Super admin gestiona (Admin solo ve la lista). KPI (activos, roles). Buscador y filtro Activos. Tabla: usuario, correo, rol (pastilla), estado, Editar / Desactivar. Formulario **Nuevo usuario**: nombre, correo, rol, interruptor Activo ("El usuario recibe un enlace para crear su contraseña"). Tarjeta "Qué puede hacer cada rol" (debajo del listado). **Falta el rol Info en el mockup** (ver pendientes).

@@ -8,6 +8,7 @@ Combobox con autocompletar. Parámetros:
   autofocus  enfoca el campo al cargar (Despachos: el foco vuelve al buscador después de agregar)
   crear_url  si se pasa, ofrece «+ Crear cliente «…»» al final de la lista (cliente al vuelo)
   crear_tipo "cliente" (por defecto) o "proveedor": qué se crea al vuelo y qué campos pide
+  crear_direccion  al crear un cliente, ofrece «Agregar dirección» (pide form_direccion: un ClienteForm)
   nombre_texto  en modo valor, name para enviar también lo escrito (así el servidor nota un nombre
              escrito pero no elegido de la lista)
   etiqueta   texto para lectores de pantalla
@@ -16,7 +17,7 @@ Combobox con autocompletar. Parámetros:
 {% endcomment %}
 {% load formato %}
 <div class="combobox" x-data="combobox({ url: '{{ url }}', modo: '{{ modo|default:"valor" }}', enviar: {{ enviar|yesno:"true,false" }}, crearUrl: '{{ crear_url|default:"" }}', crearTipo: '{{ crear_tipo|default:"cliente" }}', {% if init_js %}{{ init_js }}{% else %}texto: '{{ texto|default:""|escapejs }}', valor: '{{ valor|default:""|escapejs }}', apodo: '{{ apodo|default:""|escapejs }}'{% endif %} })"
-     @click.outside="cerrar()" @keydown.escape="if (abierto) { $event.stopPropagation(); cerrar() }">
+     @click.outside="direccion || cerrar()" @keydown.escape="if (abierto) { $event.stopPropagation(); direccion || cerrar() }">
   <div class="combobox__campo">
     {% icono "buscar" %}
     <input type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
@@ -27,10 +28,10 @@ Combobox con autocompletar. Parámetros:
            @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)" @keydown.enter="enter($event)">
     <span class="pastilla pastilla--apodo pastilla--apodo-compacto combobox__apodo" x-show="valor && apodo" x-text="apodo" title="Apodo" x-cloak></span>
     {% if modo != "filtro" %}<input type="hidden" name="{{ nombre }}" :value="valor">{% endif %}
-    <button type="button" class="combobox__abrir" tabindex="-1" aria-label="Mostrar opciones" @click="abierto ? cerrar() : buscar()">{% icono "chevron" %}</button>
+    <button type="button" class="combobox__abrir" tabindex="-1" aria-label="Mostrar opciones" @click="direccion || (abierto ? cerrar() : buscar())">{% icono "chevron" %}</button>
   </div>
-  <div class="combobox__panel" x-show="abierto" x-cloak>
-    <ul class="combobox__lista" role="listbox" :id="$id('combobox') + '-lista'" aria-label="{{ etiqueta }}">
+  <div class="combobox__panel" :class="direccion && 'combobox__panel--flujo'" x-show="abierto" x-cloak>
+    <ul class="combobox__lista" x-show="!direccion" role="listbox" :id="$id('combobox') + '-lista'" aria-label="{{ etiqueta }}">
       <template x-for="(opcion, i) in opciones" :key="opcion.id">
         <li role="option" class="combobox__opcion" :id="$id('combobox') + '-op-' + i"
             :aria-selected="i === activo" @mousedown.prevent="elegir(opcion)" @mousemove="activo = i">
@@ -52,7 +53,8 @@ Combobox con autocompletar. Parámetros:
       {% endif %}
     </ul>
     {% if crear_url %}
-    <div class="combobox__crear" x-show="creando" x-cloak @keydown.enter.prevent.stop="crear()">
+    <div class="combobox__crear" x-show="creando" x-cloak @keydown.enter="enterAlCrear($event)"{% if crear_direccion %} data-exige-crear :data-creando="creando ? 'si' : 'no'"
+         @falta-crear="errorCrear = 'Primero toca «Crear y elegir» (o «Cancelar») para el cliente nuevo.'; $nextTick(() => $el.scrollIntoView({ block: 'end' }))"{% endif %}>
       <p class="combobox__crear-titulo">Nuevo {{ crear_tipo|default:"cliente" }}</p>
       <div class="combobox__crear-campos">
         {% if crear_tipo == "proveedor" %}
@@ -65,9 +67,18 @@ Combobox con autocompletar. Parámetros:
           <input type="text" x-model="nuevo.nombre_negocio" placeholder="Negocio (opcional)" aria-label="Nombre del negocio del cliente">
         {% endif %}
       </div>
-      <p class="campo__error" x-show="errorCrear" x-text="errorCrear"></p>
+      {% if crear_direccion %}
+        <button type="button" class="boton boton--borde boton--chico combobox__mas" x-show="!direccion" @click="direccion = true">+ Agregar dirección</button>
+        <template x-if="direccion">
+          <div class="combobox__direccion">
+            {% include "personas/_direccion_campos.html" with form=form_direccion etiqueta="" %}
+            <button type="button" class="boton boton--borde boton--chico combobox__mas" @click="direccion = false; errorCrear = ''">Quitar dirección</button>
+          </div>
+        </template>
+      {% endif %}
+      <p class="campo__error" x-show="errorCrear" x-text="errorCrear" role="alert"></p>
       <div class="combobox__crear-botones">
-        <button type="button" class="boton boton--borde boton--chico" @click="creando = false">Cancelar</button>
+        <button type="button" class="boton boton--borde boton--chico" @click="creando = false; direccion = false">Cancelar</button>
         <button type="button" class="boton boton--primario boton--chico" @click="crear()">Crear y elegir</button>
       </div>
     </div>

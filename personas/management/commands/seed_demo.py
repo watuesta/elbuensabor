@@ -68,7 +68,7 @@ class Command(BaseCommand):
         cliente_1 = self.crear(
             Cliente,
             {"primer_nombre": "Marta", "primer_apellido": "Díaz"},
-            {"telefono": "310 000 0001", "nombre_negocio": "Tienda La Esquina", "direccion_negocio": "Calle 10 # 5-20, Centro"},
+            {"telefono": "310 000 0001", "nombre_negocio": "Tienda La Esquina", "formato_direccion": "NOMENCLATURA", "via_tipo": "CALLE", "via_numero": "10", "via_cruce": "5", "via_placa": "20", "barrio": "Centro", "municipio": "Ibagué"},
             will,
         )
         cliente_2 = self.crear(Cliente, {"primer_nombre": "Pedro", "primer_apellido": "Ruiz"}, {}, gestion)

@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 from core.festivos import festivos_entre
 from core.paginacion import paginar
 from core.permisos import puede, requiere_permiso
+from personas.forms import ClienteForm
 from personas.models import Cliente, Empleado
 
 from . import servicios
@@ -172,6 +173,7 @@ def permisos_calendario(usuario):
         "puede_entregar": puede(usuario, "calendario", "entregar"),
         "puede_cancelar": puede(usuario, "calendario", "cancelar"),
         "puede_crear_cliente": puede(usuario, "clientes", "crear_rapido"),
+        "form_direccion": ClienteForm(),  # «Agregar dirección» al crear el cliente desde el buscador
     }
 
 

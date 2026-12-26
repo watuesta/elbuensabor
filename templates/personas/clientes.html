@@ -22,7 +22,7 @@
           <td><b>{{ item.nombre_completo }}</b></td>
           <td>{{ item.telefono|default:"—" }}</td>
           <td>{{ item.nombre_negocio|default:"—" }}</td>
-          <td>{{ item.direccion_negocio|default:"—" }}</td>
+          <td>{{ item.direccion|default:"—" }}</td>
           {% if puede_editar or puede_eliminar %}<td class="num">{% include "componentes/acciones_fila.html" %}</td>{% endif %}
         </tr>
       {% endfor %}
@@ -35,7 +35,8 @@
       <li class="tarjeta-item">
         <div class="tarjeta-item__datos">
           <b class="tarjeta-item__titulo">{{ item.nombre_completo }}</b>
-          {% if item.nombre_negocio %}<span class="tarjeta-item__meta">{{ item.nombre_negocio }}{% if item.direccion_negocio %} · {{ item.direccion_negocio }}{% endif %}</span>{% endif %}
+          {% if item.nombre_negocio %}<span class="tarjeta-item__meta">{{ item.nombre_negocio }}</span>{% endif %}
+          {% if item.direccion %}<span class="tarjeta-item__meta">{{ item.direccion }}</span>{% endif %}
           <span class="tarjeta-item__meta">{{ item.codigo }}{% if item.telefono %} · {{ item.telefono }}{% endif %}</span>
         </div>
         {% include "componentes/acciones_fila.html" %}

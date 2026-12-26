@@ -6,6 +6,8 @@ from django.db import models
 from core.codigos import ConCodigo
 from core.models import Auditable
 
+from .direcciones import url_busqueda, validar_enlace_maps
+
 
 class Persona(Auditable):
     """Nombres al estilo colombiano: dos nombres y dos apellidos, los segundos opcionales."""
@@ -85,12 +87,82 @@ class Empleado(ConCodigo, Persona):
         self.apodo = " ".join((self.apodo or "").split())
 
 
+class FormatoDireccion(models.TextChoices):
+    NOMENCLATURA = "NOMENCLATURA", "Con nomenclatura"
+    SIN_NOMENCLATURA = "SIN_NOMENCLATURA", "Sin nomenclatura"
+
+
+class TipoVia(models.TextChoices):
+    CALLE = "CALLE", "Calle"
+    CARRERA = "CARRERA", "Carrera"
+    AVENIDA = "AVENIDA", "Avenida"
+    AVENIDA_CALLE = "AVENIDA_CALLE", "Avenida Calle"
+    AVENIDA_CARRERA = "AVENIDA_CARRERA", "Avenida Carrera"
+    DIAGONAL = "DIAGONAL", "Diagonal"
+    TRANSVERSAL = "TRANSVERSAL", "Transversal"
+    CIRCULAR = "CIRCULAR", "Circular"
+    AUTOPISTA = "AUTOPISTA", "Autopista"
+
+
+class Sector(models.TextChoices):
+    SUR = "SUR", "Sur"
+    ESTE = "ESTE", "Este"
+
+
 class Cliente(ConCodigo, Persona):
     telefono = models.CharField("número de teléfono", max_length=20, blank=True)
     nombre_negocio = models.CharField("nombre del negocio", max_length=120, blank=True)
-    direccion_negocio = models.CharField("dirección del negocio", max_length=200, blank=True)
+    formato_direccion = models.CharField("formato de dirección", max_length=16, choices=FormatoDireccion.choices, blank=True)
+    via_tipo = models.CharField("tipo de vía", max_length=20, choices=TipoVia.choices, blank=True)
+    via_numero = models.CharField("número", max_length=30, blank=True)
+    via_numero_sector = models.CharField("Sur o Este del número", max_length=4, choices=Sector.choices, blank=True)
+    via_cruce = models.CharField("cruce", max_length=20, blank=True)
+    via_cruce_sector = models.CharField("Sur o Este del cruce", max_length=4, choices=Sector.choices, blank=True)
+    via_placa = models.CharField("placa", max_length=20, blank=True)
+    via_placa_sector = models.CharField("Sur o Este de la placa", max_length=4, choices=Sector.choices, blank=True)
+    complemento = models.CharField("local, piso o apartamento", max_length=80, blank=True)
+    barrio = models.CharField("barrio o vereda", max_length=80, blank=True)
+    municipio = models.CharField("municipio", max_length=60, blank=True)
+    indicaciones = models.CharField("indicaciones para llegar", max_length=200, blank=True)
+    enlace_maps = models.CharField("enlace de Google Maps", max_length=2000, blank=True, validators=[validar_enlace_maps])
 
     class Meta:
         verbose_name = "cliente"
         verbose_name_plural = "clientes"
         ordering = ["pk"]
+
+    @property
+    def _via(self):
+        """«Calle 15 # 10-44 Sur»."""
+        numero, cruce, placa = (
+            " ".join(filter(None, [getattr(self, campo), getattr(self, f"get_{campo}_sector_display")()]))
+            for campo in ("via_numero", "via_cruce", "via_placa")
+        )
+        return f"{self.get_via_tipo_display()} {numero} # {cruce}-{placa}"
+
+    @property
+    def direccion(self):
+        """La dirección como se muestra; vacío si el cliente no tiene."""
+        if self.formato_direccion == FormatoDireccion.NOMENCLATURA:
+            partes = [self._via, self.complemento, self.barrio, self.municipio]
+        elif self.formato_direccion == FormatoDireccion.SIN_NOMENCLATURA:
+            partes = [self.complemento, self.barrio]
+            if not any(partes):
+                partes = ["Sin nomenclatura"]
+            partes.append(self.municipio)
+        else:
+            return ""
+        return ", ".join(filter(None, partes))
+
+    @property
+    def url_mapa(self):
+        """El enlace pegado o una búsqueda en Google Maps; vacío si no hay con qué ubicarlo."""
+        if not self.formato_direccion:
+            return ""
+        if self.enlace_maps:
+            return self.enlace_maps
+        # Sin el local o apartamento: suele confundir la búsqueda.
+        via = self._via if self.formato_direccion == FormatoDireccion.NOMENCLATURA else ""
+        if not via and not self.barrio:
+            return ""  # solo con el municipio llevaría al centro de la ciudad, no donde el cliente
+        return url_busqueda(", ".join(filter(None, [via, self.barrio, self.municipio, "Tolima", "Colombia"])))

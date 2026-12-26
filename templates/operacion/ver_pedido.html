@@ -7,7 +7,8 @@
     <div><dt>PRODUCTO</dt><dd>{{ pedido.producto.nombre }}</dd></div>
     <div><dt>CANTIDAD</dt><dd>{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }}{% if ver_montos %} · <span class="dinero">{{ pedido.valor|cop }}</span>{% endif %}</dd></div>
     <div><dt>CLIENTE</dt><dd>{{ pedido.cliente.nombre_completo }}{% if pedido.cliente.nombre_negocio %} · {{ pedido.cliente.nombre_negocio }}{% endif %}</dd></div>
-    {% if pedido.cliente.direccion_negocio %}<div><dt>DIRECCIÓN</dt><dd>{% include "operacion/_direccion.html" with direccion=pedido.cliente.direccion_negocio %}</dd></div>{% endif %}
+    {% if pedido.cliente.direccion %}<div><dt>DIRECCIÓN</dt><dd>{% include "operacion/_direccion.html" with cliente=pedido.cliente %}</dd></div>{% endif %}
+    {% if pedido.cliente.formato_direccion and pedido.cliente.indicaciones %}<div><dt>INDICACIONES</dt><dd>{{ pedido.cliente.indicaciones }}</dd></div>{% endif %}
     <div><dt>REPARTIDOR</dt><dd>{% if pedido.empleado %}{{ pedido.empleado.nombre_con_apodo }}{% else %}<span class="sin-repartidor">Sin repartidor</span>{% endif %}</dd></div>
     <div><dt>ESTADO</dt><dd>
       {% if pedido.estado == "ACTIVO" %}<span class="pastilla pastilla--arepas">ACTIVO</span>
