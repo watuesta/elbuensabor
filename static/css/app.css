@@ -761,6 +761,10 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   font: 500 14px var(--fuente-texto); background: #fff; min-width: 0;
 }
 .combobox__crear-botones { display: flex; justify-content: flex-end; gap: 8px; }
+/* Con la dirección abierta el recuadro deja de flotar: se desplaza con el popup. */
+.combobox__panel--flujo { position: static; margin-top: 6px; box-shadow: none; }
+.combobox__mas { align-self: flex-start; }
+.combobox__direccion { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 @media (max-width: 1199px) {
   .pedido, .pedidos__cabeza { grid-template-columns: 64px minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, 1.5fr) 120px; }
@@ -1862,4 +1866,33 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
 @media (max-width: 767px) {
   :root .dinero--destacado { font-size: 36px; }
   :root .tabla--compacta .dinero { font-size: 15px; }
+}
+
+/* Clientes: dirección por campos (personas/_direccion_campos.html). */
+.direccion-cliente { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--borde); }
+.direccion-cliente__titulo { margin: 0; font-size: 15px; font-weight: 700; color: var(--vinotinto-900); }
+.direccion-cliente__bloque { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.direccion-cliente__numero { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.direccion-cliente__numero > .campo:first-child { flex: 1 1 0; }
+.direccion-cliente .direccion-cliente__sector { flex: 0 0 76px; }
+.direccion-cliente .direccion-cliente__sector select { padding: 0 4px; }
+.direccion-cliente__via { display: grid; grid-template-columns: 1.1fr 1.3fr 1.3fr 1.3fr; gap: 14px 10px; align-items: start; }
+.direccion-cliente__par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.direccion-cliente .campo, .direccion-cliente .campo input, .direccion-cliente .campo select { min-width: 0; }
+.direccion-vista {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 14px; background: var(--fondo); border: 1px solid var(--borde); border-radius: var(--radio);
+}
+.direccion-vista__texto { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .direccion-cliente__via { grid-template-columns: minmax(0, 1fr); }
+  .direccion-cliente__par { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* La misma dirección dentro del buscador (crear cliente al programar): recuadro angosto. */
+.combobox__crear .direccion-cliente__via { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.combobox__crear .direccion-cliente .segmentado__opcion span { height: 48px; padding: 0 4px; text-align: center; line-height: 1.15; }
+.combobox__crear .direccion-vista { background: #fff; }
+@media (max-width: 767px) {
+  .combobox__crear .direccion-cliente__via { grid-template-columns: minmax(0, 1fr); }
 }

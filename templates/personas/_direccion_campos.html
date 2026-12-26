@@ -1,0 +1,43 @@
+{% comment %}
+Dirección del cliente por campos (popup de Clientes).
+La vista previa es solo en pantalla (app.js: direccionCliente); lo que se guarda lo arma el servidor.
+{% endcomment %}
+{{ form.datos_direccion|json_script:"datos-direccion" }}
+<div class="direccion-cliente campo--ancho" x-data="direccionCliente(JSON.parse(document.getElementById('datos-direccion').textContent))">
+  <p class="direccion-cliente__titulo">Dirección del negocio <span class="opcional">(opcional)</span></p>
+
+  <div class="segmentado" role="radiogroup" aria-label="Formato de la dirección">
+    {% for radio in form.formato_direccion %}
+      <label class="segmentado__opcion">
+        <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" x-model="formato_direccion"{% if radio.data.selected %} checked{% endif %}>
+        <span>{{ radio.choice_label }}</span>
+      </label>
+    {% endfor %}
+  </div>
+
+  <div class="direccion-cliente__via" x-show="!sinNomenclatura">
+    {% include "componentes/campo.html" with campo=form.via_tipo obligatorio=True %}
+    {% include "personas/_direccion_numero.html" with campo=form.via_numero etiqueta="Número" sector=form.via_numero_sector de="del número" %}
+    {% include "personas/_direccion_numero.html" with campo=form.via_cruce etiqueta="# Cruce" sector=form.via_cruce_sector de="del cruce" %}
+    {% include "personas/_direccion_numero.html" with campo=form.via_placa etiqueta="- Placa" sector=form.via_placa_sector de="de la placa" %}
+  </div>
+  <p class="campo__ayuda" x-show="sinNomenclatura" x-cloak>Escribe al menos el barrio o vereda, o las indicaciones para llegar.</p>
+
+  <div class="direccion-cliente__par">
+    {% include "componentes/campo.html" with campo=form.complemento %}
+    {% include "componentes/campo.html" with campo=form.barrio %}
+    {% include "componentes/campo.html" with campo=form.municipio obligatorio=True %}
+    {% include "componentes/campo.html" with campo=form.indicaciones %}
+  </div>
+  {% include "componentes/campo.html" with campo=form.enlace_maps %}
+
+  <div class="direccion-vista">
+    <span class="campo__etiqueta">Así queda</span>
+    <p class="direccion-vista__texto" x-text="texto || 'Completa los datos para ver la dirección.'" aria-live="polite"></p>
+    <p class="campo__ayuda" x-show="sinNomenclatura && !url && !barrio.trim()" x-cloak>Para probarla en el mapa, escribe el barrio o pega el enlace.</p>
+    <p class="campo__error" x-show="sectorContradictorio" x-cloak>Hay un Sur o Este distinto al del selector: deja solo uno.</p>
+    <p class="campo__error" x-show="enlaceErrado" x-cloak>El enlace no es de Google Maps.</p>
+    <a class="boton boton--borde boton--chico" x-show="url" x-cloak :href="url" target="_blank" rel="noopener noreferrer">Probar en el mapa</a>
+    <button type="button" class="boton boton--borde boton--chico" x-show="!url" disabled>Probar en el mapa</button>
+  </div>
+</div>

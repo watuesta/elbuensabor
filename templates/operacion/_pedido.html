@@ -12,7 +12,7 @@
   <span class="pedido__entrega"><b>{{ pedido.fecha_entrega|date:"D j b"|capfirst }}</b><span class="pedido__hora">{{ pedido.hora_entrega|time:"g:i a" }}</span></span>
   <div class="pedido__destino">
     <span class="pedido__cliente"><span class="pedido__rotulo">Cliente</span><span>{{ pedido.cliente.nombre_completo }}</span></span>
-    {% if pedido.cliente.direccion_negocio %}<span class="pedido__direccion"><span class="pedido__rotulo">Dirección</span>{% include "operacion/_direccion.html" with direccion=pedido.cliente.direccion_negocio %}</span>{% endif %}
+    {% if pedido.cliente.direccion %}<span class="pedido__direccion"><span class="pedido__rotulo">Dirección</span>{% include "operacion/_direccion.html" with cliente=pedido.cliente %}</span>{% endif %}
   </div>
   <span class="pedido__empleado"><span class="pedido__rotulo">Repartidor</span><span>{% if pedido.empleado %}{{ pedido.empleado.nombre_completo }}{% include "componentes/apodo.html" with apodo=pedido.empleado.apodo compacto=True %}{% else %}<span class="sin-repartidor">Sin repartidor</span>{% endif %}</span></span>
   <span class="pedido__estado">

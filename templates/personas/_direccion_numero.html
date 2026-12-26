@@ -1,0 +1,9 @@
+{% comment %}Número, cruce o placa con su selector Sur / Este al lado.{% endcomment %}
+<div class="direccion-cliente__numero">
+  {% include "componentes/campo.html" with obligatorio=True %}
+  <div class="campo direccion-cliente__sector{% if sector.errors %} campo--error{% endif %}">
+    <label class="campo__etiqueta" for="{{ sector.id_for_label }}">Sur/Este<span class="visualmente-oculto"> {{ de }}</span></label>
+    {{ sector }}
+    {% for error in sector.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+  </div>
+</div>

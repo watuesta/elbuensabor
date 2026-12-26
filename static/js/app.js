@@ -379,3 +379,78 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 });
+
+// Clientes: vista previa de la dirección por campos y enlace para probarla en el mapa.
+// Repite las reglas de personas/direcciones.py y Cliente.direccion / url_mapa: cambiar las dos.
+document.addEventListener("alpine:init", () => {
+  const limpio = (valor) => String(valor ?? "").trim().replace(/\s+/g, " ");
+  const parte = (valor) => limpio(valor).replace(/^[#\- ]+|[#\- ]+$/g, "");
+  // "44 Sur" escrito en la casilla cuenta como "44" + Sur.
+  const conSector = (valor, sector) => {
+    const numero = parte(valor);
+    const escrito = numero.match(/^(.*\d.*?)\s*(?<![a-z])(sur|este)\.?$/i);
+    const base = escrito ? parte(escrito[1]) : numero;
+    const lado = sector || (escrito ? escrito[2].toUpperCase() : "");
+    return [base, lado && nombreVia(lado)].filter(Boolean).join(" ");
+  };
+  // "AVENIDA_CALLE" -> "Avenida Calle"
+  const nombreVia = (tipo) => tipo.split("_").map((p) => p[0] + p.slice(1).toLowerCase()).join(" ");
+  const busqueda = (texto) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(texto);
+  const esEnlaceMaps = (valor) => {
+    // Sobre el texto tal cual, como el servidor: `new URL` perdona «:443», «https:dominio» o «..».
+    const crudo = valor.match(/^https:\/\/([^\/?#]*)([^?#]*)/i);
+    if (!crudo || /[:@]/.test(crudo[1]) || /\.\.|%2e/i.test(crudo[2])) return false;
+    let url;
+    try { url = new URL(valor); } catch (e) { return false; }
+    if (url.protocol !== "https:" || url.port || url.username || /[\s\\]/.test(valor)) return false;
+    if (url.hostname === "maps.app.goo.gl") return url.pathname.length > 1;
+    if (url.hostname === "goo.gl") return url.pathname.startsWith("/maps/");
+    if (/^maps\.google\.com(\.co)?$/.test(url.hostname) && url.pathname === "/") return url.search.length > 1;
+    return /^((www|maps)\.)?google\.com(\.co)?$/.test(url.hostname) && /^\/maps(\/|$)/.test(url.pathname);
+  };
+
+  window.Alpine.data("direccionCliente", (datos) => ({
+    ...datos,
+    get sinNomenclatura() { return this.formato_direccion === "SIN_NOMENCLATURA"; },
+    get via() {
+      const numero = conSector(this.via_numero, this.via_numero_sector);
+      const cruce = conSector(this.via_cruce, this.via_cruce_sector);
+      const placa = conSector(this.via_placa, this.via_placa_sector);
+      if (!this.via_tipo && !numero && !cruce && !placa) return "";
+      const tipo = this.via_tipo ? nombreVia(this.via_tipo) : "";
+      return limpio(`${tipo} ${numero}${cruce || placa ? ` # ${cruce}-${placa}` : ""}`);
+    },
+    get texto() {
+      const lugar = [this.complemento, this.barrio].map(limpio);
+      if (this.sinNomenclatura) {
+        if (!lugar.some(Boolean) && !limpio(this.indicaciones)) return "";
+        return [...(lugar.some(Boolean) ? lugar : ["Sin nomenclatura"]), limpio(this.municipio)].filter(Boolean).join(", ");
+      }
+      if (!this.via && !lugar.some(Boolean)) return "";
+      return [this.via, ...lugar, limpio(this.municipio)].filter(Boolean).join(", ");
+    },
+    // «44 Sur» escrito y «Este» en el selector: el servidor no lo guarda.
+    get sectorContradictorio() {
+      if (this.sinNomenclatura) return false;
+      return ["via_numero", "via_cruce", "via_placa"].some((campo) => {
+        const escrito = parte(this[campo]).match(/^.*\d.*?\s*(?<![a-z])(sur|este)\.?$/i);
+        const lado = this[`${campo}_sector`];
+        return Boolean(escrito && lado && escrito[1].toUpperCase() !== lado);
+      });
+    },
+    get completa() {
+      if (!limpio(this.municipio)) return false;
+      if (this.sinNomenclatura) return Boolean(limpio(this.barrio) || limpio(this.indicaciones));
+      return Boolean(this.via_tipo && parte(this.via_numero) && parte(this.via_cruce) && parte(this.via_placa));
+    },
+    get enlaceErrado() { return Boolean(limpio(this.enlace_maps)) && !esEnlaceMaps(limpio(this.enlace_maps)); },
+    get url() {
+      const enlace = limpio(this.enlace_maps);
+      if (enlace) return this.enlaceErrado ? "" : enlace;
+      if (!this.completa || this.sectorContradictorio) return "";
+      const via = this.sinNomenclatura ? "" : this.via;
+      if (!via && !limpio(this.barrio)) return "";
+      return busqueda([via, limpio(this.barrio), limpio(this.municipio), "Tolima", "Colombia"].filter(Boolean).join(", "));
+    },
+  }));
+});

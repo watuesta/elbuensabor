@@ -119,12 +119,39 @@ class VistasCalendarioTests(BaseCalendario):
         lista, popup = reverse("calendario"), reverse("pedido_ver", args=[pedido.pk])
         self.assertNotContains(self.client.get(lista, mes), "google.com/maps")
 
-        Cliente.objects.filter(pk=self.cliente.pk).update(direccion_negocio="Cra 5 # 10-20")
-        enlace = "https://www.google.com/maps/search/?api=1&amp;query=Cra%205%20%23%2010-20"
+        Cliente.objects.filter(pk=self.cliente.pk).update(
+            formato_direccion="NOMENCLATURA", via_tipo="CARRERA", via_numero="5", via_cruce="10", via_placa="20", municipio="Ibagué"
+        )
+        enlace = "https://www.google.com/maps/search/?api=1&amp;query=Carrera%205%20%23%2010-20%2C%20Ibagu%C3%A9%2C%20Tolima%2C%20Colombia"
         for usuario in (self.gestion, self.info):  # Info también la ve
             self.client.force_login(usuario)
             self.assertContains(self.client.get(lista, mes), enlace)
             self.assertContains(self.client.get(popup), enlace)
+
+    def test_direccion_por_campos_e_indicaciones_en_el_detalle(self):
+        pedido = self.pedido()
+        Cliente.objects.filter(pk=self.cliente.pk).update(
+            formato_direccion="SIN_NOMENCLATURA", barrio="Vereda Ejemplo", municipio="Ibagué", indicaciones="Portón verde"
+        )
+        mes = {"mes": pedido.fecha_entrega.strftime("%Y-%m")}
+        for usuario in (self.gestion, self.info):
+            self.client.force_login(usuario)
+            lista = self.client.get(reverse("calendario"), mes)
+            self.assertContains(lista, "Vereda Ejemplo, Ibagué")
+            self.assertNotContains(lista, "Portón verde")
+            self.assertContains(self.client.get(reverse("pedido_ver", args=[pedido.pk])), "Portón verde")
+
+    def test_el_pedido_abre_el_enlace_pegado(self):
+        pedido = self.pedido()
+        Cliente.objects.filter(pk=self.cliente.pk).update(
+            formato_direccion="SIN_NOMENCLATURA", barrio="Centro", municipio="Ibagué", enlace_maps="https://maps.app.goo.gl/AbC123"
+        )
+        mes = {"mes": pedido.fecha_entrega.strftime("%Y-%m")}
+        for usuario in (self.gestion, self.info):
+            self.client.force_login(usuario)
+            for respuesta in (self.client.get(reverse("calendario"), mes), self.client.get(reverse("pedido_ver", args=[pedido.pk]))):
+                self.assertContains(respuesta, 'href="https://maps.app.goo.gl/AbC123"')
+                self.assertNotContains(respuesta, "maps/search")
 
     def test_programar_pedido(self):
         self.client.force_login(self.gestion)
