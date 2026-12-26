@@ -7,15 +7,16 @@
     <div><dt>PRODUCTO</dt><dd>{{ pedido.producto.nombre }}</dd></div>
     <div><dt>CANTIDAD</dt><dd>{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }}{% if ver_montos %} · <span class="dinero">{{ pedido.valor|cop }}</span>{% endif %}</dd></div>
     <div><dt>CLIENTE</dt><dd>{{ pedido.cliente.nombre_completo }}{% if pedido.cliente.nombre_negocio %} · {{ pedido.cliente.nombre_negocio }}{% endif %}</dd></div>
-    <div><dt>EMPLEADO</dt><dd>{% if pedido.empleado %}{{ pedido.empleado.nombre_con_apodo }}{% else %}<span class="sin-repartidor">Sin repartidor</span>{% endif %}</dd></div>
+    {% if pedido.cliente.direccion_negocio %}<div><dt>DIRECCIÓN</dt><dd>{% include "operacion/_direccion.html" with direccion=pedido.cliente.direccion_negocio %}</dd></div>{% endif %}
+    <div><dt>REPARTIDOR</dt><dd>{% if pedido.empleado %}{{ pedido.empleado.nombre_con_apodo }}{% else %}<span class="sin-repartidor">Sin repartidor</span>{% endif %}</dd></div>
     <div><dt>ESTADO</dt><dd>
       {% if pedido.estado == "ACTIVO" %}<span class="pastilla pastilla--arepas">ACTIVO</span>
-      {% elif pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ENTREGADO</span>
+      {% elif pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ASIGNADO</span>
       {% else %}<span class="pastilla pastilla--inactivo">CANCELADO</span>{% endif %}
     </dd></div>
     <div><dt>REGISTRADO POR</dt><dd>{{ pedido.creado_por.firma }}</dd></div>
     {% if pedido.entregado_en %}
-      <div><dt>ENTREGADO AL EMPLEADO</dt><dd>{{ pedido.entregado_en|date:"j b Y" }} · {{ pedido.entregado_en|time:"g:i a" }} por {{ pedido.entregado_por }}</dd></div>
+      <div><dt>ASIGNADO AL REPARTIDOR</dt><dd>{{ pedido.entregado_en|date:"j b Y" }} · {{ pedido.entregado_en|time:"g:i a" }} por {{ pedido.entregado_por }}</dd></div>
     {% endif %}
   </dl>
   {% if pedido.estado == "ENTREGADO" %}

@@ -112,6 +112,20 @@ class VistasCalendarioTests(BaseCalendario):
         self.assertContains(pagina, f'aria-label="Filtrar por estado" {sin_recargar}')
         self.assertContains(pagina, f'aria-label="Vistas del calendario" {sin_recargar}')
 
+    def test_direccion_del_cliente_en_la_lista_y_el_popup(self):
+        pedido = self.pedido()
+        self.client.force_login(self.gestion)
+        mes = {"mes": pedido.fecha_entrega.strftime("%Y-%m")}
+        lista, popup = reverse("calendario"), reverse("pedido_ver", args=[pedido.pk])
+        self.assertNotContains(self.client.get(lista, mes), "google.com/maps")
+
+        Cliente.objects.filter(pk=self.cliente.pk).update(direccion_negocio="Cra 5 # 10-20")
+        enlace = "https://www.google.com/maps/search/?api=1&amp;query=Cra%205%20%23%2010-20"
+        for usuario in (self.gestion, self.info):  # Info también la ve
+            self.client.force_login(usuario)
+            self.assertContains(self.client.get(lista, mes), enlace)
+            self.assertContains(self.client.get(popup), enlace)
+
     def test_programar_pedido(self):
         self.client.force_login(self.gestion)
         respuesta = self.client.post(reverse("pedido_programar"), self.datos(), HTTP_HX_REQUEST="true")
@@ -168,7 +182,7 @@ class VistasCalendarioTests(BaseCalendario):
         entregado = self.pedido()
         servicios.entregar_al_empleado(entregado, self.gestion)
         self.pedido(dias=6)  # activo: no va en Despachados
-        despachados = self.client.get(reverse("calendario"), {"vista": "despachados"})
+        despachados = self.client.get(reverse("calendario"), {"vista": "asignados"})
         self.assertEqual(list(despachados.context["despachados"]), [entregado])
 
     def test_filtros_de_la_lista(self):
@@ -395,7 +409,7 @@ class FiltroPorDefectoTests(BaseCalendario):
                 self.assertEqual(pagina.context["estado"], "activos")
                 self.assertEqual(list(pagina.context["pedidos"]), [activo])
         html = pagina.content.decode()
-        posiciones = [html.index(f">{texto} (") for texto in ("Activos", "Entregados", "Cancelados", "Todos")]
+        posiciones = [html.index(f">{texto} (") for texto in ("Activos", "Asignados", "Cancelados", "Todos")]
         self.assertEqual(posiciones, sorted(posiciones))
         todos = self.client.get(reverse("calendario"), {"mes": mes, "estado": "todos"})
         self.assertCountEqual(todos.context["pedidos"], [activo, entregado])
@@ -440,7 +454,7 @@ class PedidoSinRepartidorTests(BaseCalendario):
         for cabeceras in (self.HTMX, {}):  # popup con HTMX; página completa sin JavaScript
             with self.subTest(cabeceras=cabeceras):
                 respuesta = self.client.post(reverse("pedido_entregar", args=[pedido.pk]), **cabeceras)
-                self.assertContains(respuesta, "Debes asignar un repartidor")
+                self.assertContains(respuesta, "Elige un repartidor antes de asignar")
                 self.assertContains(respuesta, reverse("pedido_editar", args=[pedido.pk]) + "?enfocar=empleado")
                 self.assertNotIn("HX-Redirect", respuesta)
         pedido.refresh_from_db()

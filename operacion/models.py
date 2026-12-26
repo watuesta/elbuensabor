@@ -16,7 +16,7 @@ class Pedido(ConCodigo, Auditable):
 
     class Estado(models.TextChoices):
         ACTIVO = "ACTIVO", "Activo"
-        ENTREGADO = "ENTREGADO", "Entregado"
+        ENTREGADO = "ENTREGADO", "Asignado"  # se le asignó al repartidor
         CANCELADO = "CANCELADO", "Cancelado"
 
     producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="pedidos")
@@ -26,10 +26,10 @@ class Pedido(ConCodigo, Auditable):
     fecha_entrega = models.DateField("fecha de entrega")
     hora_entrega = models.TimeField("hora de entrega")
     cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="pedidos")
-    # Vacío = sin repartidor todavía: se puede programar así, pero no entregar (servicios.entregar_al_empleado).
+    # Vacío = sin repartidor todavía: se puede programar así, pero no asignar (servicios.entregar_al_empleado).
     empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="pedidos", null=True, blank=True)
     estado = models.CharField("estado", max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
-    entregado_en = models.DateTimeField("entregado al empleado en", null=True, blank=True)
+    entregado_en = models.DateTimeField("asignado al repartidor en", null=True, blank=True)
     entregado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
@@ -124,7 +124,7 @@ class DespachoItem(Auditable):
     # Lo que el repartidor trajo de vuelta (Entregas, paso 1). Nunca más de lo entregado.
     devuelto = models.DecimalField("devuelto", max_digits=9, decimal_places=2, default=Decimal("0"))
     origen = models.CharField("origen", max_length=12, choices=Origen.choices, default=Origen.MANUAL)
-    # Si vino del calendario («Entregar al empleado»), el pedido que lo originó.
+    # Si vino del calendario («Asignar al repartidor»), el pedido que lo originó.
     pedido = models.OneToOneField(
         Pedido, on_delete=models.SET_NULL, null=True, blank=True, related_name="item_despacho"
     )

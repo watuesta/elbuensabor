@@ -12,8 +12,9 @@
           <span class="pedido-dia__datos">
             <b>{{ pedido.codigo }} {{ pedido.producto.nombre }}</b>
             <span class="tenue texto-chico">{{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} · {{ pedido.cliente.nombre_completo }} → {% if pedido.empleado %}{{ pedido.empleado.nombre_pila }}{% if pedido.empleado.apodo %} ({{ pedido.empleado.apodo }}){% endif %}{% else %}Sin repartidor{% endif %}</span>
+            {% if pedido.cliente.direccion_negocio %}<span class="tenue texto-chico">{{ pedido.cliente.direccion_negocio }}</span>{% endif %}
           </span>
-          {% if pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ENTREGADO</span>{% else %}<span class="pastilla pastilla--arepas">ACTIVO</span>{% endif %}
+          {% if pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ASIGNADO</span>{% else %}<span class="pastilla pastilla--arepas">ACTIVO</span>{% endif %}
         </button>
       </li>
     {% empty %}

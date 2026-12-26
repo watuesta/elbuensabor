@@ -727,6 +727,10 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .pedido__entrega b { font-weight: 600; }
 .pedido__hora { font-size: 12px; color: var(--texto-suave); }
 .pedido__cliente, .pedido__empleado { overflow-wrap: anywhere; }
+.pedido__destino { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pedido__direccion { font-size: 13px; overflow-wrap: anywhere; }
+.direccion { color: var(--vinotinto); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.pedido__rotulo, .pedidos__cabeza__y-cliente { display: none; }  /* en escritorio los nombran las columnas */
 .sin-repartidor { color: var(--vinotinto); font-weight: 600; }
 .pedido__id { white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--texto-suave); }
 .pedido__producto { display: flex; flex-direction: column; gap: 2px; }
@@ -759,9 +763,22 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .combobox__crear-botones { display: flex; justify-content: flex-end; gap: 8px; }
 
 @media (max-width: 1199px) {
-  .pedido, .pedidos__cabeza { grid-template-columns: 64px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 120px; }
-  .pedido__cliente, .pedidos__cabeza__cliente, .pedidos__cabeza__acciones { display: none; }
+  .pedido, .pedidos__cabeza { grid-template-columns: 64px minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, 1.5fr) 120px; }
+  .pedidos__cabeza__cliente, .pedidos__cabeza__acciones { display: none; }
+  .pedidos__cabeza__y-cliente { display: inline; }
   .pedido__acciones { grid-column: 2 / -1; justify-content: flex-start; }
+}
+/* Tablet: repartidor, cliente y dirección apilados en la misma columna. */
+@media (768px <= width <= 1199px) {
+  .pedido__id, .pedido__producto, .pedido__entrega, .pedido__estado { grid-row: 1 / span 2; }
+  .pedido__id { grid-column: 1; }
+  .pedido__producto { grid-column: 2; }
+  .pedido__entrega { grid-column: 3; }
+  .pedido__estado { grid-column: 5; }
+  .pedido__empleado { grid-column: 4; grid-row: 1; }
+  .pedido__destino { grid-column: 4; grid-row: 2; }
+  .pedido__acciones { grid-row: 3; }
+  .pedido__rotulo { display: inline; margin-right: 6px; font-size: 12px; color: var(--texto-suave); }
 }
 
 /* Tablet y móvil: la columna de resumen de Finanzas va debajo del listado. */
@@ -935,11 +952,17 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   .pedido__hora::before { content: "· "; }
   .pedido__estado { grid-column: 3; grid-row: 1; }
   .pedido__producto { grid-column: 1 / -1; }
-  .pedido__cliente, .pedido__empleado { display: none; }
-  .pedido__ruta.solo-movil { display: block; grid-column: 1 / -1; font-size: 13px; color: var(--texto-suave); }
+  /* Repartidor, cliente y dirección: cada uno en su línea, con su rótulo. */
+  .pedido__empleado, .pedido__destino { grid-column: 1 / -1; font-size: 14px; }
+  .pedido__empleado { order: 1; margin-top: 4px; }
+  .pedido__destino { order: 2; gap: 4px; }
+  .pedido__empleado, .pedido__cliente, .pedido__direccion { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 14px; }
+  .pedido__rotulo { display: inline; font-size: 12px; color: var(--texto-suave); }
+  .pedido__acciones { order: 3; }
   .pedido__acciones { grid-column: 1 / -1; justify-content: stretch; margin-top: 6px; }
   .pedido__acciones form:first-child { flex: 1 1 0; }
-  .pedido__acciones form:first-child .boton { width: 100%; height: 48px; font-size: 15px; }
+  .pedido__acciones form:first-child .boton { width: 100%; height: 48px; padding: 0 8px; font-size: 14px; }
+  .pedido__acciones form:first-child .icono { display: none; }  /* para que el texto quepa en una línea */
   .pedido__acciones .boton-icono { width: 48px; height: 48px; }
   .encabezado__acciones { width: 100%; }
   .filtro-fecha, .filtro-fecha__campo, .filtro-fecha input[type="date"] { width: 100%; }
