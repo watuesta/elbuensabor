@@ -172,6 +172,17 @@ class ClienteRapidoDireccionTests(TestCase):
         self.assertEqual(self.crear().status_code, 201)
         self.assertEqual(Cliente.objects.get().direccion, "")
 
+    def test_solo_programar_pedido_ofrece_agregar_direccion(self):
+        popup = self.client.get(reverse("pedido_programar"), HTTP_HX_REQUEST="true")
+        self.assertContains(popup, "+ Agregar dirección")
+        self.assertContains(popup, 'name="via_tipo"')
+        for rotulo in ("Tipo de vía", "Barrio o vereda", "Municipio"):  # no el rótulo del buscador
+            self.assertContains(popup, rotulo)
+        self.client.force_login(crear_usuario(Usuario.Rol.GESTION))
+        venta = self.client.get(reverse("venta_nueva"), HTTP_HX_REQUEST="true")
+        self.assertContains(venta, "combobox__crear")
+        self.assertNotContains(venta, "Agregar dirección")
+
 
 class MigracionDireccionTests(TransactionTestCase):
     """0005: el «Sur» escrito pasa al selector y ningún texto libre se pierde."""

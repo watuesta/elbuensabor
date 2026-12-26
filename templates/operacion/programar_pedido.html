@@ -54,7 +54,7 @@
       <span class="campo__etiqueta">Cliente al que se entrega<span class="obligatorio" aria-hidden="true">*</span></span>
       {% url 'buscar_clientes' as url_clientes %}
       {% if puede_crear_cliente %}{% url 'cliente_rapido' as url_crear_cliente %}{% endif %}
-      {% include "componentes/combobox.html" with url=url_clientes nombre="cliente" modo="valor" texto=cliente_sel.nombre_completo valor=cliente_sel.pk etiqueta="Cliente" placeholder="Busca por nombre o negocio…" crear_url=url_crear_cliente %}
+      {% include "componentes/combobox.html" with url=url_clientes nombre="cliente" modo="valor" texto=cliente_sel.nombre_completo valor=cliente_sel.pk etiqueta="Cliente" placeholder="Busca por nombre o negocio…" crear_url=url_crear_cliente crear_direccion=puede_crear_cliente %}
       {% if puede_crear_cliente %}<p class="campo__ayuda">Si no existe, escríbelo y elige «Crear cliente…».</p>{% endif %}
       {% for error in form.cliente.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
     </div>
