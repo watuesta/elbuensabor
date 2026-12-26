@@ -166,7 +166,7 @@ def _cantidad_texto(cantidad):
 
 def cuentas_recibidas(desde, hasta, hoy):
     columnas = [Columna("Recibido el", FECHA), Columna("Vendedor"), Columna("Días"), Columna("Vendido", PESOS),
-                Columna("Créditos", PESOS), Columna("Ganancia", PESOS), Columna("Ganancia"),
+                Columna("Créditos", PESOS), Columna("Ganancia", PESOS),
                 Columna("Créditos anteriores cobrados", PESOS), Columna("Dinero a recibir", PESOS), Columna("Recibido", PESOS),
                 Columna("Medio"), Columna("Diferencia", PESOS), Columna("Corrección")]
     recepciones = (
@@ -178,11 +178,10 @@ def cuentas_recibidas(desde, hasta, hoy):
     filas = []
     for r in recepciones:
         cuentas = sorted(r.cuentas.all(), key=lambda c: c.despacho.fecha)
-        modos = {c.get_comision_modo_display() for c in cuentas}
         filas.append([
             r.creado_en.date(), r.vendedor.nombre_con_apodo, ", ".join(f"{c.despacho.fecha:%d/%m}" for c in cuentas),
             sum(c.total_vendido or 0 for c in cuentas), sum(c.total_creditos or 0 for c in cuentas),
-            sum(c.comision or 0 for c in cuentas), " / ".join(sorted(modos)),
+            sum(c.comision or 0 for c in cuentas),
             r.total_creditos_cobrados, r.dinero_esperado, r.monto_recibido, r.get_medio_pago_display(), r.diferencia,
             " · ".join(x.comentario for x in r.reaperturas.all()),
         ])

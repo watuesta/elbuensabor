@@ -249,7 +249,6 @@ document.addEventListener("htmx:beforeSwap", (evento) => {
 document.addEventListener("alpine:init", () => {
   window.Alpine.data("cierreCuenta", (datos) => ({
     cuentas: datos.cuentas,
-    modo: datos.modo,
     monto: datos.monto,
     medio: datos.medio,
     efectivo: datos.efectivo,
@@ -261,7 +260,7 @@ document.addEventListener("alpine:init", () => {
     // Entrega reabierta: conserva lo escrito si la página se recarga (guardar una devolución, un crédito…).
     init() {
       if (!datos.recordar) return;
-      const campos = ["modo", "monto", "medio", "efectivo", "transferencia", "cobrar"];
+      const campos = ["monto", "medio", "efectivo", "transferencia", "cobrar"];
       try {
         const escrito = JSON.parse(sessionStorage.getItem(datos.recordar) || "{}");
         campos.forEach((campo) => { if (campo in escrito) this[campo] = escrito[campo]; });
@@ -300,9 +299,9 @@ document.addEventListener("alpine:init", () => {
     get creditos() { return this.cuentas.reduce((s, c) => s + c.creditos, 0); },
     get comision() { return this.cuentas.reduce((s, c) => s + this.comisionDe(c), 0); },
     get cobrado() { return this.cuentas.reduce((s, c) => s + this.cobradoDe(c), 0); },
-    // Con «Pagar hoy» se queda su ganancia de todo lo cobrado (varios días juntos: del total), hasta
-    // donde alcance; el resto se acumula. El servidor reparte igual (entregas.repartir_ganancia_de_hoy).
-    get pagadaHoy() { return this.modo === "PAGAR_HOY" ? Math.max(0, Math.min(this.comision, this.cobrado)) : 0; },
+    // Se queda su ganancia de todo lo cobrado (varios días juntos: del total), hasta donde alcance;
+    // el resto se acumula. El servidor reparte igual (entregas.repartir_ganancia_de_hoy).
+    get pagadaHoy() { return Math.max(0, Math.min(this.comision, this.cobrado)); },
     get cobrosAnteriores() {
       return this.anteriores.filter((c) => this.cobrar.includes(String(c.id))).reduce((s, c) => s + c.valor, 0);
     },

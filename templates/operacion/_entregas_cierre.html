@@ -11,22 +11,13 @@
   {# Su ganancia completa: sobre todo lo vendido (la venta a crédito también se hizo). #}
   <div class="ganancia-cierre">
     <div class="ganancia-cierre__total"><span>Su ganancia ({{ porcentaje_texto }})</span><b class="dinero dinero--total" x-text="pesos(comision)"></b></div>
-    <fieldset class="segmentado cierre__modo">
-      <legend class="visualmente-oculto">Su ganancia</legend>
-      {% for valor, etiqueta in modos.choices %}
-        <label class="segmentado__opcion">
-          <input type="radio" name="modo" value="{{ valor }}" x-model="modo"{% if cierre.modo == valor %} checked{% endif %}>
-          <span>{{ etiqueta }}</span>
-        </label>
-      {% endfor %}
-    </fieldset>
-    <div class="ganancia-cierre__linea"><span>Se la queda hoy de lo cobrado</span><b class="dinero" x-text="pesos(pagadaHoy)"></b></div>
-    <div class="ganancia-cierre__linea" x-show="acumulada > 0" x-cloak><span>Se acumula para pagarle después</span><b class="dinero" x-text="pesos(acumulada)"></b></div>
-    <p class="ganancia-cierre__nota">
-      <span x-show="modo === 'PAGAR_HOY' && acumulada > 0" x-cloak>Lo cobrado no alcanza para toda su ganancia: lo que falta se le paga después, desde su estado de cuenta.</span>
-      <span x-show="modo === 'ACUMULAR'" x-cloak>Se le paga después, desde su estado de cuenta.</span>
-      Acumulado sin pagar: {{ saldo_comision|cop }}.
-    </p>
+    {# Lo normal es que se la quede completa: el número no se repite. El desglose solo sale si no alcanza. #}
+    <p class="ganancia-cierre__nota" x-show="acumulada <= 0">Se la queda de lo cobrado.</p>
+    <div class="ganancia-cierre__linea" x-show="acumulada > 0" x-cloak><span>Se la queda de lo cobrado</span><b class="dinero" x-text="pesos(pagadaHoy)"></b></div>
+    <div class="ganancia-cierre__linea" x-show="acumulada > 0" x-cloak><span>Se le paga después</span><b class="dinero" x-text="pesos(acumulada)"></b></div>
+    <p class="ganancia-cierre__nota" x-show="acumulada > 0" x-cloak>Lo cobrado no alcanza para toda su ganancia: lo que falta se le paga desde su estado de cuenta.</p>
+    {# Lo de antes no se descuenta solo al recibir: solo se muestra si lo hay. #}
+    {% if saldo_comision %}<p class="ganancia-cierre__nota">Acumulado sin pagar: {{ saldo_comision|cop }}.</p>{% endif %}
   </div>
 
   {# Créditos de días ya recibidos que trae cobrados: solo su valor (sin comisión). Al recibir, solo los marcados quedan pagados. #}

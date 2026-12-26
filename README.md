@@ -266,13 +266,14 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
   disponible, y al guardar se guardan junto con el crédito (todo o nada). Queda a nombre del cliente
   y del vendedor; se marca cobrado, se edita o se quita mientras la cuenta no esté recibida.
 - **3 · Recibir el dinero:** desglose paso a paso — total vendido − ventas a crédito = **cobrado
-  por el repartidor** − su ganancia que se queda hoy = **debe entregar** — y un recuadro con su
-  **ganancia total** y de dónde sale (lo que se queda hoy y lo que queda acumulado). La ganancia se
-  **paga hoy** (se la queda de lo cobrado) o se **acumula**; se registran el monto recibido y el
+  por el repartidor** − la ganancia que se queda = **debe entregar** — y un recuadro con su
+  **ganancia total** (el desglose entre lo que se queda y lo que se le paga después sale solo si lo
+  cobrado no alcanza; el acumulado de antes, solo si lo hay). La ganancia se
+  **paga siempre en la entrega** (se la queda de lo cobrado; no se elige); se registran el monto recibido y el
   medio de pago (efectivo, transferencia o mixto) y queda la diferencia.
   - Ejemplo: $20.000 vendido, $10.000 a crédito, 20% → cobró $10.000, ganancia $4.000 → entrega $6.000.
   - **Si lo cobrado no alcanza** para su ganancia (p. ej. $10.000 vendido, todo a crédito → cobró
-    $0, ganancia $2.000), con «Pagar hoy» entrega **$0** y lo que falta de su ganancia **se acumula
+    $0, ganancia $2.000), entrega **$0** y lo que falta de su ganancia **se acumula
     solo** para pagárselo después en Entregas. El negocio no le entrega dinero ese día.
 - **Fórmulas** (`operacion/calculos.py`): vendido = entregado − devuelto; comisión = vendido × %;
   cobrado = vendido − créditos; ganancia pagada hoy = mín(comisión, cobrado); dinero a recibir =

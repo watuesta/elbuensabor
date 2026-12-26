@@ -87,7 +87,7 @@ class CuentaDia(Auditable):                   # vista Entregas
     despacho = OneToOne(Despacho)
     porcentaje_aplicado = Decimal             # foto del % al cerrar
     total_entregado, total_devuelto, total_vendido, total_creditos, comision
-    comision_modo = CharField(choices=[PAGAR_HOY, ACUMULAR])
+    comision_modo = CharField(choices=[PAGAR_HOY, ACUMULAR])  # hoy siempre PAGAR_HOY
     dinero_esperado
     recepcion = FK("Recepcion", null=True)
 

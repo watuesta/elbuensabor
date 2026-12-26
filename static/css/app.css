@@ -1260,7 +1260,6 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .ganancia-cierre__linea { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--texto-suave); }
 .ganancia-cierre__linea b { color: var(--texto); white-space: nowrap; }
 .ganancia-cierre__nota { margin: 0; font-size: 13px; line-height: 1.45; color: var(--texto-suave); }
-.cierre__modo .segmentado__opcion span { height: 48px; font-size: 15px; }
 .cobros-anteriores { border: 1px dashed var(--borde-fuerte); border-radius: var(--radio-lg); background: #FFFDF8; }
 .cobros-anteriores__titulo {
   display: flex; align-items: center; gap: 8px; padding: 14px 16px; cursor: pointer; list-style: none;

@@ -22,7 +22,7 @@ La app tiene 4 roles. Cada usuario tiene uno solo, y solo el Super admin crea us
 | Despachos | Total | Total | Agregar productos al empleado, editar, eliminar y despachar | — |
 | En reparto | Ver | Ver | Ver | — |
 | Calendario de pedidos | Total | Total | Crear, editar, asignar al repartidor y cancelar pedidos | Ver en pantalla y crear pedidos |
-| Entregas (recibir cuentas) | Total, único que reabre una entrega recibida | Total, sin reabrir | Recibir cuentas, registrar devoluciones y créditos, pagar o acumular comisión | — |
+| Entregas (recibir cuentas) | Total, único que reabre una entrega recibida | Total, sin reabrir | Recibir cuentas, registrar devoluciones y créditos, pagar la comisión acumulada | — |
 | Créditos de clientes | Total | Total | Registrar y consultar | — |
 | Productos | Total | Total | Ver, buscar y crear | — |
 | Empleados | Total | Total, único que cambia el porcentaje | Crear y editar datos, sin cambiar el porcentaje | — |
@@ -79,7 +79,7 @@ Cuando el empleado regresa, Gestión registra el cierre de su cuenta:
 2. Elige el vendedor y el día que va a cerrar. Puede cerrar un día a la vez o **recibir varios días juntos**.
 3. **Devoluciones:** por cada producto registra cuántas unidades devolvió. El sistema descuenta su valor del total vendido y recalcula la ganancia del vendedor.
 4. **Ventas a crédito:** registra lo que un cliente quedó debiendo (detalle abajo). Ese valor se descuenta de lo que entrega el vendedor.
-5. **Ganancia del vendedor:** se calcula sola. Gestión elige pagarla hoy o acumularla.
+5. **Ganancia del vendedor:** se calcula sola y se paga en la entrega; lo que no alcance queda acumulado.
 6. Registra el **monto recibido** y el medio de pago (efectivo, transferencia o mixto). El sistema muestra la diferencia contra lo esperado.
 7. **Recibir cuenta** cierra ese día del vendedor.
 
@@ -101,7 +101,7 @@ Cada crédito queda asociado **al cliente y al vendedor**. Se puede editar o qui
 ### 4. Comisión del empleado
 
 - La comisión se calcula sola en una casilla, con el porcentaje del empleado sobre lo vendido.
-- Gestión elige si se **paga hoy** o se **acumula**. Lo acumulado de varios días se ve junto a la cuenta del empleado.
+- La ganancia se **paga en la entrega** (no se elige). Si lo cobrado no alcanza, o viene de la vista Ventas, queda acumulada y se ve junto a la cuenta del empleado.
 - Gestión **no puede cambiar el porcentaje**. Solo lo cambia un Admin o el Super admin.
 
 Cálculos:
@@ -110,7 +110,7 @@ Cálculos:
 - Comisión = vendido × porcentaje del empleado
 - Dinero a recibir = vendido − créditos a clientes − comisión pagada hoy
 
-Ejemplo: Carlos vendió $127.000, un cliente le quedó debiendo $9.000 y su comisión del 20% es $25.400. Si se le paga hoy, entrega $92.600. Si se acumula, entrega $118.000 y quedan $25.400 por pagarle.
+Ejemplo: Carlos vendió $127.000, un cliente le quedó debiendo $9.000 y su comisión del 20% es $25.400. Se queda su ganancia y entrega $92.600.
 
 ### 5. Datos que también gestiona
 
