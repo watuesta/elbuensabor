@@ -100,19 +100,13 @@ document.addEventListener("htmx:beforeSwap", (evento) => {
   document.addEventListener(tipo, (evento) => {
     const elemento = evento.detail.requestConfig?.elt || evento.detail.elt;
     if (elemento?.hasAttribute?.("data-en-vivo")) return;
-    const zona = document.querySelector("#modal .modal__cuerpo") || document.getElementById("mensajes");
-    if (!zona) return;
-    zona.querySelector("[data-error-red]")?.remove();
-    const aviso = document.createElement("p");
-    aviso.className = "alerta alerta--error";
-    aviso.dataset.errorRed = "";
-    aviso.setAttribute("role", "alert");
-    aviso.textContent =
+    window.avisar(
       evento.detail.xhr?.status === 403
         ? "No se pudo completar: no tienes permiso o la página está desactualizada. Recárgala e intenta de nuevo."
-        : "No se pudo completar la acción. Recarga la página para revisar cómo quedó e intenta de nuevo.";
-    zona.prepend(aviso);
-    aviso.scrollIntoView({ block: "center" });
+        : "No se pudo completar la acción. Recarga la página para revisar cómo quedó e intenta de nuevo.",
+      "error",
+      "red", // uno solo aunque fallen varios intentos
+    );
   }),
 );
 
@@ -572,5 +566,61 @@ document.addEventListener("alpine:init", () => {
     if (permitido || !sinGuardar()) return;
     evento.preventDefault();
     evento.returnValue = "";
+  });
+})();
+
+// Avisos de acciones: tiras a la derecha (componentes/tiras.html). Éxito e información se van a los 5 s,
+// las advertencias a los 8 s y los errores se quedan hasta cerrarlos (nadie debe creer que guardó).
+(() => {
+  const DURACION = { success: 5000, info: 5000, warning: 8000, error: 0 };
+
+  window.avisar = (texto, tipo = "info", clave = "") => {
+    const zona = document.getElementById("tiras");
+    const molde = document.getElementById("plantilla-tira");
+    if (!zona || !molde) return;
+    const clase = tipo in DURACION ? tipo : "info";
+    if (clave) zona.querySelector(`[data-clave="${clave}"]`)?.remove();
+    const tira = molde.content.firstElementChild.cloneNode(true);
+    tira.classList.add(`tira--${clase}`);
+    if (clave) tira.dataset.clave = clave;
+    if (clase === "error") tira.setAttribute("role", "alert");
+    tira.querySelector(".tira__texto").textContent = texto;
+    tira.querySelector(".tira__cerrar").addEventListener("click", () => tira.remove());
+    zona.append(tira);
+
+    // Con el cursor o el foco encima no se va: se sigue contando al soltarla.
+    let resta = DURACION[clase];
+    if (!resta) return;
+    let reloj, desde;
+    const seguir = () => {
+      clearTimeout(reloj);
+      // Con ratón y teclado a la vez: solo corre cuando ninguno de los dos está encima.
+      if (tira.matches(":hover, :focus-within")) return;
+      desde = Date.now();
+      reloj = setTimeout(() => tira.remove(), resta);
+    };
+    const parar = () => {
+      clearTimeout(reloj);
+      if (desde) resta = Math.max(1000, resta - (Date.now() - desde));
+      desde = 0; // ya en pausa: no descontar dos veces
+    };
+    ["mouseenter", "focusin"].forEach((e) => tira.addEventListener(e, parar));
+    // Al soltar, el foco o el cursor todavía cuentan: se mira en el siguiente turno.
+    ["mouseleave", "focusout"].forEach((e) => tira.addEventListener(e, () => setTimeout(() => tira.isConnected && seguir())));
+    seguir();
+  };
+
+  // Lo que manda el servidor llega a #mensajes (al cargar o al cambiar la página por partes).
+  const recoger = () => {
+    if (!document.getElementById("tiras")) return;
+    document.querySelectorAll("#mensajes .alerta").forEach((mensaje) => {
+      const tipo = [...mensaje.classList].find((c) => c.startsWith("alerta--"))?.slice("alerta--".length);
+      window.avisar(mensaje.textContent.trim(), tipo);
+      mensaje.remove();
+    });
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    recoger();
+    new MutationObserver(recoger).observe(document.body, { childList: true, subtree: true });
   });
 })();

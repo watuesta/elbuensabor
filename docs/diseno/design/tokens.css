@@ -25,6 +25,8 @@
   --festivo-borde:    #E7B8BE;
   --alerta-fondo:     #FBEAEA;  /* alertas "Para atender" críticas */
   --exito:            #2E7D4F;  /* punto "En vivo" */
+  --advertencia:      #B85C00;  /* avisos emergentes */
+  --informacion:      #1F5C8B;  /* avisos emergentes */
 
   /* Gráficos (validados para daltonismo) */
   --serie-1:          #A51D2D;

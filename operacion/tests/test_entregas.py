@@ -750,6 +750,19 @@ class DevolucionesSinGuardarTests(BaseEntregas):
         self.assertEqual(self.devuelto(), (Decimal("3"), False))
 
 
+class AvisosEmergentesTests(BaseEntregas):
+    """Los mensajes del servidor llevan su tipo: de él salen el color y la duración de la tira."""
+
+    def test_guardar_sin_cambios_es_informacion_y_con_cambios_es_exito(self):
+        cuenta, (item,) = self.despachar(self.carlos, [(self.paquete, 10)])
+        self.client.force_login(self.gestion)
+        url = reverse("entrega_devoluciones", args=[cuenta.pk])
+        for cantidad, tipo in (("0", "info"), ("2", "success")):
+            pagina = self.client.post(url, {f"devuelto_{item.pk}": cantidad}, follow=True)
+            self.assertContains(pagina, f"alerta alerta--{tipo}")
+        self.assertContains(pagina, 'id="plantilla-tira"')
+
+
 class HallazgosDeRevisionTests(BaseEntregas):
     def test_no_se_quita_una_linea_con_devoluciones(self):
         cuenta, (paquetes, masa) = self.despachar(self.carlos, [(self.paquete, 10), (self.masa, 2)])

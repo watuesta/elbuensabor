@@ -100,12 +100,13 @@
         </header>
       {% endblock %}
       {# Sin espacios por dentro: así :empty lo oculta cuando no hay mensajes #}
-      <div id="mensajes" class="mensajes" role="status" aria-live="polite">{% if not en_vivo %}{% for mensaje in messages %}<p class="alerta alerta--{{ mensaje.tags }}">{{ mensaje }}</p>{% endfor %}{% endif %}</div>
+      <div id="mensajes" class="mensajes">{% if not en_vivo %}{% for mensaje in messages %}<p class="alerta alerta--{{ mensaje.tags }}">{{ mensaje }}</p>{% endfor %}{% endif %}</div>
       {% block contenido %}{% endblock %}
     </main>
   </div>
   {# Los popups (Ver despacho, Editar despacho…) se cargan aquí con HTMX #}
   <div id="modal"></div>
   {% include "componentes/confirmacion.html" %}
+  {% include "componentes/tiras.html" %}
 </body>
 </html>

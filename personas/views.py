@@ -42,7 +42,7 @@ class EmpleadosView(CatalogoView):
             saldo = saldo_comision(objeto)
             if saldo < 0:
                 # Ya no gana comisión: no se le descuenta solo.
-                messages.info(self.request, f"A {objeto} se le habían pagado {formato_cop(-saldo)} de más como repartidor: descuéntalos en Nómina.")
+                messages.warning(self.request, f"A {objeto} se le habían pagado {formato_cop(-saldo)} de más como repartidor: descuéntalos en Nómina.")
         return super().despues_de_guardar(objeto, creado)
 
     def contexto_extra(self):
