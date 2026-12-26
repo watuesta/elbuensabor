@@ -105,6 +105,13 @@ class VistasCalendarioTests(BaseCalendario):
             **cambios,
         }
 
+    def test_filtros_cambian_la_vista_sin_recargar(self):
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("calendario"))
+        sin_recargar = 'hx-boost="true" hx-target="#trabajo" hx-select="#trabajo" hx-swap="outerHTML show:none"'
+        self.assertContains(pagina, f'aria-label="Filtrar por estado" {sin_recargar}')
+        self.assertContains(pagina, f'aria-label="Vistas del calendario" {sin_recargar}')
+
     def test_programar_pedido(self):
         self.client.force_login(self.gestion)
         respuesta = self.client.post(reverse("pedido_programar"), self.datos(), HTTP_HX_REQUEST="true")

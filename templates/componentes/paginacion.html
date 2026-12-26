@@ -6,11 +6,12 @@ Barra de páginas. Parámetros:
   nombre         qué se cuenta: «filas», «pedidos»…
   nota           texto opcional después del resumen
   etiqueta       para lectores de pantalla
+  sin_recargar   cambia de página sin recargar (la vista debe tener #trabajo)
 Solo se muestra si hay más de una página.
 {% endcomment %}
 {% load formato %}
 {% if pagina.paginator.num_pages > 1 %}
-  <nav class="paginacion no-imprimir" aria-label="{{ etiqueta|default:'Páginas' }}">
+  <nav class="paginacion no-imprimir" aria-label="{{ etiqueta|default:'Páginas' }}"{% if sin_recargar %} {% include "componentes/sin_recargar.html" %}{% endif %}>
     <span class="paginacion__resumen">{{ nombre|default:"Filas"|capfirst }} {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}{% if nota %} · {{ nota }}{% endif %}</span>
     <div class="paginacion__botones">
       {% if pagina.has_previous %}<a class="paginacion__boton" href="?{{ consulta_qs }}&pagina={{ pagina.previous_page_number }}" aria-label="Página anterior">{% icono "izquierda" %}</a>{% else %}<span class="paginacion__boton paginacion__boton--inactivo" aria-hidden="true">{% icono "izquierda" %}</span>{% endif %}
