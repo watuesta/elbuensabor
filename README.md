@@ -130,6 +130,14 @@ Cada registro tiene un código para buscarlo, imprimirlo o nombrarlo («revísam
 - Los buscadores aceptan el código («GA-1042», «ga 1042» o «ga1042»). En Finanzas lo encuentran en cualquier mes.
 - Los pedidos y las ventas no tienen buscador de texto: su código se ve en la lista, el detalle y los reportes.
 
+## Avisos
+
+El resultado de cada acción sale como una **tira a la derecha** (arriba, en celular): verde si salió
+bien, azul si informa, naranja si advierte y roja si hubo un error. Se van solas (5 s; las
+advertencias 8 s) menos los **errores**, que se quedan hasta cerrarlos. Salen de `messages` de Django
+(`templates/componentes/tiras.html` + `window.avisar` en `static/js/app.js`); sin JavaScript se ven
+arriba de la página. Las notas fijas y los errores de formulario siguen dentro de la página.
+
 ## Catálogos
 
 - **Crear y editar en popup** en Productos, Empleados, Clientes, Usuarios, Compras, Nómina, Gastos y

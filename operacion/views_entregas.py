@@ -470,7 +470,8 @@ def guardar_devoluciones(request, pk):
     try:
         cambiados = _guardar_devoluciones_del_post(request, cuenta)
         if cambiados or not a_juntos:
-            messages.success(request, "Devoluciones guardadas." if cambiados else "No había cambios en las devoluciones.")
+            avisar_de = messages.success if cambiados else messages.info
+            avisar_de(request, "Devoluciones guardadas." if cambiados else "No había cambios en las devoluciones.")
         if a_juntos:
             return volver_a(request, pestana="todo", cuenta=None, juntos=f"r{cuenta.recepcion_id}")
     except ValidationError as error:

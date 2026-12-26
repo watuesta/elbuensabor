@@ -1,0 +1,16 @@
+{% load formato %}
+{% comment %}
+Avisos de acciones como tiras a la derecha (static/js/app.js: window.avisar). Los mensajes del servidor
+llegan a #mensajes y de ahí pasan a #tiras, que no se toca cuando la página cambia por partes.
+{% endcomment %}
+<div id="tiras" class="tiras" aria-live="polite"></div>
+<template id="plantilla-tira">
+  <div class="tira">
+    <span class="tira__icono" aria-hidden="true">
+      <span data-icono="success">{% icono "check" %}</span><span data-icono="info">{% icono "info" %}</span>
+      <span data-icono="warning">{% icono "alerta" %}</span><span data-icono="error">{% icono "alerta" %}</span>
+    </span>
+    <p class="tira__texto"></p>
+    <button type="button" class="tira__cerrar" aria-label="Cerrar aviso">{% icono "cerrar" %}</button>
+  </div>
+</template>
