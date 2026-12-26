@@ -608,6 +608,54 @@ class VistasEntregasTests(BaseEntregas):
         self.assertEqual(entregas.saldo_comision(self.juan), 0)
 
 
+class SinBotonAcumularTests(BaseEntregas):
+    """La ganancia se paga en la entrega: no se elige (lo que no alcance queda en el saldo)."""
+
+    def recibir(self, cuentas, monto, **extra):
+        self.client.force_login(self.gestion)
+        datos = {"cuentas": [c.pk for c in cuentas], "monto": str(monto), "medio": EFECTIVO, **extra}
+        self.client.post(reverse("entrega_recibir"), datos)
+        for cuenta in cuentas:
+            cuenta.refresh_from_db()
+            self.assertEqual((cuenta.estado, cuenta.comision_modo), (CuentaDia.Estado.RECIBIDA, PAGAR))
+
+    def test_la_pantalla_no_deja_elegir(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("entregas"), {"cuenta": cuenta.pk})
+        self.assertContains(pagina, "Se la queda de lo cobrado.")
+        self.assertNotContains(pagina, "Acumulado sin pagar")  # no hay nada de antes
+        self.assertNotContains(pagina, 'name="modo" value=')
+        self.assertNotContains(pagina, "Acumular<")
+
+    def test_el_saldo_de_antes_se_muestra_si_lo_hay(self):
+        anterior, _ = self.despachar(self.carlos, [(self.paquete, 10)], self.hoy - timedelta(days=1))
+        entregas.recibir_cuentas([anterior], ACUMULAR, 20000, EFECTIVO, self.gestion)
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        self.client.force_login(self.gestion)
+        self.assertContains(self.client.get(reverse("entregas"), {"cuenta": cuenta.pk}), "Acumulado sin pagar: $4.000.")
+
+    def test_un_envio_con_acumular_paga_hoy(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])  # $20.000, ganancia $4.000
+        self.recibir([cuenta], 16000, modo="ACUMULAR")
+        self.assertEqual(cuenta.dinero_esperado, 16000)
+        self.assertEqual(entregas.saldo_comision(self.carlos), 0)
+
+    def test_si_no_alcanza_lo_que_falta_queda_en_el_saldo(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        entregas.agregar_credito(cuenta, self.cliente, 19000, self.hoy, "", self.gestion)  # cobró $1.000
+        self.recibir([cuenta], 0)
+        self.assertEqual(entregas.saldo_comision(self.carlos), 3000)
+
+    def test_varios_dias_sin_suficiente_efectivo(self):
+        ayer, _ = self.despachar(self.carlos, [(self.paquete, 10)], self.hoy - timedelta(days=1))
+        hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        for cuenta in (ayer, hoy):
+            entregas.agregar_credito(cuenta, self.cliente, 19000, cuenta.fecha, "", self.gestion)
+        self.recibir([ayer, hoy], 0)  # cobró $2.000 de una ganancia de $8.000
+        self.assertEqual(entregas.saldo_comision(self.carlos), 6000)
+
+
 class HallazgosDeRevisionTests(BaseEntregas):
     def test_no_se_quita_una_linea_con_devoluciones(self):
         cuenta, (paquetes, masa) = self.despachar(self.carlos, [(self.paquete, 10), (self.masa, 2)])
@@ -720,7 +768,8 @@ class HallazgosDeRevisionTests(BaseEntregas):
         otra, _ = self.despachar(self.juan, [(self.paquete, 5)], self.hoy - timedelta(days=1))
         self.client.force_login(self.gestion)
         respuesta = self.client.post(reverse("entrega_recibir") + f"?cuenta={otra.pk}", {"cuentas": otra.pk, "modo": PAGAR, "monto": "", "medio": EFECTIVO})
-        self.assertContains(respuesta, "Pagar")
+        self.assertContains(respuesta, "Recibir el dinero")  # la página con el error
+        self.assertContains(respuesta, "volver=")
         self.assertNotContains(respuesta, "volver=/entregas/recibir")
         self.assertNotContains(respuesta, "volver=%2Fentregas%2Frecibir")
 

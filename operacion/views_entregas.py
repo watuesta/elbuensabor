@@ -245,7 +245,6 @@ def render_entregas(request, cierre=None):
         "puede_cobrar": puede(request.user, "creditos", "cobrar"),
         "puede_pagar_comision": puede(request.user, "entregas", "pagar_comision"),
         "puede_crear_cliente": puede(request.user, "clientes", "crear_rapido"),
-        "modos": CuentaDia.ModoComision,
         "medios": Recepcion.Medio.choices,
     }
     # Entrega reabierta: solo la cambia quien puede reabrirla, y llega con lo que se había recibido.
@@ -289,7 +288,6 @@ def cierre_anterior(cuenta):
         return servicio.formato_cop(valor).removeprefix("$")
 
     return {
-        "modo": antes["modo"],
         "monto": pesos(antes["monto"]),
         "medio": antes["medio_pago"],
         "efectivo": pesos(antes["efectivo"]) if mixto else "",
@@ -301,11 +299,10 @@ def cierre_anterior(cuenta):
     }
 
 
-def datos_cierre(cierre, modo_por_defecto=CuentaDia.ModoComision.PAGAR_HOY):
+def datos_cierre(cierre):
     marcados = cierre.getlist("cobrar_credito") if hasattr(cierre, "getlist") else cierre.get("creditos", [])
     return {
         "cobrar": [pk for pk in map(pk_o_none, marcados) if pk],  # créditos anteriores que trae (con error, se conservan)
-        "modo": cierre.get("modo") or modo_por_defecto,
         "monto": cierre.get("monto", ""),
         "medio": cierre.get("medio") or Recepcion.Medio.EFECTIVO,
         "efectivo": cierre.get("efectivo", ""),
@@ -515,7 +512,9 @@ def recibir(request):
             transferencia = servicio.leer_pesos(datos.get("transferencia"), "lo recibido por transferencia")
         creditos = [pk_o_none(valor) for valor in datos.getlist("cobrar_credito")]
         recepcion = servicio.recibir_cuentas(
-            cuentas, datos.get("modo", ""), monto, medio, request.user, efectivo=efectivo, transferencia=transferencia, creditos=creditos
+            # La ganancia siempre se paga en la entrega (lo que no alcance queda en su saldo).
+            cuentas, CuentaDia.ModoComision.PAGAR_HOY, monto, medio, request.user,
+            efectivo=efectivo, transferencia=transferencia, creditos=creditos
         )
     except ValidationError as error:
         avisar(request, error)
