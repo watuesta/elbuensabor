@@ -249,7 +249,8 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
 - **Estado de cuenta** (botón en la cabecera de la cuenta): popup con lo que tiene por recibir, sus
   créditos por cobrar, su ganancia sin pagar (con «Pagar») y sus días recientes, cada uno con enlace.
 - **1 · ¿Devolvió producto?** por producto (nunca más de lo entregado). Se guarda al recibir, al
-  agregar un crédito o con «Guardar ahora».
+  agregar un crédito o con «Guardar ahora». Cada producto muestra quién lo asignó: «calendario» o el
+  usuario que lo agregó, como en Despachos.
 - **2 · ¿Algún cliente quedó debiendo?** «+ Agregar crédito» y el lápiz abren el **mismo popup de En
   reparto** (todo el despacho, algunos productos u otro valor; cliente con creación al vuelo). Lleva
   las devoluciones escritas en el paso 1 aunque no se hayan guardado: con ellas calcula lo
