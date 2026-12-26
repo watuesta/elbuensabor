@@ -133,7 +133,7 @@
                     {% endif %}
                   </td>
                   <td class="num"><b class="dinero">{{ item.total|cop }}</b></td>
-                  <td>{% if item.origen == "CALENDARIO" %}<span class="pastilla">calendario</span>{% else %}<span class="pastilla pastilla--borde">{{ item.creado_por }}</span>{% endif %}</td>
+                  <td>{% include "operacion/_asignado_por.html" %}</td>
                   {% if despacho.abierto %}
                     <td class="num">
                       {% if item.pedido_id %}<span class="tenue texto-chico" title="Viene del pedido {{ item.codigo_pedido }} del calendario">Pedido {{ item.codigo_pedido }}</span>{% else %}

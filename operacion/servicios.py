@@ -130,7 +130,7 @@ def agregar_item(empleado, fecha, producto, cantidad, usuario, origen=DespachoIt
         despacho,
         usuario,
         f"La cuenta de hoy de {empleado} ya se recibió en Entregas: el pedido no se puede sumar a sus cuentas de hoy. "
-        "Entrégaselo mañana o cámbialo a otro repartidor."
+        "Asígnaselo mañana o cámbialo a otro repartidor."
         if pedido is not None
         else None,
     )
