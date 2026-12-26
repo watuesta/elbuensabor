@@ -49,7 +49,7 @@ Una cuenta recibida solo la reabre el **Super admin**, con un comentario. Deja d
 - **Devoluciones**: por producto, unidades devueltas (≤ entregadas). Valor devuelto = devueltas × precio unitario de la línea.
 - **Ventas a crédito**: cliente (combobox con creación al vuelo: nombre, apellido, teléfono opcional), valor de la deuda (COP), fecha (por defecto el día que se cierra), detalle opcional. Cada crédito queda asociado **al cliente y al vendedor**. Se puede editar o quitar antes de cerrar.
 - **Comisión** se calcula sola y se **paga en la entrega**: se la queda de lo cobrado. Si no alcanza (créditos), lo que falta queda en la cuenta del vendedor. (Antes se elegía «Pagar hoy» o «Acumular»; se quitó en dic 2026.)
-- Se registra **monto recibido** y **medio de pago** (efectivo, transferencia, mixto) y se muestra la **diferencia** contra lo esperado.
+- Solo se elige el **medio de pago** (efectivo, transferencia, mixto): se da por recibido exactamente lo que debe entregar, porque en el negocio la cuenta siempre se cierra cuadrada. (Antes se escribía el monto y se mostraba la diferencia; se quitó en dic 2026.)
 - **Recibir cuenta** cierra el día (o los días) del vendedor. Queda auditoría.
 
 ### Fórmulas
@@ -58,7 +58,7 @@ Una cuenta recibida solo la reabre el **Super admin**, con un comentario. Deja d
 vendido          = valor entregado − valor devuelto
 comision         = vendido × porcentaje_del_empleado          (porcentaje guardado en la cuenta)
 dinero_a_recibir = vendido − créditos_a_clientes − comisión_pagada_hoy
-diferencia       = monto_recibido − dinero_a_recibir
+monto_recibido   = dinero_a_recibir
 ```
 
 > **Pendiente de confirmar:** si la comisión se calcula sobre todo lo vendido o solo sobre lo cobrado (vendido − créditos). El mockup de Entregas calcula 20% sobre lo vendido ($80.800 × 20% = $16.160). Deja el cálculo en una sola función para cambiarlo fácil.
@@ -75,7 +75,7 @@ vendido $127.000 · crédito $9.000 · 20% → comisión $25.400
 - Total vendido **$80.800** (− $10.000 devuelto)
 - Crédito [Cliente 1] 10 paquetes: **− $20.000**
 - Ganancia 20%: **− $16.160**
-- Dinero a recibir **$44.640** · recibido $44.640 · diferencia $0 ✓
+- Dinero a recibir **$44.640** · recibido $44.640
 
 **C · Pendientes de Juan Carlos**: 17 dic $90.800 + 18 dic $70.000 + 19 dic $74.400 = **$235.200**; con Carlos ($127.000) el total despachado pendiente es **$362.200**.
 

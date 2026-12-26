@@ -80,7 +80,7 @@ Cuando el empleado regresa, Gestión registra el cierre de su cuenta:
 3. **Devoluciones:** por cada producto registra cuántas unidades devolvió. El sistema descuenta su valor del total vendido y recalcula la ganancia del vendedor.
 4. **Ventas a crédito:** registra lo que un cliente quedó debiendo (detalle abajo). Ese valor se descuenta de lo que entrega el vendedor.
 5. **Ganancia del vendedor:** se calcula sola y se paga en la entrega; lo que no alcance queda acumulado.
-6. Registra el **monto recibido** y el medio de pago (efectivo, transferencia o mixto). El sistema muestra la diferencia contra lo esperado.
+6. Elige el **medio de pago** (efectivo, transferencia o mixto) y recibe: queda registrado lo que debía entregar.
 7. **Recibir cuenta** cierra ese día del vendedor.
 
 **Ventas a crédito.** Cuando un cliente se lleva productos y queda debiendo (ej.: 10 PAQUETE AREPA 300 X12), Gestión registra:
