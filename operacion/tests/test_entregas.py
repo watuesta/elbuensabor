@@ -701,6 +701,17 @@ class SinMontoRecibidoTests(BaseEntregas):
         self.assertEqual(self.cuenta.recepcion.monto_recibido, 16000)
 
 
+class BotonRegistrarPagoTests(BaseEntregas):
+    def test_en_la_cuenta_abierta_el_boton_dice_registrar_pago(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        credito = entregas.agregar_credito(cuenta, self.cliente, 5000, self.hoy, "", self.gestion)
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("entregas"), {"cuenta": cuenta.pk})
+        self.assertContains(pagina, "Registrar pago</button>")
+        self.assertContains(pagina, reverse("credito_cobrar", args=[credito.pk]))
+        self.assertNotContains(pagina, 'title="Marcar cobrado"')
+
+
 class HallazgosDeRevisionTests(BaseEntregas):
     def test_no_se_quita_una_linea_con_devoluciones(self):
         cuenta, (paquetes, masa) = self.despachar(self.carlos, [(self.paquete, 10), (self.masa, 2)])

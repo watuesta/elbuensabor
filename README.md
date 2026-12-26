@@ -201,7 +201,8 @@ Cada registro tiene un código para buscarlo, imprimirlo o nombrarlo («revísam
   - **Quién:** cualquier rol lo registra (Info incluido). Editarlo, quitarlo y marcarlo cobrado
     solo lo hacen Gestión, Admin y Super admin, y solo mientras la cuenta no esté recibida.
   - **Ya cobrado por el negocio:** si el admin le cobró al cliente antes de la entrega, se marca
-    en el mismo popup («El negocio ya lo cobró») o después con **«Marcar cobrado»**, con su medio
+    en el mismo popup («El negocio ya lo cobró») o después con **«Marcar cobrado»** (En reparto) o
+    **«Registrar pago»** (Entregas), con su medio
     de pago (efectivo o transferencia). El vendedor no entrega ese valor y su ganancia no cambia; en
     Entregas el crédito sale como «cobrado por el negocio… antes de la entrega» y el cierre lo aclara.
   - **Un crédito cobrado no se edita ni se quita.** Si se marcó por error, **«Deshacer cobro»**
