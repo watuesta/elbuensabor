@@ -296,7 +296,8 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .tabla td:has(> .acciones) { width: 1%; white-space: nowrap; }
 .tabla .nowrap { white-space: nowrap; }
 .tabla .partir { overflow-wrap: anywhere; }
-.tabla-contenedor { overflow-x: auto; }
+/* «relative»: un texto oculto (p. ej. «Acciones» en el encabezado) no se sale y no ensancha la página. */
+.tabla-contenedor { position: relative; overflow-x: auto; }
 .acciones form { margin: 0; }
 .boton-icono {
   width: 36px; height: 36px; border-radius: var(--radio-sm); cursor: pointer;
@@ -1469,8 +1470,18 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .tabla--devoluciones tfoot td:last-child { margin-left: auto; }
   .paso__tabla .tabla--devoluciones tfoot th, .paso__tabla .tabla--devoluciones tfoot td { padding: 0; background: none; }
   .tabla--devoluciones tfoot td:empty { display: none; }
-  .paso__tabla .tabla--suave { min-width: 520px; }
-  .paso__tabla:has(.tabla--suave) { overflow-x: auto; }
+  /* «Revisa cada día» (varios días juntos): cada día es una tarjeta con sus datos rotulados. */
+  .tabla--dias thead { display: none; }
+  .tabla--dias, .tabla--dias tbody { display: block; }
+  .tabla--dias tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 14px; margin-bottom: 10px;
+    background: #fff; border: 1px solid var(--borde-fuerte); border-radius: 12px;
+  }
+  .paso__tabla .tabla--dias tbody td { padding: 0; border: none; }
+  .tabla--dias tbody td[data-rotulo] { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .tabla--dias tbody td[data-rotulo]::before { content: attr(data-rotulo); color: var(--texto-suave); }
+  .tabla--dias tbody td.dia { grid-column: 1; grid-row: 1; }
+  .tabla--dias tbody td.revisar { grid-column: 2; grid-row: 1; }
   .credito { flex-wrap: wrap; padding: 14px; gap: 10px; }
   .credito__datos { flex-basis: calc(100% - 110px); }
   .credito__acciones { flex: 1 1 100%; justify-content: flex-end; }
