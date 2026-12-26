@@ -313,7 +313,7 @@ def para_atender(hoy, urls):
     manana = hoy + timedelta(days=1)
     for pedido in Pedido.objects.filter(fecha_entrega=manana, estado=Pedido.Estado.ACTIVO).select_related("producto", "empleado"):
         alertas.append(Alerta(
-            "aviso", f"Pedido {pedido.codigo} para mañana sin entregar al empleado",
+            "aviso", f"Pedido {pedido.codigo} para mañana sin asignar al repartidor",
             f"{pedido.producto.nombre} · {pedido.empleado.nombre_pila if pedido.empleado else 'Sin repartidor'} · {time_format(pedido.hora_entrega, 'g:i a')}",
             urls["calendario"],
         ))

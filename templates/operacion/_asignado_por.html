@@ -1,0 +1,1 @@
+{% comment %}Quién asignó la línea de un despacho: el calendario o el usuario que la agregó.{% endcomment %}{% if item.origen == "CALENDARIO" %}<span class="pastilla">calendario</span>{% else %}<span class="pastilla pastilla--borde">{{ item.creado_por }}</span>{% endif %}

@@ -62,9 +62,9 @@ class Pedido(Auditable):                      # Calendario de pedidos
     class Estado(TextChoices): ACTIVO, ENTREGADO, CANCELADO
     producto, cantidad (Decimal), fecha_hora_entrega
     cliente  = FK(Cliente)
-    empleado = FK(Empleado, null=True)        # sin repartidor hasta asignarlo; obligatorio para entregar
+    empleado = FK(Empleado, null=True)        # sin repartidor hasta asignarlo; obligatorio para asignar
     estado   = CharField(default=ACTIVO)
-    entregado_en, entregado_por               # al "Entregar al empleado"
+    entregado_en, entregado_por               # al "Asignar al repartidor"
 
 class Despacho(Auditable):                    # un empleado + un día
     class Estado(TextChoices): ABIERTO, EN_REPARTO

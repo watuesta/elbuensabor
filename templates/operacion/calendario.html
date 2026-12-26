@@ -16,19 +16,19 @@
 <div id="trabajo" class="calendario" hx-get="{{ request.get_full_path }}" hx-trigger="every 30s [puedeRefrescar()], visibilitychange[!document.hidden && puedeRefrescar()] from:document" hx-headers='{"X-En-Vivo": "1"}' data-en-vivo hx-select="#trabajo" hx-target="this" hx-swap="outerHTML" hx-disinherit="*" hx-select-oob="#en-vivo">
   <nav class="pestanas" aria-label="Vistas del calendario" {% include "componentes/sin_recargar.html" %}>
     <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}" {% if pestana == "calendario" %}aria-current="page"{% endif %}>Calendario pedidos</a>
-    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}&vista=despachados" {% if pestana == "despachados" %}aria-current="page"{% endif %}>Despachados <span class="contador">{{ total_despachados }}</span></a>
+    <a class="pestanas__opcion" href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}&vista=asignados" {% if pestana == "asignados" %}aria-current="page"{% endif %}>Asignados <span class="contador">{{ total_despachados }}</span></a>
   </nav>
 
-  {% if pestana == "despachados" %}
+  {% if pestana == "asignados" %}
     <section class="tarjeta lista-pedidos" aria-labelledby="titulo-despachados">
-      <h2 id="titulo-despachados" class="seccion__titulo">Pedidos del calendario entregados al empleado</h2>
-      <p class="tenue texto-chico">Solo los que entraron por el calendario. Lo despachado a cada empleado en total se ve en En reparto.</p>
+      <h2 id="titulo-despachados" class="seccion__titulo">Pedidos del calendario asignados al repartidor</h2>
+      <p class="tenue texto-chico">Solo los que entraron por el calendario. Lo despachado a cada repartidor en total se ve en En reparto.</p>
       {% if despachados %}
         <ul class="pedidos">
           {% for pedido in despachados %}{% include "operacion/_pedido.html" %}{% endfor %}
         </ul>
       {% else %}
-        <p class="lista-vacia__texto">Todavía no se ha entregado ningún pedido del calendario.</p>
+        <p class="lista-vacia__texto">Todavía no se ha asignado ningún pedido del calendario.</p>
       {% endif %}
     </section>
   {% else %}
@@ -41,7 +41,7 @@
         </div>
         <ul class="leyenda" aria-label="Leyenda">
           <li><span class="leyenda__color leyenda__color--activo"></span>Activo</li>
-          <li><span class="leyenda__color leyenda__color--entregado"></span>Entregado</li>
+          <li><span class="leyenda__color leyenda__color--entregado"></span>Asignado</li>
           <li><span class="leyenda__color leyenda__color--festivo"></span>Festivo (Colombia, automático)</li>
         </ul>
       </header>
@@ -100,7 +100,7 @@
           <input type="hidden" name="estado" value="{{ estado }}">
           {% if cliente %}<input type="hidden" name="cliente" value="{{ cliente.pk }}">{% endif %}
           {% url 'buscar_empleados' as url_empleados %}
-          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo apodo=empleado.apodo valor=empleado.pk etiqueta="Filtrar por empleado" placeholder="Empleado" %}
+          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo apodo=empleado.apodo valor=empleado.pk etiqueta="Filtrar por repartidor" placeholder="Repartidor" %}
         </form>
         <form method="get" action="{% url 'calendario' %}" class="lista-pedidos__filtros">
           <input type="hidden" name="mes" value="{{ primero|date:'Y-m' }}">
@@ -113,13 +113,13 @@
       {% if empleado or cliente %}<p class="lista__resultado" {% include "componentes/sin_recargar.html" %}>Filtrando por {% if empleado %}{{ empleado.nombre_completo }}{% endif %}{% if empleado and cliente %} y {% endif %}{% if cliente %}{{ cliente.nombre_completo }}{% endif %} · <a href="?mes={{ primero|date:'Y-m' }}&estado={{ estado }}">Quitar filtros</a></p>{% endif %}
       <nav class="filtro-estados" aria-label="Filtrar por estado" {% include "componentes/sin_recargar.html" %}>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=activos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "activos" %}aria-current="true"{% endif %}>Activos ({{ conteos.activos }})</a>
-        <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=entregados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "entregados" %}aria-current="true"{% endif %}>Entregados ({{ conteos.entregados }})</a>
+        <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=asignados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "asignados" %}aria-current="true"{% endif %}>Asignados ({{ conteos.asignados }})</a>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=cancelados{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "cancelados" %}aria-current="true"{% endif %}>Cancelados ({{ conteos.cancelados }})</a>
         <a class="filtro-estado" href="?mes={{ primero|date:'Y-m' }}&estado=todos{% if empleado %}&empleado={{ empleado.pk }}{% endif %}{% if cliente %}&cliente={{ cliente.pk }}{% endif %}" {% if estado == "todos" %}aria-current="true"{% endif %}>Todos ({{ conteos.todos }})</a>
       </nav>
       {% if pedidos %}
         <div class="pedidos__cabeza solo-amplio" aria-hidden="true">
-          <span>CÓDIGO</span><span>PRODUCTO</span><span>ENTREGA</span><span class="pedidos__cabeza__cliente">CLIENTE</span><span>EMPLEADO</span><span>ESTADO</span><span class="pedidos__cabeza__acciones derecha">ACCIONES</span>
+          <span>CÓDIGO</span><span>PRODUCTO</span><span>ENTREGA</span><span class="pedidos__cabeza__cliente">CLIENTE</span><span>REPARTIDOR<span class="pedidos__cabeza__y-cliente"> Y CLIENTE</span></span><span>ESTADO</span><span class="pedidos__cabeza__acciones derecha">ACCIONES</span>
         </div>
         <ul class="pedidos">
           {% for pedido in pedidos %}{% include "operacion/_pedido.html" %}{% endfor %}
@@ -129,7 +129,7 @@
         <p class="lista-vacia__texto">No hay pedidos {% if estado != "todos" %}{{ estado }} {% endif %}en {{ primero|date:"F"|lower }}.</p>
       {% endif %}
       {% if puede_entregar %}
-        <p class="alerta nota-pedidos">{% icono "en_reparto" %}<span><b>Entregar al empleado</b> cambia el pedido de ACTIVO a ENTREGADO y lo suma a las cuentas de hoy de ese empleado. Ej.: Carlos tenía 50 paquetes + 10 kg y con el pedido PE-1001 quedó con 50 paquetes + 15 kg. Si no tiene repartidor, primero hay que asignarlo. Un pedido CANCELADO no se asigna a nadie.</span></p>
+        <p class="alerta nota-pedidos">{% icono "en_reparto" %}<span><b>Asignar al repartidor</b> cambia el pedido de ACTIVO a ASIGNADO y lo suma a las cuentas de hoy de ese repartidor. Ej.: Carlos tenía 50 paquetes + 10 kg y con el pedido PE-1001 quedó con 50 paquetes + 15 kg. Si no tiene repartidor, primero hay que elegirlo. Un pedido CANCELADO no se asigna a nadie.</span></p>
       {% endif %}
     </section>
   {% endif %}

@@ -5,7 +5,7 @@ Fuente de verdad para los cálculos. Los ejemplos numéricos sirven como casos d
 ## Flujo del día
 
 ```
-Calendario (pedido ACTIVO) ──"Entregar al empleado"──┐
+Calendario (pedido ACTIVO) ──"Asignar al repartidor"──┐
                                                      ▼
 Despachos (ítems del empleado, hoy) ──"Despachar"──► En reparto ──► Entregas (cerrar la cuenta del día)
                                                                      · devoluciones
@@ -24,18 +24,18 @@ Despachos (ítems del empleado, hoy) ──"Despachar"──► En reparto ─�
 - Un despacho es de **un empleado y un día**. La fecha se asigna automáticamente.
 - Cada ítem guarda producto, cantidad, precio unitario, total, quién lo asignó y origen (`MANUAL` o `CALENDARIO`).
 - Mientras no se despache, los ítems se pueden editar y eliminar.
-- **Despachar**: el despacho pasa a estado `EN_REPARTO`, los ítems quedan como entregados y los pedidos del calendario incluidos quedan marcados como despachados. Después de despachar se puede seguir editando (popup *Editar despacho*, con motivo del cambio opcional que queda en auditoría).
+- **Despachar**: el despacho pasa a estado `EN_REPARTO`, los ítems quedan como entregados y los pedidos del calendario incluidos ya figuran como asignados. Después de despachar se puede seguir editando (popup *Editar despacho*, con motivo del cambio opcional que queda en auditoría).
 - En la vista Despachos se muestra "A pagar (20%)" = total × porcentaje del empleado como referencia.
 
 ## Calendario de pedidos
 
 - Campos: ID automático, producto, cantidad, fecha y hora de entrega, cliente, empleado, estado.
-- Estados: `ACTIVO` (al crear) → `ENTREGADO` o `CANCELADO`. No hay vuelta atrás desde CANCELADO.
-- **Entregar al empleado**: pasa de ACTIVO a ENTREGADO y **suma el pedido a las cuentas del día de ese empleado** (agrega un ítem con origen `CALENDARIO` a su despacho del día; si no existe, lo crea).
+- Estados: `ACTIVO` (al crear) → `ASIGNADO` o `CANCELADO` (en el código `ASIGNADO` se guarda como `ENTREGADO`). No hay vuelta atrás desde CANCELADO.
+- **Asignar al repartidor**: pasa de ACTIVO a ASIGNADO y **suma el pedido a las cuentas del día de ese empleado** (agrega un ítem con origen `CALENDARIO` a su despacho del día; si no existe, lo crea).
   - Ej.: Carlos tenía 50 paquetes + 10 kg; con el pedido #1 (5 kg) quedó con 50 paquetes + 15 kg.
-- El empleado es **opcional al programar**, pero obligatorio para entregar: sin repartidor el pedido sigue ACTIVO y la app pide asignarlo.
+- El empleado es **opcional al programar**, pero obligatorio para asignarlo: sin repartidor el pedido sigue ACTIVO y la app pide asignarlo.
 - Un pedido CANCELADO no se asigna a nadie y se descarta.
-- La pestaña **Despachados** del calendario muestra **solo** pedidos que vinieron del calendario y ya se entregaron. El total de lo despachado a cada empleado se ve en **En reparto**, no aquí.
+- La pestaña **Asignados** del calendario muestra **solo** pedidos que vinieron del calendario y ya se asignaron. El total de lo despachado a cada empleado se ve en **En reparto**, no aquí.
 - **Festivos de Colombia** se calculan automáticamente (`holidays.Colombia(years=…)`) y se marcan en el calendario; en el mockup: 8 dic Inmaculada Concepción, 25 dic Navidad, 1 ene Año Nuevo.
 
 ## Entregas (recibir cuentas)

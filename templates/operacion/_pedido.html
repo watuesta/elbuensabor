@@ -10,12 +10,14 @@
     {% endif %}
   </div>
   <span class="pedido__entrega"><b>{{ pedido.fecha_entrega|date:"D j b"|capfirst }}</b><span class="pedido__hora">{{ pedido.hora_entrega|time:"g:i a" }}</span></span>
-  <span class="pedido__cliente">{{ pedido.cliente.nombre_completo }}</span>
-  <span class="pedido__empleado">{% if pedido.empleado %}{{ pedido.empleado.nombre_completo }}{% include "componentes/apodo.html" with apodo=pedido.empleado.apodo compacto=True %}{% else %}<span class="sin-repartidor">Sin repartidor</span>{% endif %}</span>
-  <span class="pedido__ruta solo-movil">{{ pedido.cliente.nombre_completo }} → {% if pedido.empleado %}{{ pedido.empleado.nombre_completo }}{% include "componentes/apodo.html" with apodo=pedido.empleado.apodo compacto=True %}{% else %}<span class="sin-repartidor">Sin repartidor</span>{% endif %}</span>
+  <div class="pedido__destino">
+    <span class="pedido__cliente"><span class="pedido__rotulo">Cliente</span><span>{{ pedido.cliente.nombre_completo }}</span></span>
+    {% if pedido.cliente.direccion_negocio %}<span class="pedido__direccion"><span class="pedido__rotulo">Dirección</span>{% include "operacion/_direccion.html" with direccion=pedido.cliente.direccion_negocio %}</span>{% endif %}
+  </div>
+  <span class="pedido__empleado"><span class="pedido__rotulo">Repartidor</span><span>{% if pedido.empleado %}{{ pedido.empleado.nombre_completo }}{% include "componentes/apodo.html" with apodo=pedido.empleado.apodo compacto=True %}{% else %}<span class="sin-repartidor">Sin repartidor</span>{% endif %}</span></span>
   <span class="pedido__estado">
     {% if pedido.estado == "ACTIVO" %}<span class="pastilla pastilla--arepas">ACTIVO</span>
-    {% elif pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ENTREGADO</span>
+    {% elif pedido.estado == "ENTREGADO" %}<span class="pastilla pastilla--activo">✓ ASIGNADO</span>
     {% else %}<span class="pastilla pastilla--inactivo">CANCELADO</span>{% endif %}
   </span>
   <div class="pedido__acciones">
@@ -25,7 +27,7 @@
         <form method="post" action="{% url 'pedido_entregar' pedido.pk %}?volver={{ volver|urlencode }}"
               hx-post="{% url 'pedido_entregar' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" hx-disabled-elt="find button">
           {% csrf_token %}
-          <button type="submit" class="boton boton--primario boton--chico">{% icono "en_reparto" %}<span class="solo-amplio">Entregar</span><span class="solo-movil">Entregar al empleado</span></button>
+          <button type="submit" class="boton boton--primario boton--chico">{% icono "en_reparto" %}<span class="solo-amplio">Asignar</span><span class="solo-movil">Asignar al repartidor</span></button>
         </form>
       {% endif %}
       {% if puede_editar %}

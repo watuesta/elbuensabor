@@ -89,7 +89,7 @@ def avisar(request, error):
 
 
 def cuentas_base():
-    items = Prefetch("despacho__items", queryset=DespachoItem.objects.select_related("producto").order_by("pk"))
+    items = Prefetch("despacho__items", queryset=DespachoItem.objects.select_related("producto", "creado_por").order_by("pk"))
     creditos = Prefetch("creditos", queryset=Credito.objects.select_related("cliente", "pagado_por", "cobrado_en").order_by("fecha", "pk"))
     return CuentaDia.objects.select_related(
         "despacho__empleado", "recepcion__creado_por", "actualizado_por"

@@ -63,7 +63,7 @@ def _guardar(objeto, usuario, motivo=""):
 def _exigir_no_calendario(item):
     if item.pedido_id:
         raise ValidationError(
-            f"{item.producto} viene del pedido {item.codigo_pedido} del calendario y ya está entregado: no se cambia ni se quita."
+            f"{item.producto} viene del pedido {item.codigo_pedido} del calendario y ya está asignado: no se cambia ni se quita."
         )
 
 
@@ -130,7 +130,7 @@ def agregar_item(empleado, fecha, producto, cantidad, usuario, origen=DespachoIt
         despacho,
         usuario,
         f"La cuenta de hoy de {empleado} ya se recibió en Entregas: el pedido no se puede sumar a sus cuentas de hoy. "
-        "Entrégaselo mañana o cámbialo a otro repartidor."
+        "Asígnaselo mañana o cámbialo a otro repartidor."
         if pedido is not None
         else None,
     )
@@ -221,7 +221,7 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
                 _exigir_no_calendario(item)
         if (despacho.empleado_id, despacho.fecha) != (empleado.pk, fecha):
             raise ValidationError(
-                "Este despacho tiene pedidos del calendario ya entregados a este empleado: no se puede pasar a otro empleado ni a otro día."
+                "Este despacho tiene pedidos del calendario ya asignados a este empleado: no se puede pasar a otro empleado ni a otro día."
             )
 
     if (despacho.empleado_id, despacho.fecha) != (empleado.pk, fecha):
@@ -302,9 +302,9 @@ def entregar_al_empleado(pedido, usuario):
     """
     pedido = _pedido_bloqueado(pedido)
     if not pedido.activo:
-        raise ValidationError(f"El pedido {pedido.codigo} está {pedido.get_estado_display().lower()}: ya no se puede entregar.")
+        raise ValidationError(f"El pedido {pedido.codigo} está {pedido.get_estado_display().lower()}: ya no se puede asignar.")
     if pedido.empleado is None:
-        raise PedidoSinRepartidor(f"El pedido {pedido.codigo} no tiene repartidor: asígnalo antes de entregarlo.")
+        raise PedidoSinRepartidor(f"El pedido {pedido.codigo} no tiene repartidor: elige uno antes de asignarlo.")
     item = agregar_item(
         pedido.empleado,
         timezone.localdate(),

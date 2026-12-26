@@ -32,7 +32,7 @@ Pantalla de inicio **solo para Admin y Super admin**. Muestra el negocio "en viv
 - **Diciembre en números:** ventas del mes − ganancia vendedores − compras de insumos − nómina pagada − gastos = **Utilidad estimada** (tarjeta dorada).
 - **Ventas por vendedor:** barra por vendedor con su total del mes y lo que tiene por recibir.
 - **Qué se vende:** barra apilada Arepas vs Masa (% y $), devoluciones del mes (% del despachado) y los 3 productos más vendidos (en pesos).
-- **Para atender:** alertas con icono, cada una enlaza a la vista donde se resuelve: vendedor con N días sin entregar, crédito sin pagar, pedido de mañana sin entregar al empleado, festivo próximo, producto sin costo.
+- **Para atender:** alertas con icono, cada una enlaza a la vista donde se resuelve: vendedor con N días sin entregar, crédito sin pagar, pedido de mañana sin asignar al repartidor, festivo próximo, producto sin costo.
 - **Próximos pedidos** del calendario (incluye festivos) con link "Ver calendario".
 - Pie: "Cifras de ejemplo para el mockup".
 
@@ -45,7 +45,7 @@ Donde Gestión arma lo que sale con cada empleado. Prioridad: **rapidez**.
 - KPI: **Ítems despachados**, **Total entregado**, **A pagar (20%)** (destacado).
 - **Agregar producto:** combobox de producto + stepper de cantidad (− / +) + subtotal calculado + botón **Agregar**. "Enter para agregar · la fecha se asigna automáticamente". Chips de **Frecuentes** para agregar en un clic.
 - **Entregado** (tabla): fecha, producto, cantidad, total, **asignado por** (usuario o etiqueta `calendario` si vino de un pedido del calendario), acciones **Editar** y **Eliminar**. Fila de total con "20% a pagar".
-- Barra inferior fija: "3 productos listos para entregar a Carlos", totales y botón **Despachar** → marca todo como entregado y pasa a **En reparto**. Los ítems del calendario quedan marcados como despachados. Se pueden editar después.
+- Barra inferior fija: "3 productos listos para entregar a Carlos", totales y botón **Despachar** → marca todo como entregado y pasa a **En reparto**. Los pedidos del calendario ya figuran como asignados. Se pueden editar después.
 
 ## 03 · En reparto — `mockup/03-en-reparto/`
 
@@ -61,14 +61,14 @@ Lo que cada empleado tiene en la calle hoy.
 Pedidos programados para fecha y hora futuras.
 
 - Botón **+ Programar pedido** (abre el popup). En móvil es un botón flotante.
-- Pestañas: **Calendario pedidos** y **Despachados** (contador). *Despachados* lista **solo** los pedidos que entraron por el calendario y ya se entregaron al empleado.
-- Calendario mensual con navegación ‹ ›, leyenda (Activo, Entregado, Cancelado, Festivo) y pedidos dentro del día como chips por estado (cancelado tachado).
+- Pestañas: **Calendario pedidos** y **Asignados** (contador). *Asignados* lista **solo** los pedidos que entraron por el calendario y ya se le asignaron al repartidor.
+- Calendario mensual con navegación ‹ ›, leyenda (Activo, Asignado, Cancelado, Festivo) y pedidos dentro del día como chips por estado (cancelado tachado).
 - **Festivos de Colombia automáticos:** celda rosada, chip "★ Festivo · Navidad". En móvil se marcan con ★ y hay una lista "Festivos de Colombia (automático)" bajo el calendario.
-- **Pedidos programados** (tabla/tarjetas): filtros por estado (Activos —por defecto—, Entregados, Cancelados, Todos) y por empleado y cliente. Columnas: ID, producto (cantidad y valor), entrega (día y hora), cliente, empleado, estado, acciones.
-  - ACTIVO → **Entregar al empleado**, Editar, Cancelar.
-  - ENTREGADO → Ver (ojo).
+- **Pedidos programados** (tabla/tarjetas): filtros por estado (Activos —por defecto—, Asignados, Cancelados, Todos) y por empleado y cliente. Columnas: ID, producto (cantidad y valor), entrega (día y hora), cliente (con su dirección, enlace a Google Maps), repartidor, estado, acciones. En móvil, repartidor, cliente y dirección van cada uno en su línea.
+  - ACTIVO → **Asignar al repartidor**, Editar, Cancelar.
+  - ASIGNADO → Ver (ojo).
   - CANCELADO → "Descartado", sin acciones.
-- Nota con la regla de "Entregar al empleado" (ver reglas de negocio).
+- Nota con la regla de "Asignar al repartidor" (ver reglas de negocio).
 
 ## 05 · Popups del calendario — `mockup/05-popups-calendario/`
 

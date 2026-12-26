@@ -100,6 +100,16 @@ class CasosDeLasReglasTests(BaseEntregas):
         self.assertNotContains(pagina, "{#")
         self.assertNotContains(pagina, "Cada acción recarga")
 
+    def test_devoluciones_muestra_quien_asigno_cada_producto(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 5)])
+        self.client.force_login(self.gestion)
+        pagina = self.client.get(reverse("entregas"), {"cuenta": cuenta.pk})
+        self.assertContains(pagina, f'<span class="pastilla pastilla--borde">{self.gestion}</span>', html=True)
+        self.assertNotContains(pagina, '<span class="pastilla">calendario</span>', html=True)
+        cuenta.despacho.items.update(origen="CALENDARIO")
+        pagina = self.client.get(reverse("entregas"), {"cuenta": cuenta.pk})
+        self.assertContains(pagina, '<span class="pastilla">calendario</span>', html=True)
+
     def test_cuenta_muestra_el_apodo(self):
         cuenta, _ = self.despachar(self.carlos, [(self.paquete, 5)])
         self.client.force_login(self.gestion)

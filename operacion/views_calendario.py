@@ -26,7 +26,7 @@ from .models import Pedido
 from .views import es_htmx, leer_fecha, mensajes_de, pk_o_none, render_popup, volver_seguro
 
 PEDIDOS_POR_PAGINA = 10
-ESTADOS_FILTRO = {"activos": Pedido.Estado.ACTIVO, "entregados": Pedido.Estado.ENTREGADO, "cancelados": Pedido.Estado.CANCELADO}
+ESTADOS_FILTRO = {"activos": Pedido.Estado.ACTIVO, "asignados": Pedido.Estado.ENTREGADO, "cancelados": Pedido.Estado.CANCELADO}
 
 
 def leer_mes(texto):
@@ -96,7 +96,7 @@ def calendario_vista(request):
     # Lo cancelado no se ve en la cuadrícula: solo en la lista, con su filtro.
     del_calendario = list(base.filter(fecha_entrega__range=(desde, hasta)).exclude(estado=Pedido.Estado.CANCELADO))
 
-    pestana = "despachados" if request.GET.get("vista") == "despachados" else "calendario"
+    pestana = "asignados" if request.GET.get("vista") == "asignados" else "calendario"
     # Abre en «Activos»; «Todos» solo si se pide.
     estado = request.GET.get("estado")
     if estado != "todos" and estado not in ESTADOS_FILTRO:
@@ -112,10 +112,10 @@ def calendario_vista(request):
     conteos = del_mes.aggregate(
         todos=Count("pk", filter=~Q(estado=Pedido.Estado.CANCELADO)),
         activos=Count("pk", filter=Q(estado=Pedido.Estado.ACTIVO)),
-        entregados=Count("pk", filter=Q(estado=Pedido.Estado.ENTREGADO)),
+        asignados=Count("pk", filter=Q(estado=Pedido.Estado.ENTREGADO)),
         cancelados=Count("pk", filter=Q(estado=Pedido.Estado.CANCELADO)),
     )
-    # «Todos» son los vigentes (activos y entregados); los cancelados solo salen en su filtro.
+    # «Todos» son los vigentes (activos y asignados); los cancelados solo salen en su filtro.
     if estado in ESTADOS_FILTRO:
         lista = del_mes.filter(estado=ESTADOS_FILTRO[estado])
     else:
@@ -129,7 +129,7 @@ def calendario_vista(request):
         filtros["empleado"] = empleado.pk
     if cliente:
         filtros["cliente"] = cliente.pk
-    # «Despachados»: solo los pedidos que vinieron del calendario y ya se entregaron al empleado.
+    # «Asignados»: solo los pedidos que vinieron del calendario y ya se le asignaron al repartidor.
     despachados = base.filter(estado=Pedido.Estado.ENTREGADO).order_by("-entregado_en")[:50]
 
     # Los festivos de los días que se ven en la cuadrícula (incluye el 1 ene si aparece en diciembre).
@@ -295,7 +295,7 @@ def entregar_pedido(request, pk):
     try:
         item = servicios.entregar_al_empleado(pedido, request.user)
         messages.success(
-            request, f"Pedido {pedido.codigo} entregado: se sumó a las cuentas de hoy de {item.despacho.empleado}."
+            request, f"Pedido {pedido.codigo} asignado: se sumó a las cuentas de hoy de {item.despacho.empleado}."
         )
     except servicios.PedidoSinRepartidor:
         contexto = {"pedido": pedido, "volver": volver, **permisos_calendario(request.user)}

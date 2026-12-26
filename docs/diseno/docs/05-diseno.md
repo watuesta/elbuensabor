@@ -19,7 +19,7 @@ Variables listas en `design/tokens.css`. Logo y sus usos en `assets/`.
 | Combobox con autocompletar | Input con lupa y chevron; lista desplegable con avatar/iniciales, coincidencia resaltada en negrita, fila activa en crema, ayuda de teclado (↑↓, Enter). En cliente: última opción "+ Crear cliente «texto»". |
 | Stepper | − [valor] + con fondo crema en los botones; unidad dentro (KG, und). |
 | Tabla | Encabezado crema con texto vinotinto en mayúsculas; filas con separador fino; acciones como botones cuadrados: editar (borde crema) y eliminar (fondo rosado, icono rojo). |
-| Pastillas de estado | ACTIVO (dorado), ENTREGADO (vinotinto con ✓), CANCELADO (gris, texto tachado en el calendario), FESTIVO (rosado), Pendiente / En proceso / Recibido. |
+| Pastillas de estado | ACTIVO (dorado), ASIGNADO (vinotinto con ✓), CANCELADO (gris, texto tachado en el calendario), FESTIVO (rosado), Pendiente / En proceso / Recibido. |
 | Formulario lateral | En desktop, tarjeta a la derecha con encabezado vinotinto ("Nuevo producto", "* obligatorio"). En tablet y móvil se abre como pantalla/hoja. |
 | Modal | Encabezado vinotinto con chef + título en negrita + botón cerrar; cuerpo blanco; pie con Cancelar (borde) y acción principal. Móvil: bottom sheet con scroll interno y botones fijos. |
 | Barra de acción | Franja crema fija abajo con resumen y botón primario (Despachar). |

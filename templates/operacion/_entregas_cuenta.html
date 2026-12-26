@@ -57,6 +57,7 @@
               <tr>
                 <td>
                   <span class="devolucion__producto">{{ item.producto.nombre }}</span>
+                  <span class="devolucion__origen"><span class="visualmente-oculto">Asignado por </span>{% include "operacion/_asignado_por.html" %}</span>
                   <span class="devolucion__meta">Entregado {{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }} · vendido <span x-text="vendidoItem(cuentas[0].items[{{ forloop.counter0 }}])">{{ item.cantidad|cantidad }}</span> {{ item.producto.unidad_corta }}</span>
                 </td>
                 <td class="num solo-amplio">{{ item.cantidad|cantidad }} {{ item.producto.unidad_corta }}</td>

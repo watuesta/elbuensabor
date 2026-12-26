@@ -63,7 +63,7 @@
       <span class="campo__etiqueta">Repartidor que lo entrega <span class="tenue">(opcional)</span></span>
       {% url 'buscar_empleados' as url_empleados %}
       {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR" nombre="empleado" nombre_texto="empleado_texto" modo="valor" texto=empleado_texto apodo=empleado_sel.apodo valor=empleado_sel.pk etiqueta="Repartidor" placeholder="Sin repartidor por ahora" autofocus=enfocar_empleado %}
-      <p class="campo__ayuda">Si aún no lo sabes, déjalo vacío: lo asignas antes de entregar el pedido. Al entregarlo se suma a sus cuentas del día.</p>
+      <p class="campo__ayuda">Si aún no lo sabes, déjalo vacío: lo eliges antes de asignar el pedido. Al asignarlo se suma a sus cuentas del día.</p>
       {% for error in form.empleado.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
     </div>
 
