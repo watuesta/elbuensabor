@@ -45,7 +45,7 @@ Donde Gestión arma lo que sale con cada empleado. Prioridad: **rapidez**.
 - KPI: **Ítems despachados**, **Total entregado**, **A pagar (20%)** (destacado).
 - **Agregar producto:** combobox de producto + stepper de cantidad (− / +) + subtotal calculado + botón **Agregar**. "Enter para agregar · la fecha se asigna automáticamente". Chips de **Frecuentes** para agregar en un clic.
 - **Entregado** (tabla): fecha, producto, cantidad, total, **asignado por** (usuario o etiqueta `calendario` si vino de un pedido del calendario), acciones **Editar** y **Eliminar**. Fila de total con "20% a pagar".
-- Barra inferior fija: "3 productos listos para entregar a Carlos", totales y botón **Despachar** → marca todo como entregado y pasa a **En reparto**. Los ítems del calendario quedan marcados como despachados. Se pueden editar después.
+- Barra inferior fija: "3 productos listos para entregar a Carlos", totales y botón **Despachar** → marca todo como entregado y pasa a **En reparto**. Los pedidos del calendario ya figuran como asignados. Se pueden editar después.
 
 ## 03 · En reparto — `mockup/03-en-reparto/`
 

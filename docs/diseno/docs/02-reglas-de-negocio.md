@@ -24,7 +24,7 @@ Despachos (ítems del empleado, hoy) ──"Despachar"──► En reparto ─�
 - Un despacho es de **un empleado y un día**. La fecha se asigna automáticamente.
 - Cada ítem guarda producto, cantidad, precio unitario, total, quién lo asignó y origen (`MANUAL` o `CALENDARIO`).
 - Mientras no se despache, los ítems se pueden editar y eliminar.
-- **Despachar**: el despacho pasa a estado `EN_REPARTO`, los ítems quedan como entregados y los pedidos del calendario incluidos quedan marcados como despachados. Después de despachar se puede seguir editando (popup *Editar despacho*, con motivo del cambio opcional que queda en auditoría).
+- **Despachar**: el despacho pasa a estado `EN_REPARTO`, los ítems quedan como entregados y los pedidos del calendario incluidos ya figuran como asignados. Después de despachar se puede seguir editando (popup *Editar despacho*, con motivo del cambio opcional que queda en auditoría).
 - En la vista Despachos se muestra "A pagar (20%)" = total × porcentaje del empleado como referencia.
 
 ## Calendario de pedidos
