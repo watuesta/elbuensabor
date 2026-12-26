@@ -1469,6 +1469,19 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .tabla--compacta th, .tabla--compacta td { font-size: 12px; }
 }
 
+/* Teléfonos: el selector de fecha (‹ fecha › Hoy) no cabía y «Hoy» se salía. Solo se encoge la fecha;
+   las flechas y «Hoy» conservan su tamaño para tocarlos fácil. */
+@media (max-width: 413px) {
+  .navegador-dia { gap: 6px; }
+  .navegador-dia__flecha, .navegador-dia__hoy { flex: none; }
+  .navegador-dia__fecha { min-width: 0; }
+  .navegador-dia__fecha label { padding: 0 6px; gap: 6px; }
+  .navegador-dia__hoy { padding: 0 10px; }
+}
+@media (max-width: 359px) {
+  .navegador-dia__fecha .icono { display: none; }  /* en 320px no hay sitio para los dos íconos */
+}
+
 /* ───────── Resumen del negocio (mockup 01) ───────── */
 
 .en-vivo { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--vinotinto); }
