@@ -535,23 +535,23 @@ class VistasEntregasTests(BaseEntregas):
         cuenta = self.caso_b()
         respuesta = self.client.post(
             reverse("entrega_recibir"),
-            {"cuentas": cuenta.pk, "modo": PAGAR, "monto": "$44.640", "medio": EFECTIVO},
+            {"cuentas": cuenta.pk, "modo": PAGAR, "medio": EFECTIVO},
         )
         self.assertEqual(respuesta.status_code, 302)
         cuenta.refresh_from_db()
         self.assertTrue(cuenta.recibida)
         mensajes = [str(m) for m in respuesta.wsgi_request._messages]
-        self.assertTrue(any("Cuadra" in m for m in mensajes))
+        self.assertTrue(any("Recibido $44.640." in m for m in mensajes))
 
     def test_recibir_con_error_vuelve_a_mostrar_la_cuenta(self):
         cuenta = self.caso_b()
         respuesta = self.client.post(
             reverse("entrega_recibir") + f"?cuenta={cuenta.pk}",
-            {"cuentas": cuenta.pk, "modo": PAGAR, "monto": "", "medio": EFECTIVO},
+            {"cuentas": cuenta.pk, "modo": PAGAR, "medio": ""},
             **self.HTMX,
         )
         self.assertEqual(respuesta.status_code, 200)
-        self.assertContains(respuesta, "Escribe el monto recibido")
+        self.assertContains(respuesta, "Elige el medio de pago")
         cuenta.refresh_from_db()
         self.assertFalse(cuenta.recibida)
 
@@ -594,7 +594,7 @@ class VistasEntregasTests(BaseEntregas):
         self.assertContains(respuesta, "Recibir los 2 días")
         self.client.post(
             reverse("entrega_recibir"),
-            {"cuentas": [jueves.pk, viernes.pk], "modo": PAGAR, "monto": "100.640", "medio": EFECTIVO},
+            {"cuentas": [jueves.pk, viernes.pk], "modo": PAGAR, "medio": EFECTIVO},
         )
         self.assertEqual(Recepcion.objects.get().diferencia, 0)
 
@@ -656,6 +656,51 @@ class SinBotonAcumularTests(BaseEntregas):
         self.assertEqual(entregas.saldo_comision(self.carlos), 6000)
 
 
+class SinMontoRecibidoTests(BaseEntregas):
+    """No se escribe el monto: se recibe exactamente lo que debe entregar."""
+
+    def setUp(self):
+        self.cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])  # $20.000, debe entregar $16.000
+        self.client.force_login(self.gestion)
+
+    def recibir(self, **extra):
+        datos = {"cuentas": self.cuenta.pk, "medio": EFECTIVO, **extra}
+        respuesta = self.client.post(reverse("entrega_recibir"), datos, follow=True)
+        self.cuenta.refresh_from_db()
+        return respuesta
+
+    def test_la_pantalla_no_pide_el_monto(self):
+        pagina = self.client.get(reverse("entregas"), {"cuenta": self.cuenta.pk})
+        self.assertContains(pagina, 'name="visto"')
+        for texto in ('name="monto"', "Monto recibido", "Recibí exacto", "Diferencia"):
+            self.assertNotContains(pagina, texto)
+
+    def test_se_recibe_lo_calculado_aunque_llegue_otro_monto(self):
+        self.recibir(monto="50.000", visto="16000")
+        recepcion = self.cuenta.recepcion
+        self.assertEqual((recepcion.monto_recibido, recepcion.diferencia, recepcion.monto_efectivo), (16000, 0, 16000))
+
+    def test_si_la_cuenta_cambio_no_se_recibe(self):
+        entregas.agregar_credito(self.cuenta, self.cliente, 5000, self.hoy, "", self.gestion)
+        respuesta = self.recibir(visto="16000")
+        self.assertContains(respuesta, "La cuenta cambió: ahora debe entregar $11.000")
+        self.assertEqual(Recepcion.objects.count(), 0)
+
+    def test_creditos_por_encima_de_lo_vendido_lo_explica(self):
+        item = self.cuenta.despacho.items.get()
+        entregas.agregar_credito(self.cuenta, self.cliente, 20000, self.hoy, "", self.gestion)
+        respuesta = self.recibir(visto="-2000", **{f"devuelto_{item.pk}": "1"})
+        self.assertContains(respuesta, "superan lo vendido")
+        self.assertEqual(Recepcion.objects.count(), 0)
+
+    def test_mixto_debe_sumar_lo_que_debe_entregar(self):
+        respuesta = self.recibir(medio=Recepcion.Medio.MIXTO, efectivo="10.000", transferencia="5.000")
+        self.assertContains(respuesta, "debe sumar lo que debe entregar")
+        self.assertEqual(Recepcion.objects.count(), 0)
+        self.recibir(medio=Recepcion.Medio.MIXTO, efectivo="10.000", transferencia="6.000")
+        self.assertEqual(self.cuenta.recepcion.monto_recibido, 16000)
+
+
 class HallazgosDeRevisionTests(BaseEntregas):
     def test_no_se_quita_una_linea_con_devoluciones(self):
         cuenta, (paquetes, masa) = self.despachar(self.carlos, [(self.paquete, 10), (self.masa, 2)])
@@ -711,10 +756,10 @@ class HallazgosDeRevisionTests(BaseEntregas):
         cuenta, _ = self.despachar(self.carlos, [(self.paquete, 5)])
         self.client.force_login(self.gestion)
         respuesta = self.client.post(
-            f"{reverse('entrega_recibir')}?cuenta={cuenta.pk}", {"cuentas": cuenta.pk, "modo": PAGAR, "monto": "", "medio": EFECTIVO},
+            f"{reverse('entrega_recibir')}?cuenta={cuenta.pk}", {"cuentas": cuenta.pk, "modo": PAGAR, "medio": ""},
             HTTP_HX_REQUEST="true",
         )
-        self.assertContains(respuesta, "Escribe el monto recibido")
+        self.assertContains(respuesta, "Elige el medio de pago")
         self.assertEqual(respuesta["HX-Replace-Url"], f"{reverse('entregas')}?cuenta={cuenta.pk}")
 
     def test_despachar_con_htmx_recarga_completa(self):
@@ -767,7 +812,7 @@ class HallazgosDeRevisionTests(BaseEntregas):
         entregas.recibir_cuentas([cuenta], ACUMULAR, 60800, EFECTIVO, self.gestion)
         otra, _ = self.despachar(self.juan, [(self.paquete, 5)], self.hoy - timedelta(days=1))
         self.client.force_login(self.gestion)
-        respuesta = self.client.post(reverse("entrega_recibir") + f"?cuenta={otra.pk}", {"cuentas": otra.pk, "modo": PAGAR, "monto": "", "medio": EFECTIVO})
+        respuesta = self.client.post(reverse("entrega_recibir") + f"?cuenta={otra.pk}", {"cuentas": otra.pk, "modo": PAGAR, "medio": ""})
         self.assertContains(respuesta, "Recibir el dinero")  # la página con el error
         self.assertContains(respuesta, "volver=")
         self.assertNotContains(respuesta, "volver=/entregas/recibir")
@@ -854,12 +899,12 @@ class CobroCreditosAnterioresTests(BaseEntregas):
         hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])
         self.client.force_login(self.gestion)
         url = reverse("entrega_recibir") + f"?cuenta={hoy.pk}"
-        # Sin monto: error, el crédito sigue marcado en pantalla y sin pagar.
-        error = self.client.post(url, {"cuentas": hoy.pk, "modo": PAGAR, "monto": "", "medio": EFECTIVO, "cobrar_credito": anterior.pk})
+        # Sin medio de pago: error, el crédito sigue marcado en pantalla y sin pagar.
+        error = self.client.post(url, {"cuentas": hoy.pk, "modo": PAGAR, "medio": "", "cobrar_credito": anterior.pk})
         self.assertContains(error, f'value="{anterior.pk}" x-model="cobrar" checked')
         anterior.refresh_from_db()
         self.assertFalse(anterior.pagado)
-        self.client.post(url, {"cuentas": hoy.pk, "modo": PAGAR, "monto": "20.000", "medio": EFECTIVO, "cobrar_credito": anterior.pk})
+        self.client.post(url, {"cuentas": hoy.pk, "modo": PAGAR, "medio": EFECTIVO, "cobrar_credito": anterior.pk})
         anterior.refresh_from_db()
         self.assertTrue(anterior.pagado)
         # Trazabilidad: en la cuenta recibida de hoy y en el día de la deuda.
@@ -872,9 +917,10 @@ class CobroCreditosAnterioresTests(BaseEntregas):
         hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])
         self.client.force_login(self.gestion)
         url = reverse("entrega_recibir") + f"?cuenta={hoy.pk}"
-        for monto in ("", "16.000"):
-            respuesta = self.client.post(url, {"cuentas": hoy.pk, "modo": PAGAR, "monto": monto, "medio": EFECTIVO, "cobrar_credito": "²"})
-            self.assertIn(respuesta.status_code, (200, 302))
+        # Con error (sin medio) se vuelve a mostrar la página; bien enviado, se recibe.
+        for medio, codigo in (("", 200), (EFECTIVO, 302)):
+            respuesta = self.client.post(url, {"cuentas": hoy.pk, "medio": medio, "cobrar_credito": "²"})
+            self.assertEqual(respuesta.status_code, codigo)
 
     def test_sin_creditos_anteriores_no_sale_el_bloque(self):
         hoy, _ = self.despachar(self.carlos, [(self.paquete, 10)])

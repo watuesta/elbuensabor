@@ -190,11 +190,13 @@
             {% endif %}
             <p class="cierre__dato"><span>Recibido</span><b class="dinero dinero--linea">{{ cuenta.recepcion.monto_recibido|cop }}</b></p>
             <p class="cierre__dato"><span>Medio de pago</span><b>{{ cuenta.recepcion.get_medio_pago_display }}{% if cuenta.recepcion.medio_pago == "MIXTO" %} ({{ cuenta.recepcion.monto_efectivo|cop }} efectivo · {{ cuenta.recepcion.monto_transferencia|cop }} transferencia){% endif %}</b></p>
-            <div class="diferencia{% if cuenta.recepcion.diferencia == 0 %} diferencia--cuadra{% else %} diferencia--descuadre{% endif %}">
-              <span>Diferencia</span>
-              <b class="dinero dinero--total">{{ cuenta.recepcion.diferencia|cop }} · {% if cuenta.recepcion.diferencia == 0 %}Cuadra{% icono "check" %}{% elif cuenta.recepcion.diferencia > 0 %}Sobró{% else %}Faltó{% endif %}</b>
-            </div>
-            {% if recibidas_juntas %}<p class="campo__ayuda">Se recibió junto con {% for otra in recibidas_juntas %}{{ otra.despacho.fecha|date:"j b" }}{% if not forloop.last %}, {% endif %}{% endfor %}: el recibido y la diferencia son del total.</p>{% endif %}
+            {% if cuenta.recepcion.diferencia %}{# Solo entregas anteriores, de cuando se escribía el monto. #}
+              <div class="diferencia">
+                <span>Diferencia</span>
+                <b class="dinero dinero--total">{{ cuenta.recepcion.diferencia|cop }} · {% if cuenta.recepcion.diferencia > 0 %}Sobró{% else %}Faltó{% endif %}</b>
+              </div>
+            {% endif %}
+            {% if recibidas_juntas %}<p class="campo__ayuda">Se recibió junto con {% for otra in recibidas_juntas %}{{ otra.despacho.fecha|date:"j b" }}{% if not forloop.last %}, {% endif %}{% endfor %}: lo recibido es del total.</p>{% endif %}
             <p class="autoria">{% icono "persona" %}<span>Recibida el {{ cuenta.recepcion.creado_en|date:"j b Y" }} a las {{ cuenta.recepcion.creado_en|time:"g:i a" }} por <b>{{ cuenta.recepcion.creado_por.firma }}</b></span></p>
             {% if puede_reabrir %}
               <button type="button" class="boton boton--borde" hx-get="{% url 'entrega_reabrir' cuenta.pk %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">{% icono "editar" %}Reabrir entrega</button>

@@ -1,5 +1,6 @@
 """Entregas (mockup 06): recibir cuentas de los repartidores, devoluciones, créditos y comisión."""
 
+import re
 from datetime import timedelta
 
 from django.contrib import messages
@@ -288,13 +289,12 @@ def cierre_anterior(cuenta):
         return servicio.formato_cop(valor).removeprefix("$")
 
     return {
-        "monto": pesos(antes["monto"]),
         "medio": antes["medio_pago"],
         "efectivo": pesos(antes["efectivo"]) if mixto else "",
         "transferencia": pesos(antes["transferencia"]) if mixto else "",
         "creditos": antes["creditos"],
         # Lo que se escriba en el cierre se recuerda en esta pestaña del navegador: guardar una devolución o
-        # un crédito recarga la página y no debe devolver el monto viejo (static/js/app.js).
+        # un crédito recarga la página y no debe devolver lo escrito antes (static/js/app.js).
         "recordar": f"cierre-{cuenta.recepcion_id}-{cuenta.recepcion.reaperturas.count()}",
     }
 
@@ -303,7 +303,6 @@ def datos_cierre(cierre):
     marcados = cierre.getlist("cobrar_credito") if hasattr(cierre, "getlist") else cierre.get("creditos", [])
     return {
         "cobrar": [pk for pk in map(pk_o_none, marcados) if pk],  # créditos anteriores que trae (con error, se conservan)
-        "monto": cierre.get("monto", ""),
         "medio": cierre.get("medio") or Recepcion.Medio.EFECTIVO,
         "efectivo": cierre.get("efectivo", ""),
         "transferencia": cierre.get("transferencia", ""),
@@ -343,7 +342,7 @@ def creditos_anteriores(vendedor, cuentas, cierre):
     """Créditos de días ya recibidos que el repartidor puede traer cobrados (y su parte para Alpine)."""
     recepcion = cuentas[0].recepcion if cuentas[0].reabierta else None
     lista = list(servicio.creditos_para_cobrar_en_entrega(vendedor, cuentas, recepcion))
-    # Los que traía una entrega reabierta y ya no se pueden marcar: se avisa, porque el monto los incluía.
+    # Los que traía una entrega reabierta y ya no se pueden marcar: se avisa, porque lo recibido los incluía.
     faltan = servicio.creditos_que_trajo(recepcion) - {c.pk for c in lista}
     quedan = [f"{c.cliente} ({servicio.formato_cop(c.valor)}), ya cobrado" for c in Credito.objects.filter(pk__in=faltan).select_related("cliente")]
     if len(faltan) > len(quedan):
@@ -505,7 +504,9 @@ def recibir(request):
             _guardar_devoluciones_del_post(request, cuentas[0])
         datos = request.POST
         medio = datos.get("medio", "")
-        monto = servicio.leer_pesos(datos.get("monto"), "el monto recibido")
+        # El valor que se vio en pantalla (vacío sin JavaScript): no es lo que se registra.
+        # Puede llegar negativo (créditos por encima de lo vendido): el servicio explica ese caso.
+        visto = int(datos["visto"]) if re.fullmatch(r"-?[0-9]{1,12}", datos.get("visto", "")) else None
         efectivo = transferencia = 0
         if medio == Recepcion.Medio.MIXTO:
             efectivo = servicio.leer_pesos(datos.get("efectivo"), "lo recibido en efectivo")
@@ -513,22 +514,19 @@ def recibir(request):
         creditos = [pk_o_none(valor) for valor in datos.getlist("cobrar_credito")]
         recepcion = servicio.recibir_cuentas(
             # La ganancia siempre se paga en la entrega (lo que no alcance queda en su saldo).
-            cuentas, CuentaDia.ModoComision.PAGAR_HOY, monto, medio, request.user,
-            efectivo=efectivo, transferencia=transferencia, creditos=creditos
+            cuentas, CuentaDia.ModoComision.PAGAR_HOY, None, medio, request.user,
+            efectivo=efectivo, transferencia=transferencia, creditos=creditos, visto=visto
         )
     except ValidationError as error:
         avisar(request, error)
         return render_entregas(request, cierre=request.POST)
     dias = fechas_en_texto(sorted(c.fecha for c in cuentas))
-    cuadre = "Cuadra." if recepcion.diferencia == 0 else (
-        f"Sobran {servicio.formato_cop(recepcion.diferencia)}." if recepcion.diferencia > 0 else f"Faltan {servicio.formato_cop(-recepcion.diferencia)}."
-    )
     messages.success(
         request,
         f"Cuenta{'s' if len(cuentas) > 1 else ''} de {recepcion.vendedor} {'corregida' if corregida else 'recibida'}{'s' if len(cuentas) > 1 else ''} ({dias} {cuentas[0].fecha:%m/%Y}). "
         f"Recibido {servicio.formato_cop(recepcion.monto_recibido)}"
         + (f", con {servicio.formato_cop(recepcion.total_creditos_cobrados)} de créditos anteriores" if recepcion.total_creditos_cobrados else "")
-        + f". {cuadre}",
+        + ".",
     )
     return volver_a(request, cuenta=None, juntos=None)
 

@@ -269,8 +269,10 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
   por el repartidor** − la ganancia que se queda = **debe entregar** — y un recuadro con su
   **ganancia total** (el desglose entre lo que se queda y lo que se le paga después sale solo si lo
   cobrado no alcanza; el acumulado de antes, solo si lo hay). La ganancia se
-  **paga siempre en la entrega** (se la queda de lo cobrado; no se elige); se registran el monto recibido y el
-  medio de pago (efectivo, transferencia o mixto) y queda la diferencia.
+  **paga siempre en la entrega** (se la queda de lo cobrado; no se elige); el monto **no se escribe**:
+  se da por recibido exactamente lo que «Debe entregar» y solo se elige el medio de pago (efectivo,
+  transferencia o mixto, que debe sumar ese valor). Si la cuenta cambió mientras se veía, no se recibe
+  y avisa el valor nuevo.
   - Ejemplo: $20.000 vendido, $10.000 a crédito, 20% → cobró $10.000, ganancia $4.000 → entrega $6.000.
   - **Si lo cobrado no alcanza** para su ganancia (p. ej. $10.000 vendido, todo a crédito → cobró
     $0, ganancia $2.000), entrega **$0** y lo que falta de su ganancia **se acumula
@@ -337,8 +339,8 @@ reporte, que se ve en pantalla de a **10 filas por página** (los totales siempr
 periodo). Las descargas y la impresión traen el reporte completo.
 
 - **Ventas:** por día, por vendedor, por producto y el listado de ventas genéricas.
-- **Operación:** despachos (producto por producto, con devoluciones), cuentas recibidas (con la
-  diferencia), créditos pendientes (a hoy) y ganancia de repartidores (causada, pagada y saldo).
+- **Operación:** despachos (producto por producto, con devoluciones), cuentas recibidas,
+  créditos pendientes (a hoy) y ganancia de repartidores (causada, pagada y saldo).
 - **Finanzas:** estado de resultados (utilidad estimada) y compras, nómina y gastos.
 - **Excel (.xlsx)** con la marca (`tablero/excel.py`, con `openpyxl`): banda vinotinto con el
   nombre del negocio, título, periodo y quién lo generó; encabezados crema con línea dorada, filas

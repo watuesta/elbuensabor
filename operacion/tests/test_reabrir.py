@@ -162,7 +162,8 @@ class CasosEspecialesTests(BaseReabrir):
         self.assertEqual((credito.pagado, credito.cobrado_en, credito.medio_pago), (False, None, ""))
         self.client.force_login(self.sa)
         pagina = self.client.get(reverse("entregas"), {"fecha": self.ayer.isoformat(), "cuenta": cuenta.pk})
-        self.assertEqual((pagina.context["cobrar"], pagina.context["cierre"]["monto"]), ([credito.pk], "36.000"))
+        self.assertEqual(pagina.context["cobrar"], [credito.pk])
+        self.assertContains(pagina, "La vez anterior recibiste <b>$36.000</b>")
         entregas.recibir_cuentas([cuenta], PAGAR, 36000, EFECTIVO, self.sa, creditos=[credito.pk])
         credito.refresh_from_db()
         self.assertEqual((credito.pagado, credito.cobrado_en, credito.pagado_en), (True, recepcion, fecha))
@@ -335,10 +336,10 @@ class PermisosAlReabrirTests(BaseReabrir):
         self.assertIn(f"cuenta={self.cuenta.pk}", respuesta["HX-Redirect"])
         pagina = self.client.get(respuesta["HX-Redirect"])
         self.assertEqual(pagina.context["pestana"], "dia")
-        for texto in ("Monto mal escrito", "Reabierta", "se habían recibido $44.640", 'value="44.640"'):
+        for texto in ("Monto mal escrito", "Reabierta", "se habían recibido $44.640", "La vez anterior recibiste <b>$44.640</b>"):
             self.assertContains(pagina, texto)
         # Se recibe de nuevo desde la vista y el comentario sigue a la vista.
-        self.client.post(reverse("entrega_recibir"), {"cuentas": self.cuenta.pk, "modo": PAGAR, "monto": "44.640", "medio": EFECTIVO})
+        self.client.post(reverse("entrega_recibir"), {"cuentas": self.cuenta.pk, "modo": PAGAR, "medio": EFECTIVO})
         pagina = self.client.get(reverse("entregas"), self.pagina)
         self.assertEqual(pagina.context["pestana"], "recibidas")
         self.assertContains(pagina, "Monto mal escrito")

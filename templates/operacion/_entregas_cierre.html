@@ -22,7 +22,7 @@
 
   {# Créditos de días ya recibidos que trae cobrados: solo su valor (sin comisión). Al recibir, solo los marcados quedan pagados. #}
   {% if creditos_que_faltan %}
-    <p class="alerta alerta--error" role="status">Esta entrega traía créditos que ya no se pueden marcar: {{ creditos_que_faltan|join:"; " }}. El monto recibido los incluía: revísalo antes de recibir.</p>
+    <p class="alerta alerta--error" role="status">Esta entrega traía créditos que ya no se pueden marcar: {{ creditos_que_faltan|join:"; " }}. Lo que se recibió los incluía: revísalo antes de recibir.</p>
   {% endif %}
   {% if creditos_anteriores %}
     <details class="cobros-anteriores"{% if cobrar %} open{% endif %}>
@@ -47,15 +47,11 @@
   {% endif %}
 
   <div class="cierre__total"><span>Debe entregar</span><b class="dinero dinero--destacado" x-text="pesos(aRecibir)"></b></div>
+  {% if corrigiendo %}<p class="cierre__nota">La vez anterior recibiste <b>{{ corrigiendo.recepcion.monto_recibido|cop }}</b>.</p>{% endif %}
 </div>
 
 <div class="cierre__recibido">
-  <div class="campo">
-    <label class="campo__etiqueta" for="monto-recibido">Monto recibido<span class="obligatorio" aria-hidden="true">*</span></label>
-    {% if corrigiendo %}<p class="campo__ayuda">Llega con lo que se había recibido la primera vez: cámbialo si no era correcto.</p>{% endif %}
-    <span class="campo__grupo cierre__monto"><span class="campo__afijo">$</span><input id="monto-recibido" name="monto" inputmode="numeric" autocomplete="off" x-model="monto" :placeholder="miles(aRecibir)" value="{{ cierre.monto }}"></span>
-    <button type="button" class="ficha-exacto" @click="monto = miles(aRecibir)">Recibí exacto <span x-text="pesos(aRecibir)"></span></button>
-  </div>
+  <input type="hidden" name="visto" :value="aRecibir">
   <fieldset class="segmentado cierre__medio">
     <legend class="campo__etiqueta">Medio de pago</legend>
     {% for valor, etiqueta in medios %}
@@ -74,16 +70,7 @@
       <label class="campo__etiqueta" for="monto-transferencia">Por transferencia</label>
       <span class="campo__grupo campo__grupo--dinero"><span class="campo__afijo">$</span><input id="monto-transferencia" name="transferencia" inputmode="numeric" autocomplete="off" x-model="transferencia" value="{{ cierre.transferencia }}"></span>
     </div>
-    <p class="campo__error" x-show="mixtoDescuadrado" x-text="'Efectivo + transferencia suman ' + pesos(aNumero(efectivo) + aNumero(transferencia)) + '; deben sumar el monto recibido.'"></p>
-  </div>
-  <div class="diferencia" :class="hayMonto && (diferencia === 0 ? 'diferencia--cuadra' : 'diferencia--descuadre')">
-    <span>Diferencia</span>
-    <b class="dinero dinero--total">
-      <span x-text="hayMonto ? pesos(diferencia) : '—'">—</span>
-      <span x-show="hayMonto && diferencia === 0" x-cloak>· Cuadra{% icono "check" %}</span>
-      <span x-show="hayMonto && diferencia > 0" x-cloak>· Sobra</span>
-      <span x-show="hayMonto && diferencia < 0" x-cloak>· Falta</span>
-    </b>
+    <p class="campo__error" x-show="mixtoDescuadrado" x-text="'Efectivo + transferencia suman ' + pesos(aNumero(efectivo) + aNumero(transferencia)) + '; deben sumar lo que debe entregar.'"></p>
   </div>
   <button type="submit" class="boton cierre__boton">{{ etiqueta_boton }}{% if fecha_boton %} {{ fecha_boton|date:"j b" }}{% endif %}</button>
 </div>

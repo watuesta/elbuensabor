@@ -249,7 +249,6 @@ document.addEventListener("htmx:beforeSwap", (evento) => {
 document.addEventListener("alpine:init", () => {
   window.Alpine.data("cierreCuenta", (datos) => ({
     cuentas: datos.cuentas,
-    monto: datos.monto,
     medio: datos.medio,
     efectivo: datos.efectivo,
     transferencia: datos.transferencia,
@@ -260,7 +259,7 @@ document.addEventListener("alpine:init", () => {
     // Entrega reabierta: conserva lo escrito si la página se recarga (guardar una devolución, un crédito…).
     init() {
       if (!datos.recordar) return;
-      const campos = ["monto", "medio", "efectivo", "transferencia", "cobrar"];
+      const campos = ["medio", "efectivo", "transferencia", "cobrar"];
       try {
         const escrito = JSON.parse(sessionStorage.getItem(datos.recordar) || "{}");
         campos.forEach((campo) => { if (campo in escrito) this[campo] = escrito[campo]; });
@@ -279,21 +278,25 @@ document.addEventListener("alpine:init", () => {
       const n = Math.max(0, Math.round((numero(item.cantidad) - numero(item.devuelto)) * 100) / 100);
       return String(n).replace(".", ",");
     },
+    // Con enteros, para redondear igual que el servidor (operacion/calculos.py): al recibir se comparan.
+    valorDevuelto(item) {
+      return Math.round((Math.round(numero(item.devuelto) * 100) * item.precio) / 100);
+    },
     valorItem(item) {
-      return item.total - Math.round(numero(item.devuelto) * item.precio);
+      return item.total - this.valorDevuelto(item);
     },
     vendidoDe(cuenta) {
       return cuenta.items.reduce((suma, item) => suma + this.valorItem(item), 0);
     },
     comisionDe(cuenta) {
-      return Math.round((this.vendidoDe(cuenta) * cuenta.porcentaje) / 100);
+      return Math.round((this.vendidoDe(cuenta) * Math.round(cuenta.porcentaje * 100)) / 10000);
     },
     cobradoDe(cuenta) {
       return this.vendidoDe(cuenta) - cuenta.creditos;
     },
 
     get devuelto() {
-      return this.cuentas.reduce((s, c) => s + c.items.reduce((t, i) => t + Math.round(numero(i.devuelto) * i.precio), 0), 0);
+      return this.cuentas.reduce((s, c) => s + c.items.reduce((t, i) => t + this.valorDevuelto(i), 0), 0);
     },
     get vendido() { return this.cuentas.reduce((s, c) => s + this.vendidoDe(c), 0); },
     get creditos() { return this.cuentas.reduce((s, c) => s + c.creditos, 0); },
@@ -308,11 +311,9 @@ document.addEventListener("alpine:init", () => {
     get nCobros() { return this.anteriores.filter((c) => this.cobrar.includes(String(c.id))).length; },
     get aRecibir() { return this.cobrado - this.pagadaHoy + this.cobrosAnteriores; },
     get acumulada() { return this.comision - this.pagadaHoy; },
-    get hayMonto() { return String(this.monto ?? "").trim() !== ""; },
-    get diferencia() { return aNumero(this.monto) - this.aRecibir; },
     get mixtoDescuadrado() {
       const escrito = String(this.efectivo ?? "").trim() || String(this.transferencia ?? "").trim();
-      return Boolean(escrito) && aNumero(this.efectivo) + aNumero(this.transferencia) !== aNumero(this.monto);
+      return Boolean(escrito) && aNumero(this.efectivo) + aNumero(this.transferencia) !== this.aRecibir;
     },
   }));
 });
