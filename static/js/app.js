@@ -13,6 +13,13 @@ window.pasoCantidad = (valor, paso, minimo = 1, maximo = Infinity) => {
   return String(Math.min(maximo, Math.max(minimo, n))).replace(".", ",");
 };
 
+// ¿Lo escrito en «Devuelto» difiere de lo guardado? Un texto que no es número también cuenta: así se
+// puede guardar y el servidor dice qué está mal.
+window.cambiado = (texto, guardado) => {
+  const t = String(texto ?? "").trim();
+  return (t !== "" && !/^\d+([.,]\d+)?$/.test(t)) || window.numero(t) !== guardado;
+};
+
 // "$44.640" -> 44640 (solo dígitos)
 window.aNumero = (valor) => Number(String(valor ?? "").replace(/\D/g, "")) || 0;
 
@@ -136,7 +143,23 @@ document.addEventListener("htmx:beforeSwap", (evento) => {
 // Confirmaciones con la marca en vez de confirm() del navegador (componentes/confirmacion.html).
 // Un formulario con data-confirmar se detiene al enviarse; si la persona acepta, se envía de nuevo.
 (() => {
-  let pendiente = null; // { formulario, boton }
+  let pendiente = null; // { formulario, boton } o { resolver }
+
+  // La misma confirmación para lo que no es un formulario: resuelve true si la persona acepta.
+  window.preguntar = (titulo, texto, boton) => {
+    const dialogo = document.getElementById("confirmacion");
+    if (!dialogo || typeof dialogo.showModal !== "function") return Promise.resolve(window.confirm(texto));
+    if (dialogo.open) return Promise.resolve(false);
+    return new Promise((resolver) => {
+      pendiente = { resolver };
+      dialogo.querySelector("#confirmacion-titulo").textContent = titulo;
+      dialogo.querySelector("#confirmacion-texto").textContent = texto;
+      dialogo.querySelector("[data-aceptar]").textContent = boton;
+      dialogo.returnValue = "";
+      dialogo.showModal();
+      dialogo.querySelector("[data-volver]").focus();
+    });
+  };
 
   document.addEventListener(
     "submit",
@@ -172,6 +195,10 @@ document.addEventListener("htmx:beforeSwap", (evento) => {
     dialogo.addEventListener("close", () => {
       const datos = pendiente;
       pendiente = null;
+      if (datos?.resolver) {
+        datos.resolver(dialogo.returnValue === "si");
+        return;
+      }
       if (!datos || dialogo.returnValue !== "si") {
         datos?.boton?.focus();
         return;
@@ -249,6 +276,11 @@ document.addEventListener("htmx:beforeSwap", (evento) => {
 document.addEventListener("alpine:init", () => {
   window.Alpine.data("cierreCuenta", (datos) => ({
     cuentas: datos.cuentas,
+    // Lo devuelto que ya está guardado, para saber si hay cambios.
+    guardados: datos.cuentas.map((c) => c.items.map((i) => numero(i.devuelto))),
+    get sinGuardar() {
+      return this.cuentas.some((c, n) => c.items.some((i, m) => cambiado(i.devuelto, this.guardados[n][m])));
+    },
     medio: datos.medio,
     efectivo: datos.efectivo,
     transferencia: datos.transferencia,
@@ -258,6 +290,7 @@ document.addEventListener("alpine:init", () => {
 
     // Entrega reabierta: conserva lo escrito si la página se recarga (guardar una devolución, un crédito…).
     init() {
+      this.recuperarDevoluciones();
       if (!datos.recordar) return;
       const campos = ["medio", "efectivo", "transferencia", "cobrar"];
       try {
@@ -272,6 +305,18 @@ document.addEventListener("alpine:init", () => {
         } catch (e) {}
       };
       campos.forEach((campo) => this.$watch(campo, guardar));
+    },
+
+    // Devoluciones sin guardar que quedaron en el navegador porque el servidor recargó la página (un
+    // cobro que falló, pagar la ganancia…): se vuelven a poner y «Guardar cambios» queda encendido.
+    recuperarDevoluciones() {
+      try {
+        const borrador = JSON.parse(sessionStorage.getItem("devoluciones-borrador") || "{}");
+        sessionStorage.removeItem("devoluciones-borrador");
+        this.cuentas.forEach((c) => c.items.forEach((item) => {
+          if (item.id in borrador && this.$root.querySelector(`[name="devuelto_${item.id}"]`)) item.devuelto = borrador[item.id];
+        }));
+      } catch (e) {}
     },
 
     vendidoItem(item) {
@@ -454,3 +499,78 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 });
+
+// Entregas: no salir con devoluciones sin guardar sin preguntar.
+(() => {
+  const sinGuardar = () => Boolean(document.querySelector('[data-sin-guardar="si"]'));
+  let permitido = false; // ya se guardaron o la persona eligió salir: el navegador no vuelve a avisar
+
+  // Otro día, repartidor o pestaña (cambian #trabajo sin recargar): confirmación de la app.
+  document.addEventListener("htmx:confirm", (evento) => {
+    const { verb, target, issueRequest } = evento.detail;
+    if (verb !== "get" || target?.id !== "trabajo" || !sinGuardar()) return;
+    evento.preventDefault();
+    window
+      .preguntar("Devoluciones sin guardar", "Cambiaste lo devuelto y todavía no lo has guardado.", "Salir sin guardar")
+      .then((salir) => salir && issueRequest(true));
+  });
+
+  // Menú, logo, navegador de días o cerrar sesión: recargan la página y también se pregunta con la
+  // confirmación de la app. Lo que maneja htmx ya llega con defaultPrevented (arriba: htmx:confirm).
+  const antesDeSalir = (evento, ir) => {
+    if (evento.defaultPrevented || !sinGuardar()) return;
+    evento.preventDefault();
+    window
+      .preguntar("Devoluciones sin guardar", "Cambiaste lo devuelto y todavía no lo has guardado.", "Salir sin guardar")
+      .then((salir) => {
+        if (!salir) {
+          evento.target.reset?.(); // la fecha elegida vuelve a la del día que se está viendo
+          return;
+        }
+        permitido = true;
+        ir();
+      });
+  };
+  document.addEventListener("click", (evento) => {
+    const enlace = evento.target.closest?.("a[href]");
+    // Pestaña nueva, descargas y anclas no sacan de esta página.
+    if (!enlace || evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey) return;
+    if (enlace.target === "_blank" || enlace.hasAttribute("download") || enlace.getAttribute("href").startsWith("#")) return;
+    antesDeSalir(evento, () => window.location.assign(enlace.href));
+  });
+  document.addEventListener("submit", (evento) => {
+    const formulario = evento.target;
+    if (formulario.method === "dialog") return; // la propia confirmación
+    antesDeSalir(evento, () => formulario.submit());
+  });
+
+  // «Registrar pago» y «Deshacer cobro» llevan solo lo que se cambió aquí: enviar lo demás podría
+  // pisar lo que otra persona guardó mientras tanto.
+  document.addEventListener("htmx:configRequest", (evento) => {
+    if (!evento.detail.elt.closest?.("[data-solo-cambios]")) return;
+    document.querySelectorAll('input[name^="devuelto_"][data-guardado]').forEach((campo) => {
+      if (!cambiado(campo.value, Number(campo.dataset.guardado))) delete evento.detail.parameters[campo.name];
+    });
+  });
+
+  // El servidor manda a otra página (HX-Redirect): lo que no se haya guardado queda en el navegador y
+  // vuelve a ponerse al cargar, en vez de perderse o sacar el aviso del navegador.
+  document.addEventListener("htmx:beforeOnLoad", (evento) => {
+    if (!evento.detail.xhr?.getResponseHeader("HX-Redirect") || !sinGuardar()) return;
+    const borrador = {};
+    document.querySelectorAll('input[name^="devuelto_"][data-guardado]').forEach((campo) => {
+      if (cambiado(campo.value, Number(campo.dataset.guardado))) borrador[campo.name.slice("devuelto_".length)] = campo.value;
+    });
+    try {
+      sessionStorage.setItem("devoluciones-borrador", JSON.stringify(borrador));
+    } catch (e) {}
+    permitido = true;
+  });
+
+  // Solo recargar, cerrar la pestaña o el botón «atrás»: ahí el navegador no deja poner un aviso propio.
+  window.addEventListener("beforeunload", (evento) => {
+    if (permitido || !sinGuardar()) return;
+    evento.preventDefault();
+    evento.returnValue = "";
+  });
+})();

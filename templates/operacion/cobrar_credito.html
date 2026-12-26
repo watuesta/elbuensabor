@@ -7,6 +7,7 @@
 <form method="post" action="{{ url_form }}" class="modal__form" novalidate hx-post="{{ url_form }}" hx-target="#modal" hx-swap="innerHTML">
   {% csrf_token %}
   <input type="hidden" name="volver" value="{{ volver }}">
+  {% for campo, valor in campos_devueltos %}<input type="hidden" name="{{ campo }}" value="{{ valor }}">{% endfor %}
   <div class="modal__cuerpo">
     {% if form.non_field_errors %}<div class="alerta alerta--error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
     <div class="totales">
