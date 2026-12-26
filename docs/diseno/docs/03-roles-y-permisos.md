@@ -85,7 +85,7 @@ Cuando el empleado regresa, Gestión registra el cierre de su cuenta:
 
 **Ventas a crédito.** Cuando un cliente se lleva productos y queda debiendo (ej.: 10 PAQUETE AREPA 300 X12), Gestión registra:
 
-- **Cliente:** se busca con autocompletar por nombre o negocio. Si no existe, se crea en el momento desde el mismo buscador (“Crear cliente…”) con nombre, apellido y teléfono opcional, sin salir de la cuenta.
+- **Cliente:** se busca con autocompletar por nombre o negocio. Si no existe, se crea en el momento desde el mismo buscador (“Crear cliente…”) con nombre, apellido y teléfono opcional, sin salir de la cuenta. Al **programar un pedido** ese mismo recuadro tiene «Agregar dirección» (los campos de Clientes; también para Info).
 - **Valor de la deuda** en COP.
 - **Fecha** de la venta a crédito (por defecto, el día que se está cerrando).
 - **Detalle** opcional de lo que se llevó.

@@ -136,6 +136,14 @@ Cada registro tiene un código para buscarlo, imprimirlo o nombrarlo («revísam
   Proveedores (`core/catalogo.py` + `templates/componentes/catalogo_popup.html`; los campos de cada vista
   están en su `*_form.html`). Con errores, el popup sigue abierto con lo escrito. Con cambios sin guardar,
   Esc o un clic fuera no lo cierran. Sin JavaScript, la misma ficha se abre como página.
+- **Dirección del cliente:** por campos (tipo de vía, número, cruce y placa —cada uno con **Sur /
+  Este** opcional—, local/piso/apartamento, barrio o vereda, municipio —viene «Ibagué»—, indicaciones y
+  enlace opcional de Google Maps) o **«Sin nomenclatura»** (exige barrio o indicaciones). Es opcional.
+  El popup muestra cómo queda y **«Probar en el mapa»** abre Google Maps sin API key: el enlace pegado
+  o, si no hay, una búsqueda con vía, barrio, municipio, Tolima y Colombia («Sin nomenclatura» sin
+  barrio ni enlace no tiene mapa, para no mandar al centro de la ciudad). Al crear el cliente desde
+  el buscador **al programar un pedido** se puede «Agregar dirección» (crédito y venta no la piden). Reglas en `personas/direcciones.py` y `Cliente` (la vista previa de
+  `static/js/app.js` las repite).
 - **Productos:** los crean Super admin, Admin y Gestión; editarlos (incluido el costo) y eliminarlos es de
   Admin y Super admin.
 - **Eliminar es un borrado lógico:** el registro deja de aparecer en listas y buscadores, pero lo
@@ -221,8 +229,9 @@ Cada registro tiene un código para buscarlo, imprimirlo o nombrarlo («revísam
   en ese campo; después de guardar se vuelve a presionar «Asignar».
   Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.
 - **Asignados:** solo los pedidos que vinieron del calendario y ya se le asignaron al repartidor.
-- **Dirección del cliente:** si el cliente tiene dirección del negocio, sale en cada pedido y abre
-  Google Maps al tocarla (en el popup de los pedidos de un día sale como texto; el enlace está en el
+- **Dirección en el calendario:** si el cliente tiene dirección, sale en cada pedido y abre
+  Google Maps al tocarla (el enlace pegado del cliente, o una búsqueda). Las indicaciones para llegar
+  salen en el detalle del pedido (en el popup de los pedidos de un día sale como texto; el enlace está en el
   detalle). La ven todos los roles que ven el calendario.
 - **Rol Info:** ve el calendario y agrega pedidos, sin valores en dinero y sin asignar, editar ni
   cancelar. Puede crear clientes **solo** desde el buscador («+ Crear cliente»), sin la vista Clientes. También ve **En reparto** (con los valores en pesos) pero no el botón «Ver detalle»,

@@ -52,7 +52,11 @@ class Cliente(Auditable):
     primer_nombre, segundo_nombre(blank), primer_apellido, segundo_apellido(blank)
     telefono          = CharField(blank=True)
     nombre_negocio    = CharField(blank=True)
-    direccion_negocio = CharField(blank=True)
+    formato_direccion = CharField(NOMENCLATURA | SIN_NOMENCLATURA, blank=True)  # vacío = sin dirección
+    via_tipo, via_numero, via_cruce, via_placa, complemento, barrio, municipio  (blank=True)
+    via_numero_sector, via_cruce_sector, via_placa_sector (SUR | ESTE)          (blank=True)
+    indicaciones, enlace_maps (solo https de Google Maps)                       (blank=True)
+    # propiedades: direccion (texto que se muestra) y url_mapa
 ```
 
 ## operacion
