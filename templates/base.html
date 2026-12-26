@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# «Atrás» vuelve a pedir la página: una copia restaurada por htmx dejaba sin efecto el popup de confirmar. #}
+  <meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true}'>
   <title>{% block titulo %}{{ entrada_actual.etiqueta|default:"El Buen Sabor" }}{% endblock %} · El Buen Sabor</title>
   <link rel="icon" href="{% static 'img/chef-icono.png' %}">
   {# Grupos del menú plegados (se recuerdan en el navegador). Va antes del CSS para que no parpadee. #}
