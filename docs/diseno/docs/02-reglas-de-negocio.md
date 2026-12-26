@@ -10,7 +10,7 @@ Calendario (pedido ACTIVO) ──"Asignar al repartidor"──┐
 Despachos (ítems del empleado, hoy) ──"Despachar"──► En reparto ──► Entregas (cerrar la cuenta del día)
                                                                      · devoluciones
                                                                      · ventas a crédito
-                                                                     · comisión: pagar hoy o acumular
+                                                                     · comisión: se paga en la entrega
                                                                      · dinero recibido
 ```
 
@@ -48,7 +48,7 @@ Una cuenta recibida solo la reabre el **Super admin**, con un comentario. Deja d
 - Se puede cerrar un día a la vez o **varios días juntos** (una recepción que cubre varias cuentas).
 - **Devoluciones**: por producto, unidades devueltas (≤ entregadas). Valor devuelto = devueltas × precio unitario de la línea.
 - **Ventas a crédito**: cliente (combobox con creación al vuelo: nombre, apellido, teléfono opcional), valor de la deuda (COP), fecha (por defecto el día que se cierra), detalle opcional. Cada crédito queda asociado **al cliente y al vendedor**. Se puede editar o quitar antes de cerrar.
-- **Comisión** se calcula sola; Gestión elige **Pagar hoy** o **Acumular**. Lo acumulado queda en la cuenta del vendedor.
+- **Comisión** se calcula sola y se **paga en la entrega**: se la queda de lo cobrado. Si no alcanza (créditos), lo que falta queda en la cuenta del vendedor. (Antes se elegía «Pagar hoy» o «Acumular»; se quitó en dic 2026.)
 - Se registra **monto recibido** y **medio de pago** (efectivo, transferencia, mixto) y se muestra la **diferencia** contra lo esperado.
 - **Recibir cuenta** cierra el día (o los días) del vendedor. Queda auditoría.
 
@@ -67,15 +67,14 @@ diferencia       = monto_recibido − dinero_a_recibir
 
 **A · Carlos (ejemplo de la especificación de roles)**
 vendido $127.000 · crédito $9.000 · 20% → comisión $25.400
-- Pagar hoy → entrega **$92.600**
-- Acumular → entrega **$118.000** y quedan $25.400 por pagarle
+- Entrega **$92.600** (se queda sus $25.400)
 
 **B · Juan Carlos, cuenta del jueves 17 dic (mockup Entregas)**
 - PAQUETE AREPA 300 X12 UND: entregado 40 und, devuelto 5 → vendido 35 × $2.000 = $70.000
 - MASA AMARILLA SIN SAL KG: entregado 6 kg, devuelto 0 → $10.800
 - Total vendido **$80.800** (− $10.000 devuelto)
 - Crédito [Cliente 1] 10 paquetes: **− $20.000**
-- Ganancia 20% (pagar hoy): **− $16.160**
+- Ganancia 20%: **− $16.160**
 - Dinero a recibir **$44.640** · recibido $44.640 · diferencia $0 ✓
 
 **C · Pendientes de Juan Carlos**: 17 dic $90.800 + 18 dic $70.000 + 19 dic $74.400 = **$235.200**; con Carlos ($127.000) el total despachado pendiente es **$362.200**.
