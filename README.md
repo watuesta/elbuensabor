@@ -87,8 +87,8 @@ docker compose exec web python manage.py test
 ## Mensajes y confirmaciones
 
 - La app no usa los diálogos del navegador (`confirm`, `alert`, `prompt`). Lo que no tiene vuelta
-  atrás (cancelar un pedido, eliminar un registro, desactivar un usuario) pide confirmación en un
-  popup con la marca (`componentes/confirmacion.html`): basta con poner `data-confirmar`,
+  atrás (cancelar un pedido, eliminar un registro, desactivar un usuario) pide confirmación, igual que
+  cerrar sesión, en un popup con la marca (`componentes/confirmacion.html`): basta con poner `data-confirmar`,
   `data-confirmar-titulo` y `data-confirmar-boton` en el formulario. El foco arranca en «Volver»;
   Esc o clic fuera no hacen nada.
 - Los campos obligatorios o con formato inválido no muestran el globo del navegador: el campo se

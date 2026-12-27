@@ -46,6 +46,13 @@ class ConfirmacionesPropiasTests(TestCase):
         self.assertContains(pagina, 'data-confirmar-boton="Sí, cancelar pedido"')
         self.assertContains(pagina, '<dialog id="confirmacion"')
 
+    def test_cerrar_sesion_pide_confirmacion(self):
+        self.client.force_login(crear_usuario(R.GESTION))
+        pagina = self.client.get(reverse("calendario"))
+        self.assertContains(pagina, f'action="{reverse("logout")}" data-confirmar="¿Seguro que deseas cerrar sesión?"')
+        self.assertContains(pagina, 'data-confirmar-titulo="Cerrar sesión"')
+        self.assertContains(pagina, 'data-confirmar-boton="Sí, cerrar sesión"')
+
     def test_eliminar_y_desactivar(self):
         admin = crear_usuario(R.SUPER_ADMIN)
         crear_producto(admin)
