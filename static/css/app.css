@@ -1054,6 +1054,8 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   .fila-edicion .stepper { grid-column: 1; }
   .fila-edicion__valor { grid-column: 1; text-align: left; }
   .modal--pagina .modal__caja { border-radius: 20px; }
+  /* La confirmación va centrada, no como hoja inferior: esquinas redondeadas por los cuatro lados. */
+  .confirmacion__caja { border-radius: 20px; }
   /* El título va en la barra superior; del bloque solo queda el indicador «En vivo» (si lo hay). */
   .encabezado > div:first-child > :not(.en-vivo) { display: none; }
   .encabezado > div:first-child:not(:has(.en-vivo)) { display: none; }
