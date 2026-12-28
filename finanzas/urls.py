@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_caja
 
 urlpatterns = [
     path("compras/", views.ComprasView.as_view(), name="compras"),
@@ -14,6 +14,15 @@ urlpatterns = [
     path("gastos/<int:pk>/editar/", views.GastosView.as_view(), name="gasto_editar"),
     path("gastos/<int:pk>/eliminar/", views.eliminar_gasto, name="gasto_eliminar"),
     path("gastos/<int:pk>/pagar/", views.pagar_gasto, name="gasto_pagar"),
+    path("movimientos-caja/", views_caja.MovimientosCajaView.as_view(), name="movimientos_caja"),
+    path("movimientos-caja/<int:pk>/", views_caja.movimiento_caja, name="movimiento_caja"),
+    path("movimientos-caja/<int:pk>/editar/", views_caja.MovimientosCajaView.as_view(), name="movimiento_caja_editar"),
+    path("movimientos-caja/<int:pk>/eliminar/", views_caja.eliminar_movimiento, name="movimiento_caja_eliminar"),
+    path("movimientos-caja/<int:pk>/abono/", views_caja.abono, name="abono_caja"),
+    path("movimientos-caja/<int:pk>/abono/<int:abono_pk>/", views_caja.abono, name="abono_caja_editar"),
+    path("movimientos-caja/<int:pk>/abono/<int:abono_pk>/eliminar/", views_caja.eliminar_abono, name="abono_caja_eliminar"),
+    path("movimientos-caja/<int:pk>/cerrar/", views_caja.cerrar, name="movimiento_caja_cerrar"),
+    path("movimientos-caja/<int:pk>/deshacer-cierre/", views_caja.deshacer_cierre, name="movimiento_caja_deshacer"),
     path("proveedores/", views.ProveedoresView.as_view(), name="proveedores"),
     path("proveedores/<int:pk>/editar/", views.ProveedoresView.as_view(), name="proveedor_editar"),
     path("proveedores/<int:pk>/eliminar/", views.eliminar_proveedor, name="proveedor_eliminar"),

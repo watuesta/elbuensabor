@@ -1,0 +1,2 @@
+{% load formato %}{% comment %}Estado de un movimiento (item) con texto, no solo color. item.pendiente lo pone la vista.{% endcomment %}
+{% if not item.tiene_estado %}<span class="tenue">—</span>{% elif item.cerrado %}<span class="estado-pago estado-pago--pagada">{% icono "check" %}Cerrado{% if item.perdida %} · pérdida {{ item.perdida|cop }}{% endif %}</span>{% else %}<span class="estado-pago estado-pago--pendiente">Abierto{% if item.pendiente %} · faltan {{ item.pendiente|cop }}{% endif %}</span>{% endif %}

@@ -1,0 +1,51 @@
+{% extends "componentes/catalogo_popup.html" %}
+{% load formato %}
+
+{% block campos %}
+  <div class="campos-grupo" x-data="{ tipo: '{{ form.tipo.value|default:''|escapejs }}', quien: '{{ form.a_quien.value|default:'EMPLEADO'|escapejs }}', valor: '{{ form.valor.value|default:''|escapejs }}', meses: '{{ form.meses.value|default:''|escapejs }}', interes: '{{ form.interes_mensual.value|default:''|escapejs }}',
+      get prestamo() { return this.tipo.startsWith('PRESTAMO') },
+      get otorgado() { return this.tipo === 'PRESTAMO_OTORGADO' },
+      get conPersona() { return this.tipo && !(this.otorgado && this.quien === 'EMPLEADO') },
+      get n() { return Math.floor(Number(this.meses)) || 0 },
+      get capitalMes() { return this.n ? Math.floor(aNumero(this.valor) / this.n) : 0 },
+      get interesMes() { return Math.round(aNumero(this.valor) * (Number(this.interes) || 0) / 100) } }">
+    {% include "finanzas/_opciones.html" with campo=form.tipo estilo="chips" modelo="tipo" %}
+    {% include "componentes/campo.html" with campo=form.fecha ayuda="Por defecto, hoy." %}
+    <div class="campo{% if form.valor.errors %} campo--error{% endif %}">
+      <label class="campo__etiqueta" for="{{ form.valor.id_for_label }}">Valor (COP)<span class="obligatorio" aria-hidden="true">*</span></label>
+      <span class="campo__grupo campo__grupo--dinero"><span class="campo__afijo">$</span><input type="text" name="valor" id="{{ form.valor.id_for_label }}" inputmode="numeric" autocomplete="off" placeholder="0" x-model="valor"></span>
+      {% for error in form.valor.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </div>
+    {% include "finanzas/_opciones.html" with campo=form.medio_pago %}
+    <div class="campo--ancho" x-show="otorgado" x-cloak>
+      {% include "finanzas/_opciones.html" with campo=form.a_quien modelo="quien" %}
+    </div>
+    <div class="campo campo--ancho{% if form.empleado.errors %} campo--error{% endif %}" x-show="otorgado && quien === 'EMPLEADO'" x-cloak>
+      <span class="campo__etiqueta">Empleado<span class="obligatorio" aria-hidden="true">*</span></span>
+      {% url 'buscar_empleados' as url_empleados %}
+      {% include "componentes/combobox.html" with url=url_empleados nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo apodo=empleado_sel.apodo valor=empleado_sel.pk etiqueta="Empleado" placeholder="Busca al empleado…" %}
+      {% for error in form.empleado.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="campo campo--ancho{% if form.persona.errors %} campo--error{% endif %}" x-show="conPersona" x-cloak>
+      <label class="campo__etiqueta" for="{{ form.persona.id_for_label }}" x-text="{ INVERSION: 'Destino', AHORRO: 'Destino', PRESTAMO_RECIBIDO: 'Quién presta', PRESTAMO_OTORGADO: 'A quién' }[tipo] || 'Destino o persona (opcional)'">Destino o persona</label>
+      {{ form.persona }}
+      <datalist id="personas-caja">{% for nombre in personas %}<option value="{{ nombre }}"></option>{% endfor %}</datalist>
+      {% for error in form.persona.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="campo{% if form.meses.errors %} campo--error{% endif %}" x-show="prestamo" x-cloak>
+      <label class="campo__etiqueta" for="{{ form.meses.id_for_label }}">A cuántos meses <span class="opcional">(opcional)</span></label>
+      <input type="number" name="meses" id="{{ form.meses.id_for_label }}" min="1" max="120" inputmode="numeric" placeholder="Sin plazo" x-model="meses">
+      {% for error in form.meses.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="campo{% if form.interes_mensual.errors %} campo--error{% endif %}" x-show="prestamo" x-cloak>
+      <label class="campo__etiqueta" for="{{ form.interes_mensual.id_for_label }}">Interés mensual (%) <span class="opcional">(opcional)</span></label>
+      <input type="number" name="interes_mensual" id="{{ form.interes_mensual.id_for_label }}" min="0" max="100" step="0.01" inputmode="decimal" placeholder="0" x-model="interes">
+      {% for error in form.interes_mensual.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+    </div>
+    <p class="aviso-anticipo campo--ancho" x-show="prestamo && n > 0 && capitalMes > 0" x-cloak>Cuota mensual <b x-text="pesos(capitalMes + interesMes)"></b> = <span x-text="pesos(capitalMes)"></span> de capital + <span x-text="pesos(interesMes)"></span> de interés. En total: <b x-text="pesos(aNumero(valor) + interesMes * n)"></b>.</p>
+    <div class="campo--ancho" x-show="prestamo && n > 0" x-cloak>
+      {% include "componentes/campo.html" with campo=form.primera_cuota ayuda="Vacía: un mes después del préstamo." %}
+    </div>
+    {% include "componentes/campo.html" with campo=form.nota clase="campo--ancho" %}
+  </div>
+{% endblock %}

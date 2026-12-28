@@ -88,6 +88,8 @@ PERMISOS = {
     "nomina": {"ver": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS},
     "gastos": {"ver": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS},
     "proveedores": {"ver": ADMINS, "buscar": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS},
+    # Aportes, retiros, inversiones, ahorros y préstamos.
+    "movimientos_caja": {"ver": ADMINS, "crear": ADMINS, "editar": ADMINS, "eliminar": ADMINS, "cerrar": ADMINS},
     "usuarios": {
         "ver": ADMINS,
         "crear": frozenset({SA}),
@@ -151,6 +153,7 @@ MENU = [
     EntradaMenu("nomina", "Nómina", "nomina", "FINANZAS", "Finanzas"),
     EntradaMenu("gastos", "Gastos", "gastos", "FINANZAS", "Finanzas"),
     EntradaMenu("proveedores", "Proveedores", "proveedores", "FINANZAS", "Finanzas"),
+    EntradaMenu("movimientos_caja", "Movimientos de caja", "movimientos_caja", "FINANZAS", "Finanzas"),
     EntradaMenu("usuarios", "Usuarios", "usuarios", "SISTEMA", "Sistema"),
 ]
 MENU_POR_VISTA = {entrada.vista: entrada for entrada in MENU}

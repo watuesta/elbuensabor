@@ -3,8 +3,9 @@
 
 {% block campos %}
   {{ saldos_anticipo|json_script:"saldos-anticipo" }}
-  <div class="campos-grupo" x-data="{ saldos: JSON.parse(document.getElementById('saldos-anticipo').textContent), empleado: '{{ empleado_sel.pk|default:'' }}', concepto: '{{ form.concepto.value|default:'SALARIO'|escapejs }}', valor: '{{ form.valor.value|default:''|escapejs }}', get saldo() { return this.saldos[this.empleado] || 0 }, get descuento() { return this.concepto === 'ANTICIPO' ? 0 : Math.min(this.saldo, aNumero(this.valor)) } }">
-    <div class="campo{% if form.empleado.errors %} campo--error{% endif %}" @combobox-elegido="empleado = String($event.detail.id)" @combobox-vaciado="empleado = ''">
+  {{ prestamos_empleados|json_script:"prestamos-empleados" }}
+  <div class="campos-grupo" x-data="{ prestamos: JSON.parse(document.getElementById('prestamos-empleados').textContent), prestamo: '{{ form.prestamo.value|default:''|escapejs }}', capital: '{{ form.abono_capital.value|default:''|escapejs }}', interes: '{{ form.abono_interes.value|default:''|escapejs }}', get suyos() { return this.concepto === 'ANTICIPO' ? [] : (this.prestamos[this.empleado] || []) }, get elegidoPrestamo() { return this.suyos.find(p => String(p.id) === String(this.prestamo)) || this.suyos[0] }, get abono() { return this.suyos.length ? aNumero(this.capital) + aNumero(this.interes) : 0 }, saldos: JSON.parse(document.getElementById('saldos-anticipo').textContent), empleado: '{{ empleado_sel.pk|default:'' }}', concepto: '{{ form.concepto.value|default:'SALARIO'|escapejs }}', valor: '{{ form.valor.value|default:''|escapejs }}', get saldo() { return this.saldos[this.empleado] || 0 }, get descuento() { return this.concepto === 'ANTICIPO' ? 0 : Math.min(this.saldo, aNumero(this.valor)) } }">
+    <div class="campo{% if form.empleado.errors %} campo--error{% endif %}" @combobox-elegido="if (empleado !== String($event.detail.id)) { prestamo = capital = interes = '' } empleado = String($event.detail.id)" @combobox-vaciado="empleado = prestamo = capital = interes = ''">
       <span class="campo__etiqueta">Empleado<span class="obligatorio" aria-hidden="true">*</span></span>
       {% url 'buscar_empleados' as url_empleados %}
       {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=PRODUCCION" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo apodo=empleado_sel.apodo valor=empleado_sel.pk etiqueta="Empleado" placeholder="Busca al empleado de producción…" autofocus=enfocar_empleado %}
@@ -23,6 +24,20 @@
       {% for error in form.valor.errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
       <p class="aviso-anticipo" x-show="descuento > 0" x-cloak>Tiene <b x-text="pesos(saldo)"></b> de anticipo pendiente: se descuentan <b x-text="pesos(descuento)"></b> y se le pagan <b x-text="pesos(aNumero(valor) - descuento)"></b>.</p>
     </div>
+    <template x-if="suyos.length">
+      <fieldset class="campo campo--sin-borde campo--ancho abono-nomina">
+        <legend class="campo__etiqueta">Abono a préstamo <span class="opcional">(opcional)</span></legend>
+        <p class="campo__ayuda">Debe <b x-text="pesos(elegidoPrestamo.saldo)"></b> de capital<span x-show="elegidoPrestamo.cuota">. Cuota pendiente: <b x-text="pesos(elegidoPrestamo.cuota)"></b> (capital <span x-text="pesos(elegidoPrestamo.capital)"></span> + interés <span x-text="pesos(elegidoPrestamo.interes)"></span>)</span>.</p>
+        <select name="prestamo" x-show="suyos.length > 1" :value="elegidoPrestamo.id" @change="prestamo = $event.target.value" aria-label="Préstamo">
+          <template x-for="p in suyos" :key="p.id"><option :value="p.id" :selected="p.id === elegidoPrestamo.id" x-text="p.texto"></option></template>
+        </select>
+        <div class="campos-par">
+          <label class="campo"><span class="campo__etiqueta">Capital</span><span class="campo__grupo campo__grupo--dinero"><span class="campo__afijo">$</span><input type="text" name="abono_capital" inputmode="numeric" autocomplete="off" placeholder="0" x-model="capital"></span></label>
+          <label class="campo"><span class="campo__etiqueta">Interés</span><span class="campo__grupo campo__grupo--dinero"><span class="campo__afijo">$</span><input type="text" name="abono_interes" inputmode="numeric" autocomplete="off" placeholder="0" x-model="interes"></span></label>
+        </div>
+        <p class="aviso-anticipo" x-show="abono > 0">Recibe <b x-text="pesos(aNumero(valor) - descuento - abono)"></b>. La nómina sigue contando <b x-text="pesos(aNumero(valor) - descuento)"></b>.</p>
+      </fieldset>
+    </template>
     {% include "finanzas/_opciones.html" with campo=form.medio_pago %}
     {% include "componentes/campo.html" with campo=form.nota clase="campo--ancho" %}
   </div>

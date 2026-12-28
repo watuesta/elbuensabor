@@ -1,0 +1,82 @@
+{% extends "componentes/catalogo.html" %}
+{% load formato %}
+
+{% block acciones %}
+  {% if not con_periodo and not todas_las_fechas %}
+    <nav class="mes-nav" aria-label="Mes">
+      <a class="navegador-dia__flecha" href="?mes={{ mes_anterior|date:'Y-m' }}{{ filtros_url }}" aria-label="Mes anterior">{% icono "izquierda" %}</a>
+      <span class="mes-nav__mes">{{ mes|date:"F Y"|lower }}</span>
+      <a class="navegador-dia__flecha" href="?mes={{ mes_siguiente|date:'Y-m' }}{{ filtros_url }}" aria-label="Mes siguiente">{% icono "derecha" %}</a>
+    </nav>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
+
+{% block kpis %}
+  <a class="kpi kpi--enlace" href="?estado=ABIERTO&tipo=INVERSION"><span class="kpi__etiqueta">INVERTIDO SIN VOLVER</span><span class="kpi__valor dinero dinero--tarjeta">{{ saldos.invertido|cop }}</span></a>
+  <a class="kpi kpi--enlace" href="?estado=ABIERTO&tipo=AHORRO"><span class="kpi__etiqueta">AHORRADO SIN VOLVER</span><span class="kpi__valor dinero dinero--tarjeta">{{ saldos.ahorrado|cop }}</span></a>
+  <a class="kpi kpi--enlace" href="?estado=ABIERTO&tipo=PRESTAMO_OTORGADO"><span class="kpi__etiqueta">PRESTADO SIN VOLVER</span><span class="kpi__valor dinero dinero--tarjeta">{{ saldos.prestado|cop }}</span></a>
+  <a class="kpi kpi--enlace kpi--destacado" href="?estado=ABIERTO&tipo=PRESTAMO_RECIBIDO"><span class="kpi__etiqueta">EL NEGOCIO DEBE</span><span class="kpi__valor dinero dinero--tarjeta">{{ saldos.debe|cop }}</span></a>
+{% endblock %}
+
+{% block antes_lista %}
+  <p class="alerta">Aquí va la plata que no es venta, compra, nómina ni gasto: aportes, retiros, inversiones, ahorros y préstamos. Lo demás se registra en su propia vista.</p>
+{% endblock %}
+
+{% block filtros %}
+  {% if not con_periodo %}<input type="hidden" name="mes" value="{{ mes|date:'Y-m' }}">{% endif %}
+  <div class="filtros-caja">
+    <label class="lista__filtro"><span class="visualmente-oculto">Tipo</span>
+      <select name="tipo" onchange="this.form.requestSubmit()">
+        <option value="">Todos los tipos</option>
+        {% for clave, nombre in tipos %}<option value="{{ clave }}"{% if filtros.tipo == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="lista__filtro"><span class="visualmente-oculto">Estado</span>
+      <select name="estado" onchange="this.form.requestSubmit()">
+        <option value="">Cualquier estado</option>
+        {% for clave, nombre in estados %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="filtros-caja__fecha">Desde <input type="date" name="desde" value="{{ filtros.desde|date:'Y-m-d' }}" onchange="this.form.requestSubmit()"></label>
+    <label class="filtros-caja__fecha">Hasta <input type="date" name="hasta" value="{{ filtros.hasta|date:'Y-m-d' }}" onchange="this.form.requestSubmit()"></label>
+    {% if filtros.tipo or filtros.estado or con_periodo %}<a class="enlace" href="{{ url_lista }}">Quitar filtros</a>{% endif %}
+  </div>
+{% endblock %}
+
+{% block lista %}
+  {% if objetos %}
+  <div class="tabla-contenedor solo-amplio">
+  <table class="tabla">
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Movimiento</th><th scope="col">Medio</th><th scope="col">Estado</th><th scope="col" class="num">Valor</th>{% if puede_editar or puede_eliminar %}<th scope="col" class="num">Acciones</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for item in objetos %}
+        <tr>
+          <td class="nowrap">{{ item.fecha|date:"j b Y" }}</td>
+          <td><div class="celda-doble"><a class="enlace" href="{% url 'movimiento_caja' item.pk %}">{{ item }}</a><span class="persona__meta">{{ item.codigo }}{% if item.nota %} · {{ item.nota }}{% endif %}</span></div></td>
+          <td>{{ item.get_medio_pago_display }}</td>
+          <td>{% include "finanzas/_estado_caja.html" %}</td>
+          <td class="num nowrap"><b class="dinero">{{ item.valor|cop }}</b><span class="persona__meta">{% if item.es_entrada %}Entra{% else %}Sale{% endif %}</span></td>
+          {% if puede_editar or puede_eliminar %}<td class="num">{% include "componentes/acciones_fila.html" with puede_editar=item.se_puede_editar puede_eliminar=item.se_puede_eliminar %}</td>{% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <ul class="tarjetas solo-movil">
+    {% for item in objetos %}
+      <li class="tarjeta-item">
+        <div class="tarjeta-item__datos">
+          <a class="tarjeta-item__titulo enlace" href="{% url 'movimiento_caja' item.pk %}">{{ item }}</a>
+          <span class="tarjeta-item__meta">{{ item.codigo }} · {{ item.fecha|date:"j b Y" }} · {{ item.get_medio_pago_display }}</span>
+          <span class="tarjeta-item__monto"><span class="dinero">{{ item.valor|cop }}</span> · {% if item.es_entrada %}Entra{% else %}Sale{% endif %}</span>
+          {% if item.tiene_estado %}<div class="tarjeta-item__pastillas">{% include "finanzas/_estado_caja.html" %}</div>{% endif %}
+        </div>
+        {% include "componentes/acciones_fila.html" with puede_editar=item.se_puede_editar puede_eliminar=item.se_puede_eliminar %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    {% include "componentes/lista_vacia.html" with texto="No hay movimientos con estos filtros." %}
+  {% endif %}
+{% endblock %}

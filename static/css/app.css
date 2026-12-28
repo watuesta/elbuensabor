@@ -1566,7 +1566,7 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 
 .resumen__grilla {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start;
-  grid-template-areas: "grafica grafica numeros" "vendedores vende atender" "proximos proximos facturas";
+  grid-template-areas: "grafica grafica numeros" "vendedores vende atender" "proximos caja facturas";
 }
 .resumen__grilla > .tarjeta { display: flex; flex-direction: column; gap: 14px; }
 .resumen__grafica { grid-area: grafica; }
@@ -1576,6 +1576,7 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .resumen__atender { grid-area: atender; }
 .resumen__proximos { grid-area: proximos; }
 .resumen__facturas { grid-area: facturas; }
+.resumen__caja { grid-area: caja; }
 /* Un mes anterior no tiene las tarjetas «a hoy»: 3 KPIs y 4 tarjetas, sin huecos. */
 @media (min-width: 1200px) {
   .resumen--mes-pasado .resumen__kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1676,13 +1677,13 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 @media (max-width: 1199px) {
   .resumen__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .resumen__kpis .kpi--destacado { grid-column: 1 / -1; }
-  .resumen__grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "grafica grafica" "numeros atender" "vendedores vende" "proximos facturas"; }
+  .resumen__grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "grafica grafica" "numeros atender" "vendedores vende" "proximos facturas" "caja caja"; }
 }
 
 @media (max-width: 767px) {
   .resumen__kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .resumen__kpi-ganancia { display: none !important; }
-  .resumen__grilla { grid-template-columns: minmax(0, 1fr); grid-template-areas: "atender" "facturas" "grafica" "numeros" "vendedores" "vende" "proximos"; }
+  .resumen__grilla { grid-template-columns: minmax(0, 1fr); grid-template-areas: "atender" "facturas" "grafica" "numeros" "vendedores" "vende" "proximos" "caja"; }
   .grafica__barras, .grafica__dias { gap: 2px; }  /* un mes completo son 31 columnas */
   .grafica__dias span:nth-child(even):not(.grafica__dia--hoy):not(.grafica__dia--festivo) { visibility: hidden; }
   /* En un mes, los vecinos de hoy y de un festivo se ocultan para que su número no quede encima;
@@ -1947,3 +1948,19 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
 @media (max-width: 767px) {
   .combobox__crear .direccion-cliente__via { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ───────── Movimientos de caja ───────── */
+.lista__buscador:has(.filtros-caja) { flex-wrap: wrap; }
+.lista__buscador:has(.filtros-caja) .lista__buscar { flex-basis: 260px; }
+.filtros-caja { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; }
+.filtros-caja__fecha { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+.filtros-caja__fecha input {
+  height: 44px; padding: 0 10px; border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio); background: #fff;
+  font: 600 14px var(--fuente-texto); color: var(--texto);
+}
+.abono-nomina { display: flex; flex-direction: column; gap: 10px; }
+.abono-nomina select { height: 48px; padding: 0 12px; border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio); background: #fff; font: 600 14px var(--fuente-texto); }
+.tarjetas--siempre { display: flex; }
+.acciones-detalle { display: flex; flex-wrap: wrap; gap: 10px; }
+.acciones-detalle form { margin: 0; }
+@media (max-width: 767px) { .filtros-caja .lista__filtro { flex: 1 1 140px; } .filtros-caja .lista__filtro select { width: 100%; } }

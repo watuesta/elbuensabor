@@ -20,9 +20,9 @@ from core.popups import redirigir, render_popup, volver_seguro
 from operacion.views_calendario import leer_mes, mover_mes
 from personas.models import Empleado
 
-from . import servicios, totales
+from . import caja, servicios, totales
 from .forms import CompraForm, GastoForm, PagoFacturaForm, PagoNominaForm, ProveedorForm, ProveedorRapidoForm
-from .models import Compra, Factura, Gasto, PagoNomina, Proveedor
+from .models import Compra, Factura, Gasto, MovimientoCaja, PagoNomina, Proveedor
 
 
 MAX_SUGERENCIAS = 10
@@ -248,7 +248,7 @@ class NominaView(MovimientosView):
         return f"{registro.empleado} · {registro.get_concepto_display()} · {formato_cop(registro.pagado)}"
 
     def total(self, qs):
-        # Lo que salió de caja: el anticipo cuenta cuando se da, no otra vez al descontarlo.
+        # Lo que cuenta como nómina: el anticipo cuenta cuando se da, no otra vez al descontarlo.
         return qs.aggregate(s=Sum(F("valor") - F("descuento_anticipos")))["s"] or 0
 
     def post(self, request, pk=None):
@@ -260,13 +260,17 @@ class NominaView(MovimientosView):
         form = self.form_class(request.POST, **self.get_form_kwargs(objeto))
         if form.is_valid():
             try:
-                pago = servicios.guardar_pago(form.save(commit=False), request.user, anterior)
+                datos = form.cleaned_data
+                abono = (datos["prestamo"], datos["abono_capital"], datos["abono_interes"])
+                pago = servicios.guardar_pago(form.save(commit=False), request.user, anterior, abono)
             except ValidationError as error:
                 form.add_error(None, error)
             else:
                 texto = f"Pago {pago.codigo} {'registrado' if objeto is None else 'guardado'}: {pago.empleado} · {pago.get_concepto_display()}."
                 if pago.descuento_anticipos:
                     texto += f" Se descontó un anticipo de {formato_cop(pago.descuento_anticipos)}."
+                if pago.descuento_prestamo:
+                    texto += f" Abonó {formato_cop(pago.descuento_prestamo)} a su préstamo: recibe {formato_cop(pago.entregado)}."
                 messages.success(request, texto)
                 return self.despues_de_guardar(pago, objeto is None)
         return self.mostrar_form(objeto, form)
@@ -290,7 +294,24 @@ class NominaView(MovimientosView):
         return {
             "saldos_anticipo": {p["empleado"].pk: p["saldo"] for p in self.anticipos_pendientes()},
             "empleado_sel": elegido(form, "empleado"),
+            "prestamos_empleados": self.prestamos_de_empleados(form.instance),
         }
+
+    def prestamos_de_empleados(self, pago):
+        """{empleado: [préstamos con saldo]} para el popup; el del propio pago suma lo que ya abonó."""
+        actual = servicios.abono_de(pago)
+        movimientos = list(caja.abiertos().filter(tipo=MovimientoCaja.Tipo.PRESTAMO_OTORGADO, empleado__isnull=False))
+        if actual and actual.movimiento_id not in {m.pk for m in movimientos}:
+            movimientos.append(actual.movimiento)
+        por_empleado = {}
+        for m in movimientos:
+            propio = actual.capital if actual and actual.movimiento_id == m.pk else 0
+            cuota_capital, cuota_interes = caja.cuota_sugerida(m)
+            por_empleado.setdefault(m.empleado_id, []).append({
+                "id": m.pk, "texto": f"{m.codigo} del {m.fecha:%d/%m/%Y}", "saldo": caja.capital_pendiente(m) + propio,
+                "cuota": cuota_capital + cuota_interes, "capital": cuota_capital, "interes": cuota_interes,
+            })
+        return por_empleado
 
     def anticipos_pendientes(self):
         con_anticipos = PagoNomina.objects.filter(activo=True, concepto=PagoNomina.Concepto.ANTICIPO).values("empleado")

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load formato %}
+
+{% block titulo_vista %}{{ m }}{% endblock %}
+{% block subtitulo %}<p class="tenue">{{ m.codigo }} · {{ m.fecha|date:"j b Y" }} · {{ m.get_medio_pago_display }}{% if m.nota %} · {{ m.nota }}{% endif %} · Registrado por {{ m.creado_por }}</p>{% endblock %}
+
+{% block acciones %}
+  <a class="boton boton--borde" href="{% url 'movimientos_caja' %}?mes={{ m.fecha|date:'Y-m' }}">{% icono "izquierda" %}Volver</a>
+  {% if puede_editar %}<a class="boton boton--borde" href="{% url 'movimiento_caja_editar' m.pk %}" hx-get="{% url 'movimiento_caja_editar' m.pk %}" hx-target="#modal" hx-swap="innerHTML">{% icono "editar" %}Editar</a>{% endif %}
+  {% if puede_abonar %}<a class="boton boton--accion" href="{% url 'abono_caja' m.pk %}" hx-get="{% url 'abono_caja' m.pk %}" hx-target="#modal" hx-swap="innerHTML">{% icono "mas" %}{% if m.es_colocacion %}Registrar devolución{% else %}Registrar abono{% endif %}</a>{% endif %}
+{% endblock %}
+
+{% block contenido %}
+<div class="catalogo__principal">
+  <div class="kpis">
+    <div class="kpi kpi--destacado"><span class="kpi__etiqueta">{% if m.es_entrada %}ENTRÓ{% else %}SALIÓ{% endif %}</span><span class="kpi__valor dinero dinero--tarjeta">{{ m.valor|cop }}</span></div>
+    {% if m.tiene_estado %}
+      <div class="kpi"><span class="kpi__etiqueta">{% if m.es_prestamo %}CAPITAL ABONADO{% else %}CAPITAL RECUPERADO{% endif %}</span><span class="kpi__valor dinero dinero--tarjeta">{{ devuelto|cop }}</span></div>
+      <div class="kpi"><span class="kpi__etiqueta">{% if m.es_colocacion %}RENDIMIENTO{% elif m.tipo == "PRESTAMO_RECIBIDO" %}INTERÉS PAGADO{% else %}INTERÉS COBRADO{% endif %}</span><span class="kpi__valor dinero dinero--tarjeta">{{ extra|cop }}</span></div>
+      {% if m.cerrado %}
+        <div class="kpi"><span class="kpi__etiqueta">PÉRDIDA AL CERRAR</span><span class="kpi__valor dinero dinero--tarjeta">{{ m.perdida|cop }}</span>{% if recuperado %}<span class="kpi__detalle">Recuperado después: {{ recuperado|cop }}</span>{% endif %}</div>
+      {% else %}
+        <div class="kpi"><span class="kpi__etiqueta">{% if m.tipo == "PRESTAMO_RECIBIDO" %}SE DEBE{% else %}FALTA POR VOLVER{% endif %}</span><span class="kpi__valor dinero dinero--tarjeta">{{ pendiente|cop }}</span></div>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  {% if m.cerrado %}<p class="alerta">Cerrado el {{ m.fecha_cierre|date:"j b Y" }}{% if m.motivo_cierre %}: {{ m.motivo_cierre }}{% else %}, al quedar pagado{% endif %}.</p>{% endif %}
+
+  {% if cuotas %}
+    <section class="tarjeta lista" aria-labelledby="titulo-cuotas">
+      <h2 id="titulo-cuotas" class="seccion__titulo">{{ cuotas|length }} cuota{{ cuotas|length|pluralize }} · {{ m.interes_mensual|porcentaje }} mensual · interés total {{ total_interes|cop }}</h2>
+      <div class="tabla-contenedor">
+        <table class="tabla tabla--compacta">
+          <thead><tr><th scope="col">Cuota</th><th scope="col">Vence</th><th scope="col" class="num">Capital</th><th scope="col" class="num">Interés</th><th scope="col" class="num">Total</th><th scope="col">Estado</th></tr></thead>
+          <tbody>
+            {% for c in cuotas %}
+              <tr{% if c.estado == "VENCIDA" %} class="fila-vencida"{% endif %}>
+                <td>{{ c.numero }}</td><td class="nowrap">{{ c.fecha|date:"j b Y" }}</td>
+                <td class="num">{{ c.capital|cop }}</td><td class="num">{{ c.interes|cop }}</td><td class="num"><b>{{ c.total|cop }}</b></td>
+                <td>
+                  {% if c.estado == "PAGADA" %}<span class="estado-pago estado-pago--pagada">{% icono "check" %}Pagada</span>
+                  {% elif c.estado == "VENCIDA" %}<span class="estado-pago estado-pago--vencida">{% icono "alerta" %}Vencida</span>
+                  {% elif c.estado == "PROXIMA" %}<span class="estado-pago estado-pago--pendiente">Vence pronto</span>
+                  {% elif not m.cerrado %}<span class="tenue">Pendiente</span>{% else %}<span class="tenue">Sin pagar</span>{% endif %}
+                  {% if c.incompleta %}<span class="persona__meta">faltan {{ c.falta|cop }}</span>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if m.tiene_estado %}
+    <section class="tarjeta lista" aria-labelledby="titulo-abonos">
+      <h2 id="titulo-abonos" class="seccion__titulo">{% if m.es_colocacion %}Devoluciones{% else %}Abonos{% endif %}</h2>
+      {% if abonos %}
+        <ul class="tarjetas tarjetas--siempre">
+          {% for a in abonos %}
+            <li class="tarjeta-item">
+              <div class="tarjeta-item__datos">
+                <b class="tarjeta-item__titulo">{{ a.total|cop }} · {{ a.fecha|date:"j b Y" }}</b>
+                <span class="tarjeta-item__meta">
+                  {% if a.recuperado %}Recuperado {{ a.recuperado|cop }}{% endif %}{% if a.capital %}Capital {{ a.capital|cop }}{% endif %}{% if a.extra %}{% if a.capital or a.recuperado %} · {% endif %}{% if m.es_colocacion %}Rendimiento{% else %}Interés{% endif %} {{ a.extra|cop }}{% endif %}
+                </span>
+                <span class="tarjeta-item__meta">{% if a.pago_nomina_id %}<a class="enlace" href="{% url 'nomina' %}?mes={{ a.fecha|date:'Y-m' }}&q={{ a.pago_nomina.codigo }}">Descontado en Nómina ({{ a.pago_nomina.codigo }})</a>{% else %}{{ a.get_medio_pago_display }} · {{ a.creado_por }}{% endif %}{% if a.nota %} · {{ a.nota }}{% endif %}</span>
+              </div>
+              {% if a.se_puede_cambiar %}
+                <div class="acciones">
+                  <a class="boton-icono boton-icono--editar" href="{% url 'abono_caja_editar' m.pk a.pk %}" hx-get="{% url 'abono_caja_editar' m.pk a.pk %}" hx-target="#modal" hx-swap="innerHTML" aria-label="Editar abono" title="Editar">{% icono "editar" %}</a>
+                  <form method="post" action="{% url 'abono_caja_eliminar' m.pk a.pk %}" data-confirmar-titulo="Eliminar" data-confirmar="El registro de {{ a.total|cop }} del {{ a.fecha|date:'j b' }} deja de contar." data-confirmar-boton="Sí, eliminar">
+                    {% csrf_token %}<button type="submit" class="boton-icono boton-icono--eliminar" aria-label="Eliminar abono" title="Eliminar">{% icono "eliminar" %}</button>
+                  </form>
+                </div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="paso__vacio">Todavía no hay {% if m.es_colocacion %}devoluciones{% else %}abonos{% endif %}.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <div class="acciones-detalle">
+    {% if puede_cerrar %}<a class="boton boton--borde" href="{% url 'movimiento_caja_cerrar' m.pk %}" hx-get="{% url 'movimiento_caja_cerrar' m.pk %}" hx-target="#modal" hx-swap="innerHTML">{% icono "candado" %}Cerrar</a>{% endif %}
+    {% if puede_deshacer %}
+      <form method="post" action="{% url 'movimiento_caja_deshacer' m.pk %}" data-confirmar-titulo="Deshacer cierre" data-confirmar="El movimiento vuelve a quedar abierto y la pérdida sale de la ganancia." data-confirmar-boton="Sí, deshacer">
+        {% csrf_token %}<button type="submit" class="boton boton--borde">Deshacer cierre</button>
+      </form>
+    {% endif %}
+    {% if puede_eliminar %}
+      <form method="post" action="{% url 'movimiento_caja_eliminar' m.pk %}" data-confirmar-titulo="Eliminar" data-confirmar="«{{ m }}» deja de aparecer y de contar." data-confirmar-boton="Sí, eliminar">
+        {% csrf_token %}<button type="submit" class="boton boton--borde">{% icono "eliminar" %}Eliminar</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
