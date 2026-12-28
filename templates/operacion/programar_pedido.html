@@ -22,7 +22,7 @@
       </div>
     </div>
 
-    <div class="campo{% if form.producto.errors %} campo--error{% endif %}" @combobox-elegido="producto = $event.detail">
+    <div class="campo{% if form.producto.errors %} campo--error{% endif %}" @combobox-elegido="producto = $event.detail" @combobox-vaciado="producto = null">
       <span class="campo__etiqueta">Producto<span class="obligatorio" aria-hidden="true">*</span></span>
       {% url 'buscar_productos' as url_productos %}
       {% include "componentes/combobox.html" with url=url_productos nombre="producto" modo="valor" texto=producto_sel.nombre valor=producto_sel.pk etiqueta="Producto" placeholder="Busca el producto…" %}
