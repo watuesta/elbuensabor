@@ -97,8 +97,10 @@ DATABASES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Usuarios: se entra con el correo; cada usuario tiene un rol (ver core/permisos.py).
+# Usuarios: se entra con el número de documento; cada usuario tiene un rol (ver core/permisos.py).
 AUTH_USER_MODEL = "usuarios.Usuario"
+# Bloquea el documento tras varias contraseñas equivocadas (usuarios/intentos.py).
+AUTHENTICATION_BACKENDS = ["usuarios.backends.BackendConLimite"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

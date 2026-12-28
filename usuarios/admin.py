@@ -1,7 +1,10 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
+from .forms import IngresoAdminForm
 from .models import Usuario
+
+admin.site.login_form = IngresoAdminForm
 
 
 @admin.register(Usuario)

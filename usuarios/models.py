@@ -125,3 +125,14 @@ class Usuario(ConCodigo, AbstractUser):
     def firma(self):
         """Texto de autoría que muestra la UI: "Will · Super admin"."""
         return f"{self} · {self.get_rol_display()}"
+
+
+class IntentoFallido(models.Model):
+    """Una contraseña equivocada (ver usuarios/intentos.py). No guarda la contraseña ni la IP."""
+
+    documento = models.CharField("número de documento", max_length=15, db_index=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "intento fallido"
+        verbose_name_plural = "intentos fallidos"
