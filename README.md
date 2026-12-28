@@ -319,6 +319,10 @@ solo uso** para copiar y mandárselo (por ejemplo, por WhatsApp). Si alguien olv
 el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El enlace vence en
 3 días y deja de servir apenas se usa.
 
+**Contraseña:** mínimo 8 caracteres; no puede ser solo números, ni estar entre las contraseñas comunes, ni
+parecerse al nombre, al documento o al correo del usuario. No se exigen mayúsculas ni símbolos y no vence.
+Se revisa al crearla o cambiarla: las que ya existen siguen funcionando.
+
 **Límite de intentos:** 5 contraseñas equivocadas seguidas (en menos de 15 minutos) bloquean ese
 número de documento durante 15 minutos, también en `/admin/`; mientras tanto no entra ni con la
 contraseña correcta. El Super admin puede desbloquearlo antes en **Usuarios** (botón del candado), y

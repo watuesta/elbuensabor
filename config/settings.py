@@ -102,7 +102,11 @@ AUTH_USER_MODEL = "usuarios.Usuario"
 # Bloquea el documento tras varias contraseñas equivocadas (usuarios/intentos.py).
 AUTHENTICATION_BACKENDS = ["usuarios.backends.BackendConLimite"]
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    # Por defecto Django compara con username y first_name, que aquí no existen.
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        "OPTIONS": {"user_attributes": ("nombre", "documento", "email")},
+    },
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},

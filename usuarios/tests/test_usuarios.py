@@ -95,6 +95,21 @@ class EnlaceCrearContrasenaTests(TestCase):
         self.usuario = Usuario.objects.create_user("55555555", nombre="Nuevo", rol=R.INFO)
         self.enlace = enlace_crear_contrasena(RequestFactory().get("/"), self.usuario)
 
+    def test_no_acepta_una_clave_parecida_al_nombre_al_documento_o_al_correo(self):
+        usuario = Usuario.objects.create_user("1023456789", nombre="Fulanito Pruebas", email="buzon.ficticio@ejemplo.test", rol=R.INFO)
+        ruta = enlace_crear_contrasena(RequestFactory().get("/"), usuario).removeprefix("http://testserver")
+        formulario = self.client.get(ruta).url
+        for clave, campo in (("FulanitoPruebas", "nombre"), ("a1023456789", "número de documento"), ("buzon.ficticio", "correo")):
+            with self.subTest(campo=campo):
+                respuesta = self.client.post(formulario, {"new_password1": clave, "new_password2": clave})
+                self.assertContains(respuesta, f"muy parecida a {campo}")
+        usuario.refresh_from_db()
+        self.assertFalse(usuario.has_usable_password())
+        otra = "cafe-con-panela-77"
+        self.client.post(formulario, {"new_password1": otra, "new_password2": otra})
+        usuario.refresh_from_db()
+        self.assertTrue(usuario.check_password(otra))
+
     def test_crea_contrasena_y_el_enlace_queda_usado(self):
         ruta = self.enlace.removeprefix("http://testserver")
         # Django redirige a una URL sin token para no dejarlo en el historial.
