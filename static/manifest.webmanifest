@@ -1,0 +1,10 @@
+{
+  "name": "El Buen Sabor",
+  "short_name": "El Buen Sabor",
+  "lang": "es-CO",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#FBF6EA",
+  "theme_color": "#7A0E1D",
+  "icons": [{ "src": "img/icono-192.png", "sizes": "192x192", "type": "image/png" }]
+}

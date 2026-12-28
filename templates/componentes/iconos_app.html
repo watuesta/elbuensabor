@@ -1,0 +1,6 @@
+{% load static %}{% comment %}Ícono y nombre de la app: pestaña del navegador y «Agregar a pantalla de inicio» (iPhone y Android).
+El de iPhone no puede tener transparencia (la pinta de negro).{% endcomment %}
+<link rel="icon" href="{% static 'img/chef-icono.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+  <meta name="apple-mobile-web-app-title" content="El Buen Sabor">
