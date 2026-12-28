@@ -1,5 +1,5 @@
-"""Finanzas: proveedores, compras de insumos, nómina de producción y gastos (propuesta aprobada en
-docs/diseno/propuestas/finanzas). Eliminar es borrado lógico: el registro queda en el historial."""
+"""Finanzas: proveedores, compras de insumos, nómina de producción y gastos (ver README,
+sección Finanzas). Eliminar es borrado lógico: el registro queda en el historial."""
 
 from django.core.validators import MinValueValidator
 from django.db import models

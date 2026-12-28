@@ -1,4 +1,4 @@
-"""Reglas de Entregas: cerrar la cuenta del día de cada repartidor (02-reglas-de-negocio.md).
+"""Reglas de Entregas: cerrar la cuenta del día de cada repartidor (README: «Cierre de la cuenta»).
 
 Devoluciones, ventas a crédito, comisión (pagar hoy o acumular), dinero recibido (exactamente lo que debe entregar).
 Las vistas solo llaman a estas funciones; los montos que valen se calculan aquí.

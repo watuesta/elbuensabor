@@ -1,4 +1,4 @@
-"""Datos de ejemplo del mockup (docs/diseno/docs/06-datos-de-ejemplo.md), para desarrollo.
+"""Datos de ejemplo del mockup, para desarrollo.
 
 Los marcadores del mockup ([Apellido], [Celular]…) se reemplazan por datos inventados.
 Se puede correr varias veces: no duplica nada.

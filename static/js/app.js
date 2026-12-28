@@ -266,7 +266,7 @@ document.addEventListener("htmx:beforeSwap", (evento) => {
   );
 })();
 
-// Entregas: vista previa del cierre de una o varias cuentas (fórmulas de 02-reglas-de-negocio.md).
+// Entregas: vista previa del cierre de una o varias cuentas (fórmulas en el README: «Cierre de la cuenta»).
 document.addEventListener("alpine:init", () => {
   window.Alpine.data("cierreCuenta", (datos) => ({
     cuentas: datos.cuentas,
