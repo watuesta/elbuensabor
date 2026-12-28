@@ -712,7 +712,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .chip-dia--entregado { background: var(--vinotinto); color: #fff; }
 .chip-dia--mas { background: #fff; border: 1px dashed var(--borde-fuerte); color: var(--vinotinto); font-weight: 700; text-align: center; }
 .chip-dia--mas:hover { background: var(--fondo); border-style: solid; }
-.pedidos-dia { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.pedidos-dia { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .pedido-dia {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
   background: #fff; border: 1px solid var(--borde); border-left: 3px solid var(--dorado); border-radius: var(--radio);
