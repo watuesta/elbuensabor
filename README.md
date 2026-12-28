@@ -17,7 +17,7 @@ El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/
 | 6 · Resumen | KPIs del negocio | Lista |
 | 7 · Finanzas | Compras, Nómina, Gastos y Proveedores | Lista |
 | — · Ventas y Reportes | Venta genérica de contado y reportes descargables | Lista |
-| 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | En curso: falta el límite de intentos |
+| 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | Lista |
 
 Las secciones que aún no existen muestran una página de "todavía no está lista".
 
@@ -105,9 +105,6 @@ Guarda `DJANGO_SECRET_KEY` y `POSTGRES_PASSWORD` en tu gestor de contraseñas. C
 
 Entra siempre por `https://`. Las cookies solo viajan por HTTPS, así que el ingreso no funciona
 entrando directo a `http://192.168.1.10:8131`.
-
-> La app todavía no limita los intentos de ingreso (ni en `/admin/`). Mientras no lo haga, restringe
-> quién llega al dominio con una **Access List** en Nginx Proxy Manager.
 
 ### 3. Crear el primer usuario
 
@@ -204,6 +201,21 @@ No hay envío de correos. Al crear un usuario en **Usuarios**, el Super admin ve
 solo uso** para copiar y mandárselo (por ejemplo, por WhatsApp). Si alguien olvida la contraseña,
 el Super admin le genera un enlace nuevo con el botón de enlace de su fila. El enlace vence en
 3 días y deja de servir apenas se usa.
+
+**Límite de intentos:** 5 contraseñas equivocadas seguidas (en menos de 15 minutos) bloquean ese
+número de documento durante 15 minutos, también en `/admin/`; mientras tanto no entra ni con la
+contraseña correcta. El Super admin puede desbloquearlo antes en **Usuarios** (botón del candado), y
+crear la contraseña con un enlace nuevo también lo desbloquea. Se cuenta por documento y no por IP.
+
+Si el bloqueado es el único Super admin, puede esperar o desbloquearse desde la **Console** del
+contenedor `web` (cambiando el número de documento):
+
+```sh
+python manage.py shell -c "from usuarios import intentos; intentos.limpiar('1234567890')"
+```
+
+Quien conozca un documento puede bloquearlo a propósito. Si eso llega a pasar, restringe quién llega
+al dominio con una **Access List** en Nginx Proxy Manager.
 
 ## Códigos
 
