@@ -162,7 +162,7 @@ Prueba una restauración al menos una vez.
 
 ## Vistas en vivo
 
-- **Resumen del negocio** se refresca solo cada 60 s.
+- **Resumen del negocio** se refresca solo cada 60 s (no al consultar un mes anterior).
 - **En reparto** y **Calendario de pedidos** se refrescan solos cada **30 s** y al volver a la
   pestaña (útil en la pantalla de la fábrica). Se espera mientras haya un popup abierto, se esté
   escribiendo en un campo o la pestaña esté oculta (`puedeRefrescar` en `static/js/app.js`).
@@ -258,7 +258,7 @@ devolvió 5 paquetes. Vendido = $80.000 + $10.800 − $10.000 = **$80.800**. Un 
 | Utilidad estimada | Ventas − ganancia vendedores − compras − nómina − gastos |
 
 En «En números» la comisión de una cuenta sin recibir se estima con el porcentaje actual del repartidor (las reabiertas conservan el suyo).
-La semana empieza el lunes y ningún periodo pasa de hoy.
+La semana empieza el lunes y ningún periodo pasa de hoy. Un mes anterior va del día 1 al último.
 
 ### Permisos por rol
 
@@ -590,6 +590,12 @@ periodo). Las descargas y la impresión traen el reporte completo.
 ## Resumen del negocio
 
 Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola cada minuto.
+
+- **Meses anteriores:** el navegador **‹ mes ›** abre un mes ya terminado (`?mes=AAAA-MM`), completo y
+  sin refresco. Muestra despachado, recibido, ganancia de vendedores (causada y pagada ese mes), ventas
+  por día, en números, ventas por vendedor y qué se vende. Lo que siempre es «a hoy» no sale: por
+  recibir, créditos por cobrar, saldos de ganancia, para atender, facturas por pagar y próximos pedidos.
+  Si una cuenta de ese mes se recibe o corrige después, sus cifras cambian.
 
 - **Hoy / Semana / Mes** cambian la fila de KPIs: despachado, recibido, por recibir (con la cuenta
   más vieja), créditos por cobrar y ganancia de vendedores de las cuentas cerradas (pagada y por pagar).

@@ -226,3 +226,78 @@ class VistaResumenTests(TestCase):
         with mock.patch("tablero.views.timezone.localdate", return_value=date(2026, 12, 19)):
             respuesta = self.client.get(reverse("resumen"))
         self.assertContains(respuesta, "Festivo (8 dic)")
+
+
+class MesesAnterioresTests(TestCase):
+    HOY = date(2027, 1, 15)
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.gestion = crear_usuario(R.GESTION)
+        cls.admin = crear_usuario(R.ADMIN)
+        cls.paquete = crear_producto(cls.gestion)
+        cls.carlos = crear_empleado(cls.gestion)
+        cls.juan = crear_empleado(cls.gestion, "Juan Carlos", "Prueba")
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+        parche = mock.patch("django.utils.timezone.localdate", return_value=self.HOY)
+        parche.start()
+        self.addCleanup(parche.stop)
+
+    def despachar(self, empleado, cantidad, fecha):
+        item = servicios.agregar_item(empleado, fecha, self.paquete, Decimal(cantidad), self.gestion)
+        servicios.despachar(item.despacho, self.gestion)
+
+    def ver(self, **parametros):
+        return self.client.get(reverse("resumen"), parametros)
+
+    def test_mes_completo_y_solo_sus_ventas(self):
+        self.despachar(self.carlos, 10, date(2026, 12, 1))
+        self.despachar(self.carlos, 5, date(2026, 12, 31))
+        self.despachar(self.carlos, 7, date(2027, 1, 2))
+        respuesta = self.ver(mes="2026-12")
+        self.assertEqual(respuesta.context["rango"], (date(2026, 12, 1), date(2026, 12, 31)))
+        self.assertEqual(respuesta.context["kpis"]["despachado"], 30000)
+        self.assertEqual(respuesta.context["numeros"]["ventas"], 30000)
+        self.assertContains(respuesta, "DESPACHADO EN DICIEMBRE")
+        self.assertContains(respuesta, "Del 1 al 31 de diciembre de 2026")
+        self.assertContains(respuesta, reverse("compras") + "?mes=2026-12")
+
+    def test_febrero_termina_en_su_ultimo_dia(self):
+        self.assertEqual(self.ver(mes="2026-02").context["rango"], (date(2026, 2, 1), date(2026, 2, 28)))
+
+    def test_sin_lo_que_es_a_hoy(self):
+        self.despachar(self.juan, 3, date(2026, 11, 5))  # debe de noviembre
+        self.despachar(self.carlos, 10, date(2026, 12, 1))
+        respuesta = self.ver(mes="2026-12")
+        for texto in ("POR RECIBIR", "CRÉDITOS POR COBRAR", "Para atender", "Facturas por pagar",
+                      "Próximos pedidos", "por recibir", "por pagar", "hx-trigger", "En vivo"):
+            with self.subTest(texto=texto):
+                self.assertNotContains(respuesta, texto)
+        self.assertEqual([f["empleado"] for f in respuesta.context["vendedores"]], [self.carlos])
+
+    def test_mes_en_curso_futuro_o_invalido_es_mes(self):
+        for valor in ("2027-01", "2027-05", "raro", ""):
+            with self.subTest(mes=valor):
+                respuesta = self.ver(mes=valor)
+                self.assertContains(respuesta, "DESPACHADO ESTE MES")
+                self.assertContains(respuesta, "hx-trigger")
+
+    def test_navegacion(self):
+        actual = self.ver()
+        self.assertEqual((actual.context["url_mes_anterior"], actual.context["url_mes_siguiente"]), ("?mes=2026-12", ""))
+        self.assertEqual(self.ver(mes="2026-12").context["url_mes_siguiente"], "?periodo=mes")
+        self.assertEqual(self.ver(mes="2026-11").context["url_mes_siguiente"], "?mes=2026-12")
+
+    def test_el_refresco_sigue_al_mes_en_curso(self):
+        respuesta = self.ver(mes="2027-01")
+        self.assertContains(respuesta, 'hx-get="?periodo=mes"')
+        self.assertContains(respuesta, 'hx-select-oob="#en-vivo,#mes-nav"')
+
+    def test_mes_sin_datos_y_permisos(self):
+        self.assertContains(self.ver(mes="2025-03"), "No hubo ventas en este mes.")
+        for usuario in (self.gestion, crear_usuario(R.INFO)):
+            with self.subTest(rol=usuario.rol):
+                self.client.force_login(usuario)
+                self.assertEqual(self.ver(mes="2026-12").status_code, 403)
