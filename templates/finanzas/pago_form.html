@@ -4,7 +4,7 @@
 {% block campos %}
   {{ saldos_anticipo|json_script:"saldos-anticipo" }}
   <div class="campos-grupo" x-data="{ saldos: JSON.parse(document.getElementById('saldos-anticipo').textContent), empleado: '{{ empleado_sel.pk|default:'' }}', concepto: '{{ form.concepto.value|default:'SALARIO'|escapejs }}', valor: '{{ form.valor.value|default:''|escapejs }}', get saldo() { return this.saldos[this.empleado] || 0 }, get descuento() { return this.concepto === 'ANTICIPO' ? 0 : Math.min(this.saldo, aNumero(this.valor)) } }">
-    <div class="campo{% if form.empleado.errors %} campo--error{% endif %}" @combobox-elegido="empleado = String($event.detail.id)">
+    <div class="campo{% if form.empleado.errors %} campo--error{% endif %}" @combobox-elegido="empleado = String($event.detail.id)" @combobox-vaciado="empleado = ''">
       <span class="campo__etiqueta">Empleado<span class="obligatorio" aria-hidden="true">*</span></span>
       {% url 'buscar_empleados' as url_empleados %}
       {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=PRODUCCION" nombre="empleado" modo="valor" texto=empleado_sel.nombre_completo apodo=empleado_sel.apodo valor=empleado_sel.pk etiqueta="Empleado" placeholder="Busca al empleado de producción…" autofocus=enfocar_empleado %}

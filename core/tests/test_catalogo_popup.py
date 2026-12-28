@@ -73,6 +73,21 @@ class PopupsDeCatalogoTests(TestCase):
                 resultados = self.client.get(url).json()["resultados"]
                 self.assertTrue(resultados and all(r["texto"] for r in resultados))
 
+    def test_todo_buscador_se_puede_borrar(self):
+        for vista, (editar, objeto, _) in self.vistas.items():
+            with self.subTest(vista=vista):
+                self.assertContains(self.client.get(reverse(vista)), 'class="combobox__limpiar"')
+        popup = self.client.get(reverse("nomina") + "?nuevo=1", **HTMX)
+        self.assertContains(popup, 'class="combobox__limpiar"')
+
+    def test_borrar_el_buscador_muestra_todo(self):
+        # La x envía el filtro vacío: la lista vuelve completa.
+        for vista in self.vistas:
+            with self.subTest(vista=vista):
+                pagina = self.client.get(reverse(vista), {"q": ""})
+                self.assertEqual(pagina.status_code, 200)
+                self.assertNotContains(pagina, "Resultados para")
+
     def test_crear_y_editar_abren_el_popup(self):
         for vista, (editar, objeto, _) in self.vistas.items():
             for url, titulo in ((reverse(vista) + "?nuevo=1", "Nuev"), (reverse(editar, args=[objeto.pk]), "Editar ")):

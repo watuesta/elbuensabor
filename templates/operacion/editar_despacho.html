@@ -25,7 +25,7 @@
     <h3 class="seccion__titulo seccion__titulo--chico">Productos (<span x-text="filas.length"></span>)</h3>
     <ul class="filas-edicion">
       <template x-for="(fila, i) in filas" :key="fila.clave">
-        <li class="fila-edicion" @combobox-elegido="fila.producto = $event.detail.id; fila.costo = $event.detail.costo; fila.unidad = $event.detail.unidad === 'KG' ? 'kg' : 'und'">
+        <li class="fila-edicion" @combobox-elegido="fila.producto = $event.detail.id; fila.costo = $event.detail.costo; fila.unidad = $event.detail.unidad === 'KG' ? 'kg' : 'und'" @combobox-vaciado="fila.producto = ''; fila.costo = null; fila.unidad = ''">
           <input type="hidden" name="item" :value="fila.item || ''">
           <template x-if="fila.bloqueada">
             <div class="fila-edicion__bloqueada">

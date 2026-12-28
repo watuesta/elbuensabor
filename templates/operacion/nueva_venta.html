@@ -26,7 +26,7 @@
     <h3 class="seccion__titulo seccion__titulo--chico">Productos (<span x-text="filas.length"></span>)</h3>
     <ul class="filas-edicion">
       <template x-for="(fila, i) in filas" :key="fila.clave">
-        <li class="fila-edicion" @combobox-elegido="fila.producto = $event.detail.id; fila.costo = $event.detail.costo; fila.unidad = $event.detail.unidad === 'KG' ? 'kg' : 'und'">
+        <li class="fila-edicion" @combobox-elegido="fila.producto = $event.detail.id; fila.costo = $event.detail.costo; fila.unidad = $event.detail.unidad === 'KG' ? 'kg' : 'und'" @combobox-vaciado="fila.producto = ''; fila.costo = null; fila.unidad = ''">
           <div class="fila-edicion__producto">
             {% url 'buscar_productos' as url_productos %}
             {% include "componentes/combobox.html" with url=url_productos nombre="producto" modo="valor" init_js="texto: fila.texto, valor: fila.producto" etiqueta="Producto" placeholder="Busca el producto…" %}
