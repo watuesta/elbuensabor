@@ -23,6 +23,7 @@ PREFIJOS = {
     "Gasto": "GA",
     "Pedido": "PE",
     "Venta": "VE",
+    "MovimientoCaja": "MC",
 }
 
 

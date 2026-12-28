@@ -1,7 +1,9 @@
-"""Finanzas: proveedores, compras de insumos, nómina de producción y gastos (ver README,
-sección Finanzas). Eliminar es borrado lógico: el registro queda en el historial."""
+"""Finanzas: proveedores, compras de insumos, nómina de producción, gastos y movimientos de caja (ver
+README, sección Finanzas). Eliminar es borrado lógico: el registro queda en el historial."""
 
-from django.core.validators import MinValueValidator
+from decimal import Decimal
+
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
@@ -163,6 +165,9 @@ class PagoNomina(Movimiento):
     periodo_hasta = models.DateField("periodo hasta", null=True, blank=True)
     # Anticipos pendientes que se descontaron de este pago (lo calcula el servidor al guardar).
     descuento_anticipos = models.PositiveIntegerField("anticipos descontados", default=0)
+    # Abono (capital + interés) a un préstamo del empleado, escrito en este pago. db_default: la versión
+    # anterior de la app puede seguir guardando pagos si hay que devolver el código.
+    descuento_prestamo = models.PositiveIntegerField("abono a préstamo", default=0, db_default=0)
     history = HistoricalRecords(verbose_name="historial del pago")
 
     class Meta(Movimiento.Meta):
@@ -179,5 +184,136 @@ class PagoNomina(Movimiento):
 
     @property
     def pagado(self):
-        """Lo que salió de caja: el valor menos los anticipos descontados."""
+        """Lo que cuenta como nómina: el valor menos los anticipos descontados."""
         return self.valor - self.descuento_anticipos
+
+    @property
+    def entregado(self):
+        """Lo que recibe el empleado. El abono a préstamo no baja la nómina: es capital e interés que devuelve."""
+        return self.pagado - self.descuento_prestamo
+
+
+class MovimientoCaja(Movimiento):
+    """Plata que entra o sale y no es venta, compra, nómina ni gasto. El capital nunca es ingreso ni gasto."""
+
+    class Tipo(models.TextChoices):
+        APORTE = "APORTE", "Aporte del dueño"
+        RETIRO = "RETIRO", "Retiro del dueño"
+        INVERSION = "INVERSION", "Inversión"
+        AHORRO = "AHORRO", "Ahorro"
+        PRESTAMO_RECIBIDO = "PRESTAMO_RECIBIDO", "Préstamo recibido"
+        PRESTAMO_OTORGADO = "PRESTAMO_OTORGADO", "Préstamo otorgado"
+
+    class Medio(models.TextChoices):
+        EFECTIVO = "EFECTIVO", "Efectivo"
+        BANCO = "BANCO", "Banco"
+
+    class Estado(models.TextChoices):
+        ABIERTO = "ABIERTO", "Abierto"
+        CERRADO = "CERRADO", "Cerrado"
+
+    COLOCACIONES = (Tipo.INVERSION, Tipo.AHORRO)  # salen y vuelven, con rendimiento
+    PRESTAMOS = (Tipo.PRESTAMO_RECIBIDO, Tipo.PRESTAMO_OTORGADO)
+    CON_ESTADO = (*COLOCACIONES, *PRESTAMOS)
+    ENTRADAS = (Tipo.APORTE, Tipo.PRESTAMO_RECIBIDO)
+
+    tipo = models.CharField("tipo", max_length=17, choices=Tipo.choices)
+    medio_pago = models.CharField("medio", max_length=13, choices=Medio.choices, default=Medio.EFECTIVO)
+    # Con quién: un empleado (solo en préstamo otorgado) o un destino o tercero escrito.
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, null=True, blank=True, related_name="prestamos")
+    persona = models.CharField("destino o persona", max_length=120, blank=True)
+    # Solo préstamos. El calendario de cuotas se calcula (finanzas/caja.py), no se guarda.
+    meses = models.PositiveSmallIntegerField(
+        "a cuántos meses", null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(120)]
+    )
+    interes_mensual = models.DecimalField(
+        "interés mensual (%)", max_digits=5, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
+    )
+    primera_cuota = models.DateField("primera cuota", null=True, blank=True)
+    estado = models.CharField("estado", max_length=7, choices=Estado.choices, blank=True)
+    fecha_cierre = models.DateField("fecha de cierre", null=True, blank=True)
+    perdida = models.PositiveIntegerField("pérdida", default=0)  # capital sin volver al cerrar
+    motivo_cierre = models.CharField("motivo del cierre", max_length=200, blank=True)  # vacío: se cerró solo al pagarse
+    history = HistoricalRecords(verbose_name="historial del movimiento")
+
+    class Meta(Movimiento.Meta):
+        verbose_name = "movimiento de caja"
+        verbose_name_plural = "movimientos de caja"
+        indexes = [models.Index(fields=["fecha"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(empleado__isnull=True) | models.Q(persona=""),
+                name="movimiento_caja_empleado_o_persona",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(estado="CERRADO") | models.Q(fecha_cierre__isnull=False),
+                name="movimiento_caja_cerrado_con_fecha",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} · {self.con_quien}" if self.con_quien else self.get_tipo_display()
+
+    @property
+    def con_quien(self):
+        return self.empleado.nombre_completo if self.empleado_id else self.persona
+
+    @property
+    def es_prestamo(self):
+        return self.tipo in self.PRESTAMOS
+
+    @property
+    def es_colocacion(self):
+        return self.tipo in self.COLOCACIONES
+
+    @property
+    def tiene_estado(self):
+        return self.tipo in self.CON_ESTADO
+
+    @property
+    def es_entrada(self):
+        return self.tipo in self.ENTRADAS
+
+    @property
+    def cerrado(self):
+        return self.estado == self.Estado.CERRADO
+
+
+class AbonoCaja(Auditable):
+    """Una devolución (inversión, ahorro) o un abono (préstamo), separada en capital, extra y recuperado.
+
+    `extra` es rendimiento o interés según el tipo del movimiento. `recuperado` es lo que llega después
+    de haberlo cerrado como pérdida.
+    """
+
+    movimiento = models.ForeignKey(MovimientoCaja, on_delete=models.PROTECT, related_name="abonos")
+    fecha = models.DateField("fecha")
+    medio_pago = models.CharField("medio", max_length=13, choices=MovimientoCaja.Medio.choices, blank=True)
+    capital = models.PositiveIntegerField("capital", default=0)
+    extra = models.PositiveIntegerField("rendimiento o interés", default=0)
+    recuperado = models.PositiveIntegerField("pérdida recuperada", default=0)
+    tras_cierre = models.BooleanField("recibido después del cierre", default=False)
+    # Si salió de un pago de nómina: solo se cambia desde allí (y no tiene medio).
+    pago_nomina = models.ForeignKey(PagoNomina, on_delete=models.PROTECT, null=True, blank=True, related_name="abonos")
+    nota = models.CharField("nota", max_length=200, blank=True)
+    activo = models.BooleanField("activo", default=True)
+    history = HistoricalRecords(verbose_name="historial del abono")
+
+    class Meta:
+        verbose_name = "abono"
+        verbose_name_plural = "abonos"
+        ordering = ["fecha", "pk"]
+        indexes = [models.Index(fields=["fecha"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["pago_nomina"], condition=models.Q(activo=True), name="abono_uno_por_pago_de_nomina"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.movimiento} · {self.total}"
+
+    @property
+    def total(self):
+        return self.capital + self.extra + self.recuperado
