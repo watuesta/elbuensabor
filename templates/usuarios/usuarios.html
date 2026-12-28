@@ -53,7 +53,7 @@
             {% if item.email %}<span class="persona__meta partir usuario__correo">{{ item.email }}</span>{% endif %}
           </td>
           <td><span class="pastilla pastilla--rol">{{ item.get_rol_display }}</span></td>
-          <td>{% if item.is_active %}<span class="pastilla pastilla--activo">Activo</span>{% else %}<span class="pastilla pastilla--inactivo">Inactivo</span>{% endif %}</td>
+          <td>{% if item.is_active %}<span class="pastilla pastilla--activo">Activo</span>{% else %}<span class="pastilla pastilla--inactivo">Inactivo</span>{% endif %}{% if item.documento in bloqueados %} <span class="pastilla pastilla--arepas" title="Demasiados intentos de ingreso">Bloqueado</span>{% endif %}</td>
           {% if puede_editar %}<td class="num">{% include "usuarios/_acciones.html" %}</td>{% endif %}
         </tr>
       {% endfor %}
@@ -67,7 +67,7 @@
         <div class="tarjeta-item__datos">
           <b class="tarjeta-item__titulo">{{ item }}</b>
           <span class="tarjeta-item__meta">{{ item.codigo }} · Doc. {{ item.documento }}{% if item.documento_provisional %} (provisional){% endif %}{% if item.email %} · {{ item.email }}{% endif %}</span>
-          <span class="tarjeta-item__pastillas"><span class="pastilla pastilla--rol">{{ item.get_rol_display }}</span>{% if item.is_active %}<span class="pastilla pastilla--activo">Activo</span>{% else %}<span class="pastilla pastilla--inactivo">Inactivo</span>{% endif %}</span>
+          <span class="tarjeta-item__pastillas"><span class="pastilla pastilla--rol">{{ item.get_rol_display }}</span>{% if item.is_active %}<span class="pastilla pastilla--activo">Activo</span>{% else %}<span class="pastilla pastilla--inactivo">Inactivo</span>{% endif %}{% if item.documento in bloqueados %} <span class="pastilla pastilla--arepas" title="Demasiados intentos de ingreso">Bloqueado</span>{% endif %}</span>
         </div>
         {% if puede_editar %}{% include "usuarios/_acciones.html" %}{% endif %}
       </li>
