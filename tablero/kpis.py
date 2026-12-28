@@ -14,6 +14,7 @@ from django.utils.formats import date_format, time_format
 
 from catalogo.models import Producto
 from core.festivos import festivos_entre
+from finanzas.caja import avisos_de_cuotas, saldos_caja, totales_caja
 from finanzas.totales import DIAS_AVISO, facturas_por_pagar, nombre_factura, pendientes_de_pago, totales_entre
 from operacion import calculos, entregas
 from operacion.models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Pedido, Recepcion, Venta, VentaItem
@@ -30,9 +31,13 @@ def rango_periodo(periodo, hoy):
     return hoy, hoy
 
 
-def utilidad_estimada(ventas, ganancia_vendedores, compras, nomina, gastos):
-    """Utilidad estimada = ventas − ganancia vendedores − compras − nómina − gastos (confirmada por Will)."""
-    return ventas - ganancia_vendedores - compras - nomina - gastos
+def utilidad_estimada(ventas, ganancia_vendedores, compras, nomina, gastos, rendimientos=0, perdidas=0,
+                      intereses_cobrados=0, intereses_pagados=0, recuperado=0):
+    """Ventas − ganancia vendedores − compras − nómina − gastos, más lo que dejan los movimientos de caja:
+    rendimientos − pérdidas + intereses cobrados − intereses pagados + pérdidas recuperadas. El capital no cuenta.
+    """
+    operacion = ventas - ganancia_vendedores - compras - nomina - gastos
+    return operacion + rendimientos - perdidas + intereses_cobrados - intereses_pagados + recuperado
 
 
 # ───────── Ventas del rango: despachos y ventas genéricas ─────────
@@ -259,14 +264,16 @@ def en_numeros(ventas, desde, hasta):
     porcentajes = {v.porcentaje for v in ventas if v.vendedor is not None}
     finanzas = totales_entre(desde, hasta)
     compras, nomina, gastos = finanzas["compras"], finanzas["nomina"], finanzas["gastos"]
+    movimientos = totales_caja(desde, hasta)
     return {
+        **movimientos,
         "ventas": ventas_total,
         "ganancia": ganancia,
         "porcentaje": porcentajes.pop() if len(porcentajes) == 1 else None,
         "compras": compras,
         "nomina": nomina,
         "gastos": gastos,
-        "utilidad": utilidad_estimada(ventas_total, ganancia, compras, nomina, gastos),
+        "utilidad": utilidad_estimada(ventas_total, ganancia, compras, nomina, gastos, **movimientos),
     }
 
 
@@ -279,6 +286,30 @@ class Alerta:
     titulo: str
     detalle: str
     url: str = ""
+
+
+def alerta_de_cuota(aviso, urls):
+    """«Pagar cuota 2 de 6 a Banco X: vence en 3 días», con su capital e interés."""
+    from core.formato import formato_cop
+
+    movimiento, cuotas = aviso["movimiento"], aviso["cuotas"]
+    pagar = movimiento.tipo == movimiento.Tipo.PRESTAMO_RECIBIDO
+    quien = movimiento.con_quien
+    if len(cuotas) > 1:
+        titulo = f"{'Pagar' if pagar else 'Cobrar'} {len(cuotas)} cuotas vencidas a {quien}"
+    else:
+        cuota, dias = cuotas[0], cuotas[0].dias
+        if dias < 0:
+            cuando = f"vencida hace {-dias} día{'s' if dias < -1 else ''}"
+        else:
+            cuando = "vence hoy" if dias == 0 else "vence mañana" if dias == 1 else f"vence en {dias} días"
+        titulo = f"{'Pagar' if pagar else 'Cobrar'} cuota {cuota.numero} de {aviso['de']} a {quien}: {cuando}"
+    total = aviso["capital"] + aviso["interes"]
+    return Alerta(
+        "critica" if aviso["vencida"] else "aviso", titulo,
+        f"{formato_cop(total)} · capital {formato_cop(aviso['capital'])} + interés {formato_cop(aviso['interes'])}",
+        urls["movimiento"](movimiento),
+    )
 
 
 def para_atender(hoy, urls):
@@ -313,6 +344,8 @@ def para_atender(hoy, urls):
             f"{factura._meta.verbose_name.capitalize()} de {nombre_factura(factura)}: {factura.texto_vencimiento.lower()}",
             f"{formato_cop(factura.valor)} por pagar · {factura.detalle}", urls["factura"](factura),
         ))
+    for aviso in avisos_de_cuotas(hoy):
+        alertas.append(alerta_de_cuota(aviso, urls))
     manana = hoy + timedelta(days=1)
     for pedido in Pedido.objects.filter(fecha_entrega=manana, estado=Pedido.Estado.ACTIVO).select_related("producto", "empleado"):
         alertas.append(Alerta(
@@ -377,5 +410,6 @@ def resumen(periodo, hoy, urls, mes=None):
             "alertas": para_atender(hoy, urls),
             "proximos": proximos_pedidos(hoy),
             "facturas": facturas_por_pagar(hoy),
+            "caja": saldos_caja(),
         })
     return contexto

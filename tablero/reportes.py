@@ -11,7 +11,7 @@ from django.db.models import F, Prefetch
 
 from core.formato import formato_cop
 from core.permisos import puede
-from finanzas.models import Compra, Gasto, PagoNomina
+from finanzas.models import AbonoCaja, Compra, Gasto, MovimientoCaja, PagoNomina
 from finanzas.totales import totales_entre
 from operacion import calculos, entregas
 from operacion.models import ComisionMovimiento, Credito, Despacho, DespachoItem, Recepcion, Venta, VentaItem
@@ -233,6 +233,15 @@ def comisiones(desde, hasta, hoy):
 
 # ───────── Finanzas (solo Admin y Super admin) ─────────
 
+# (etiqueta, clave en kpis.en_numeros, signo en la utilidad)
+CONCEPTOS_CAJA = [
+    ("Rendimientos de inversiones y ahorros", "rendimientos", 1),
+    ("Pérdidas", "perdidas", -1),
+    ("Intereses cobrados", "intereses_cobrados", 1),
+    ("Intereses pagados", "intereses_pagados", -1),
+    ("Pérdidas recuperadas", "recuperado", 1),
+]
+
 
 def estado_de_resultados(desde, hasta, hoy):
     columnas = [Columna("Concepto"), Columna("Valor", PESOS)]
@@ -248,7 +257,10 @@ def estado_de_resultados(desde, hasta, hoy):
         ["Nómina", -numeros["nomina"]],
         ["Gastos", -numeros["gastos"]],
     ]
-    return Reporte("Estado de resultados", "Utilidad estimada = ventas − ganancia vendedores − compras − nómina − gastos. Lo que resta va en negativo.",
+    filas += [
+        [etiqueta, signo * numeros[clave]] for etiqueta, clave, signo in CONCEPTOS_CAJA if numeros[clave]
+    ]
+    return Reporte("Estado de resultados", "Utilidad estimada = ventas − ganancia vendedores − compras − nómina − gastos, más lo que dejan los movimientos de caja. Lo que resta va en negativo.",
                    columnas, filas, ["Utilidad estimada", numeros["utilidad"]])
 
 
@@ -275,6 +287,28 @@ def movimientos_finanzas(desde, hasta, hoy):
                    nota=f"Compras {formato_cop(totales['compras'])} · Nómina {formato_cop(totales['nomina'])} · Gastos {formato_cop(totales['gastos'])}")
 
 
+def movimientos_caja(desde, hasta, hoy):
+    columnas = [Columna("Fecha", FECHA), Columna("Movimiento"), Columna("Tipo"), Columna("Qué pasó"),
+                Columna("Destino o persona"), Columna("Medio"), Columna("Valor", PESOS),
+                Columna("Capital", PESOS), Columna("Rendimiento o interés", PESOS), Columna("Recuperado", PESOS), Columna("Pérdida", PESOS)]
+    rango = {"fecha__range": (desde, hasta), "activo": True}
+    filas = [
+        [m.fecha, m.codigo, m.get_tipo_display(), "Registro", m.con_quien, m.get_medio_pago_display(), m.valor, None, None, None, None]
+        for m in MovimientoCaja.objects.filter(**rango).select_related("empleado")
+    ]
+    for a in AbonoCaja.objects.filter(movimiento__activo=True, **rango).select_related("movimiento__empleado"):
+        m = a.movimiento
+        filas.append([a.fecha, m.codigo, m.get_tipo_display(), "Devolución" if m.es_colocacion else "Abono",
+                      m.con_quien, "Nómina" if a.pago_nomina_id else a.get_medio_pago_display(), a.total,
+                      a.capital, a.extra, a.recuperado or None, None])
+    cerrados = MovimientoCaja.objects.filter(activo=True, fecha_cierre__range=(desde, hasta), perdida__gt=0)
+    for m in cerrados.select_related("empleado"):
+        filas.append([m.fecha_cierre, m.codigo, m.get_tipo_display(), "Cierre con pérdida", m.con_quien, "", None, None, None, None, m.perdida])
+    filas.sort(key=lambda f: (f[0], f[1]))
+    return Reporte("Movimientos de caja", "Lo registrado, devuelto, abonado y cerrado en el periodo. El capital no es ingreso ni gasto.",
+                   columnas, filas)
+
+
 # ───────── Catálogo de reportes ─────────
 
 
@@ -298,6 +332,7 @@ REPORTES = [
     TipoReporte("comisiones", "Ganancia de repartidores", "Operación", comisiones),
     TipoReporte("resultados", "Estado de resultados", "Finanzas", estado_de_resultados, "finanzas"),
     TipoReporte("movimientos", "Compras, nómina y gastos", "Finanzas", movimientos_finanzas, "finanzas"),
+    TipoReporte("caja", "Movimientos de caja", "Finanzas", movimientos_caja, "finanzas"),
 ]
 POR_CLAVE = {r.clave: r for r in REPORTES}
 
