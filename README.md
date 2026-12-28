@@ -17,7 +17,7 @@ El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/
 | 6 · Resumen | KPIs del negocio | Lista |
 | 7 · Finanzas | Compras, Nómina, Gastos y Proveedores | Lista |
 | — · Ventas y Reportes | Venta genérica de contado y reportes descargables | Lista |
-| 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | Pendiente |
+| 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | En curso: falta el límite de intentos |
 
 Las secciones que aún no existen muestran una página de "todavía no está lista".
 
@@ -37,7 +37,8 @@ docker compose exec web python manage.py migrate
 docker compose exec web python manage.py createsuperuser   # pide número de documento; queda con rol Super admin
 ```
 
-`docker-compose.yml` es solo para desarrollo y siempre corre con `DEBUG=True`. Una clave secreta se genera con:
+`docker-compose.yml` es solo para desarrollo y siempre corre con `DEBUG=True` (para producción, ver
+[Despliegue en Portainer](#despliegue-en-portainer)). Una clave secreta se genera con:
 
 ```bash
 python3 -c "import secrets; print(secrets.token_urlsafe(50))"
@@ -61,6 +62,98 @@ documento `10000001` (Will, Super admin) o `10000002` (usuario x, Gestión) y la
 ```bash
 docker compose exec web python manage.py test
 ```
+
+## Despliegue en Portainer
+
+Producción usa `docker-compose.portainer.yml`: Gunicorn en el puerto **8131** del NAS, PostgreSQL y
+un contenedor de respaldos, detrás de Nginx Proxy Manager. En esta guía, `elbuensabor.ejemplo.com`
+representa tu dominio y `192.168.1.10` la IP del NAS en la red local. Cámbialos por los tuyos.
+
+### 1. Crear el stack desde el repositorio
+
+1. Crea en el NAS la carpeta de los respaldos: la subcarpeta `elbuensabor` dentro de la carpeta
+   compartida `backups`.
+2. En Portainer, entra a **Stacks > Add stack**, ponle de nombre `elbuensabor` y elige **Repository**.
+3. Completa:
+   - **Repository URL:** `https://github.com/watuesta/elbuensabor`
+   - **Repository reference:** `refs/heads/main`
+   - **Compose path:** `docker-compose.portainer.yml`
+4. En **Environment variables**, agrega:
+
+   | Variable | Valor |
+   |---|---|
+   | `DJANGO_SECRET_KEY` | Una clave larga y aleatoria, distinta a la de desarrollo |
+   | `DJANGO_ALLOWED_HOSTS` | `elbuensabor.ejemplo.com` |
+   | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://elbuensabor.ejemplo.com` |
+   | `POSTGRES_DB` | `elbuensabor`, opcional |
+   | `POSTGRES_USER` | `elbuensabor`, opcional |
+   | `POSTGRES_PASSWORD` | Una contraseña larga y aleatoria |
+   | `BACKUP_DIR` | `/volume1/backups/elbuensabor` (la carpeta del paso 1) |
+   | `BACKUP_RETENCION_DIAS` | `30`, opcional |
+
+5. Pulsa **Deploy the stack**. Se levantan `web` (la app, que aplica las migraciones al arrancar),
+   `db` (sin puerto publicado, con los datos en el volumen `elbuensabor_pgdata`) y `backup`.
+
+Guarda `DJANGO_SECRET_KEY` y `POSTGRES_PASSWORD` en tu gestor de contraseñas. Cambiar
+`POSTGRES_PASSWORD` después del primer despliegue no cambia la de la base: queda fijada al crear el volumen.
+
+### 2. Publicar el dominio en Nginx Proxy Manager
+
+1. Crea un **Proxy Host** para `elbuensabor.ejemplo.com`.
+2. Destino: esquema `http`, IP `192.168.1.10`, puerto `8131`.
+3. En la pestaña **SSL**, pide un certificado de Let's Encrypt y activa **Force SSL**.
+
+Entra siempre por `https://`. Las cookies solo viajan por HTTPS, así que el ingreso no funciona
+entrando directo a `http://192.168.1.10:8131`.
+
+> La app todavía no limita los intentos de ingreso (ni en `/admin/`). Mientras no lo haga, restringe
+> quién llega al dominio con una **Access List** en Nginx Proxy Manager.
+
+### 3. Crear el primer usuario
+
+En Portainer, abre la **Console** del contenedor `elbuensabor-web-1` y ejecuta
+`python manage.py createsuperuser` (pide número de documento; queda con rol Super admin). Los demás
+usuarios se crean desde la vista Usuarios. No cargues los datos de ejemplo en producción.
+
+### Actualizar
+
+1. Fusiona el cambio en `main`.
+2. Si toca modelos o migraciones, haz antes un respaldo: reinicia `elbuensabor-backup-1` y revisa en
+   sus logs que diga `Respaldo creado`.
+3. En **Stacks > elbuensabor**, pulsa **Pull and redeploy**.
+
+Los datos se conservan entre despliegues. No borres el volumen de la base.
+
+### Respaldos
+
+El contenedor `backup` ejecuta `pg_dump` al arrancar y luego cada 24 horas (la hora depende de cuándo
+arrancó). Guarda archivos como `elbuensabor-2026-12-27_0300.dump` en `BACKUP_DIR` y borra los que
+tengan más de `BACKUP_RETENCION_DIAS` días, solo después de crear uno nuevo.
+
+- **Revisar que funciona:** los logs de `elbuensabor-backup-1` muestran `Respaldo creado: ...` o
+  `ERROR: no se pudo crear el respaldo` (en ese caso reintenta cada hora).
+- **Copia fuera del NAS:** incluye la carpeta `backups` en Hyper Backup. Los respaldos tienen datos
+  personales: no los subas al repositorio ni los compartas.
+
+**Restaurar** reemplaza los datos actuales por los del archivo:
+
+1. Detén `elbuensabor-web-1`.
+2. Abre la **Console** de `elbuensabor-backup-1` con `/bin/sh`, mira los archivos con
+   `ls -l /respaldos` y restaura el que elijas:
+
+   ```sh
+   dropdb --force "$PGDATABASE" && createdb "$PGDATABASE"
+   pg_restore --exit-on-error --no-owner -d "$PGDATABASE" /respaldos/elbuensabor-2026-12-27_0300.dump
+   ```
+
+   La base se borra y se crea de nuevo para que no queden tablas de una versión posterior. Antes de
+   borrarla, confirma que el archivo existe y se puede leer con `pg_restore --list <archivo>`.
+
+3. Vuelve a iniciar `elbuensabor-web-1` y revisa la app. Si restauras porque una actualización salió
+   mal, revierte antes el cambio en `main` y usa **Pull and redeploy** en vez de iniciar el
+   contenedor, o las migraciones nuevas se vuelven a aplicar.
+
+Prueba una restauración al menos una vez.
 
 ## Menú
 
