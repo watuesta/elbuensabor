@@ -16,6 +16,7 @@ Cómo funciona el negocio está en [Reglas de negocio y cálculos](#reglas-de-ne
 | 5 · Entregas | Cierre de cuentas, devoluciones, créditos y comisión | Lista |
 | 6 · Resumen | KPIs del negocio | Lista |
 | 7 · Finanzas | Compras, Nómina, Gastos y Proveedores | Lista |
+| — · Movimientos de caja | Aportes, retiros, inversiones, ahorros y préstamos con cuotas | Lista |
 | — · Ventas y Reportes | Venta genérica de contado y reportes descargables | Lista |
 | 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | Lista |
 
@@ -254,11 +255,41 @@ devolvió 5 paquetes. Vendido = $80.000 + $10.800 − $10.000 = **$80.800**. Un 
 | Ganancia vendedores | Comisión causada en el periodo (cuentas y ventas) − reversada; aparte, lo pagado y lo por pagar |
 | Ventas | Vendido (entregado − devuelto) por fecha de despacho + ventas genéricas activas |
 | Devoluciones | Valor devuelto / valor entregado en despachos |
-| Nómina | Pagos del periodo − anticipos descontados (lo que salió de caja) |
-| Utilidad estimada | Ventas − ganancia vendedores − compras − nómina − gastos |
+| Nómina | Pagos del periodo − anticipos descontados (los abonos a préstamos no la bajan) |
+| Utilidad estimada | Ventas − ganancia vendedores − compras − nómina − gastos + rendimientos − pérdidas + intereses cobrados − intereses pagados + pérdidas recuperadas |
 
 En «En números» la comisión de una cuenta sin recibir se estima con el porcentaje actual del repartidor (las reabiertas conservan el suyo).
 La semana empieza el lunes y ningún periodo pasa de hoy. Un mes anterior va del día 1 al último.
+
+### Movimientos de caja
+
+Plata que entra o sale y **no** es venta, compra, nómina ni gasto. **El capital nunca es ingreso ni gasto.**
+
+| Tipo | Dinero | Afecta la ganancia |
+|---|---|---|
+| Aporte y retiro del dueño | Entra / sale | No |
+| Inversión y ahorro | Sale y vuelve | Solo el rendimiento y la pérdida |
+| Préstamo recibido | Entra y se paga | Solo el interés pagado (resta) |
+| Préstamo otorgado (empleado o tercero) | Sale y vuelve | Interés cobrado (suma) y pérdida si no vuelve |
+
+- **Inversión y ahorro:** cada devolución recupera primero el capital; el excedente es rendimiento, en la fecha en
+  que se recibe. Ejemplo: salen $5.000.000 y vuelven $5.050.000: rendimiento $50.000. Se cierran a mano.
+- **Cerrar:** el capital que no volvió es **pérdida en la fecha del cierre** (con motivo). Lo que llegue después es
+  «pérdida recuperada» en la fecha en que llega; el mes del cierre no cambia. «Deshacer cierre» corrige un error y
+  no se puede si ya hay pagos posteriores.
+- **Préstamos:** cada abono separa capital e interés. Con plazo, el **interés es un % mensual sobre lo prestado**,
+  igual todos los meses: $1.200.000 a 6 meses al 7 % son 6 cuotas de **$284.000** ($200.000 de capital y
+  $84.000 de interés). La última cuota ajusta los pesos del redondeo.
+  - La primera cuota vence un mes después (se puede cambiar) y las demás el mismo día, o el último del mes.
+  - Los abonos cubren las cuotas en orden. Si se devuelve todo el capital antes, no se cobra el interés de los
+    meses que aún no habían empezado. No hay interés de mora.
+  - El interés cuenta cuando se paga, no cuando vence.
+  - Se cierra solo al devolver el capital y pagar el interés de los meses empezados.
+  - Un préstamo recibido no se puede cerrar mientras el negocio deba.
+- **Nómina:** si el empleado tiene un préstamo, en el pago se escribe cuánto abona (vacío: nada). Primero se
+  descuenta el anticipo. La nómina **sigue valiendo lo mismo** (salario $160.000 con abono de $40.000: recibe
+  $120.000, la nómina cuenta $160.000 y el préstamo baja $40.000). Ese abono solo se cambia desde Nómina.
+  A los repartidores se les registra el abono a mano en el préstamo.
 
 ### Permisos por rol
 
@@ -285,6 +316,7 @@ e Info en el Calendario.
 | Nómina | Todo | Todo | — | — |
 | Gastos | Todo | Todo | — | — |
 | Proveedores | Todo | Todo | — | — |
+| Movimientos de caja | Todo | Todo | — | — |
 | Usuarios | Todo | Ver | — | — |
 
 - En reparto, el botón «Ver detalle» (muestra el porcentaje y lo que se le paga al repartidor) exige
@@ -349,6 +381,7 @@ Cada registro tiene un código para buscarlo, imprimirlo o nombrarlo («revísam
 | Clientes | `CL-1001` | Gastos | `GA-1001` |
 | Usuarios | `US-1001` | Pedidos | `PE-1001` |
 | Proveedores | `PV-1001` | Ventas | `VE-1001` |
+| Movimientos de caja | `MC-1001` | | |
 
 - Se calcula (`1000 + id`, en `core/codigos.py`); no es la llave ni se guarda. Cambiar un prefijo no toca datos.
 - **Varias personas al tiempo:** el `id` lo entrega una secuencia de PostgreSQL, así que nunca se repite.
@@ -579,7 +612,7 @@ periodo). Las descargas y la impresión traen el reporte completo.
 - **Ventas:** por día, por vendedor, por producto y el listado de ventas genéricas.
 - **Operación:** despachos (producto por producto, con devoluciones), cuentas recibidas,
   créditos pendientes (a hoy) y ganancia de repartidores (causada, pagada y saldo).
-- **Finanzas:** estado de resultados (utilidad estimada) y compras, nómina y gastos.
+- **Finanzas:** estado de resultados (utilidad estimada), compras, nómina y gastos, y movimientos de caja.
 - **Excel (.xlsx)** con la marca (`tablero/excel.py`, con `openpyxl`): banda vinotinto con el
   nombre del negocio, título, periodo y quién lo generó; encabezados crema con línea dorada, filas
   alternas, totales, negativos en rojo, fechas y pesos como números (se pueden sumar y filtrar),
@@ -604,10 +637,12 @@ Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola 
 - **Hoy / Semana / Mes** cambian la fila de KPIs: despachado, recibido, por recibir (con la cuenta
   más vieja), créditos por cobrar y ganancia de vendedores de las cuentas cerradas (pagada y por pagar).
 - **Ventas por día** del mes (o de la semana) con hoy resaltado, festivos y promedio diario.
-- **En números:** utilidad estimada = ventas − ganancia vendedores − compras − nómina − gastos.
-  Compras, nómina y gastos salen de Finanzas.
+- **En números:** utilidad estimada (ver [Cifras del Resumen](#cifras-del-resumen)). Compras, nómina y gastos salen
+  de Finanzas; los rendimientos, pérdidas e intereses, de Movimientos de caja y solo se listan si hay.
+- **Plata por fuera y deudas** (a hoy): invertido, ahorrado y prestado sin volver, y lo que el negocio debe.
 - **Ventas por vendedor**, **qué se vende** (Arepas vs Masa, devoluciones y los 3 productos más vendidos en pesos),
-  **para atender** (cada alerta lleva a donde se resuelve) y **próximos pedidos** con festivos.
+  **para atender** (cada alerta lleva a donde se resuelve; incluye las cuotas de préstamos por pagar o cobrar
+  vencidas o que vencen en 3 días o menos, con su capital e interés) y **próximos pedidos** con festivos.
 - Ventas = vendido (entregado − devuelto) por fecha de despacho, más las ventas genéricas activas
   por su fecha. Las cuentas cerradas y las ventas usan el porcentaje que se les aplicó.
 
@@ -642,6 +677,15 @@ Eliminar es borrado lógico y cada registro guarda su historial.
 - Los totales del mes alimentan la **utilidad estimada** del Resumen (`finanzas/totales.py`).
 - Por ahora no se guardan fotos de facturas.
 
+### Movimientos de caja
+
+Vista propia en Finanzas (`/movimientos-caja/`, reglas en `finanzas/caja.py`).
+
+- **Lista** del mes con filtros por tipo, estado, persona o destino y fechas (desde/hasta). «Abierto» muestra
+  todas las fechas. Arriba, lo que está por fuera y lo que se debe.
+- **Detalle** de cada movimiento: calendario de cuotas, devoluciones o abonos, cerrar y deshacer el cierre.
+- El capital, el rendimiento o interés y lo recuperado de cada abono se guardan separados, con historial.
+
 ## Estructura
 
 ```
@@ -650,7 +694,7 @@ core/        permisos por rol, Auditable, vista base de catálogos, búsqueda si
 usuarios/    modelo Usuario (documento + rol; correo opcional), ingreso, enlace para crear contraseña y vista Usuarios
 catalogo/    Producto
 personas/    Empleado y Cliente (y el comando seed_demo)
-finanzas/    Proveedor, Compra, PagoNomina y Gasto; regla de anticipos y totales para el Resumen
+finanzas/    Proveedor, Compra, PagoNomina, Gasto y MovimientoCaja; anticipos, préstamos (caja.py) y totales
 tablero/     consultas de los KPIs del Resumen del negocio y reportes (reportes.py)
 operacion/   Despacho, Pedido, CuentaDia, Crédito, Recepción, Venta y comisiones; reglas (servicios.py,
              entregas.py, ventas.py) y cálculos de dinero
@@ -665,3 +709,4 @@ Marcadas en el código con `TODO(decidir)`:
 - ¿Gestión puede desactivar empleados? Hoy solo Admin y Super admin.
 - ¿Gestión puede desactivar clientes? Hoy solo Admin y Super admin.
 - ¿Avisar al programar un pedido en un día festivo?
+- ¿Qué hacer si al negocio le perdonan un préstamo recibido? Hoy no se puede cerrar debiendo.

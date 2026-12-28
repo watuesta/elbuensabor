@@ -17,8 +17,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from catalogo.models import Producto
-from finanzas import servicios as finanzas
-from finanzas.models import Compra, Gasto, PagoNomina, Proveedor
+from finanzas import caja, servicios as finanzas
+from finanzas.models import Compra, Gasto, MovimientoCaja, PagoNomina, Proveedor
 from operacion import entregas, servicios
 from operacion.models import CuentaDia, Despacho, Pedido, Recepcion
 from personas.models import Cliente, Empleado
@@ -130,6 +130,8 @@ class Command(BaseCommand):
         # Finanzas (propuesta aprobada): proveedores, compras, nómina con un anticipo y gastos del mes.
         if not Proveedor.objects.exists():
             self.finanzas(hoy, will, rosa, luis, ana)
+        if not MovimientoCaja.objects.exists():
+            self.movimientos_caja(hoy, will, rosa)
 
         self.stdout.write(self.style.SUCCESS("Datos de ejemplo cargados."))
 
@@ -171,6 +173,22 @@ class Command(BaseCommand):
             (17, "SERVICIOS", "Energía de noviembre", 140000),
         ]:
             guardar(Gasto(fecha=dia(numero), categoria=categoria, detalle=detalle, valor=valor))
+
+    def movimientos_caja(self, hoy, autor, rosa):
+        """Uno de cada caso: inversión con devolución parcial y préstamos con cuotas (una vencida)."""
+        tipo = MovimientoCaja.Tipo
+
+        def guardar(**datos):
+            return caja.guardar_movimiento(MovimientoCaja(**datos), autor)
+
+        guardar(tipo=tipo.APORTE, fecha=hoy - timedelta(days=60), valor=2000000, medio_pago="BANCO")
+        guardar(tipo=tipo.RETIRO, fecha=hoy - timedelta(days=5), valor=300000)
+        inversion = guardar(tipo=tipo.INVERSION, fecha=hoy - timedelta(days=50), valor=5000000, persona="Fondo de ejemplo", medio_pago="BANCO")
+        caja.guardar_abono(inversion, autor, hoy - timedelta(days=10), monto=2000000, medio="BANCO")
+        guardar(tipo=tipo.PRESTAMO_RECIBIDO, fecha=hoy - timedelta(days=40), valor=1200000, persona="Cooperativa de ejemplo",
+                meses=6, interes_mensual=Decimal("7"), medio_pago="BANCO")
+        guardar(tipo=tipo.PRESTAMO_OTORGADO, fecha=hoy - timedelta(days=28), valor=300000, empleado=rosa,
+                meses=3, interes_mensual=Decimal("0"))
 
     def usuario(self, documento, correo, nombre, rol, clave):
         # Documentos inventados. Si ya existía (con su correo), se conserva el documento que tenga.
