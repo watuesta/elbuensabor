@@ -102,6 +102,11 @@
         <div><dt><a href="{% url 'compras' %}{% if mes_pasado %}?mes={{ mes|date:'Y-m' }}{% endif %}">Compras de insumos</a></dt><dd class="dinero dinero--linea">− {{ n.compras|cop }}</dd></div>
         <div><dt><a href="{% url 'nomina' %}{% if mes_pasado %}?mes={{ mes|date:'Y-m' }}{% endif %}">Nómina pagada</a></dt><dd class="dinero dinero--linea">− {{ n.nomina|cop }}</dd></div>
         <div><dt><a href="{% url 'gastos' %}{% if mes_pasado %}?mes={{ mes|date:'Y-m' }}{% endif %}">Gastos</a></dt><dd class="dinero dinero--linea">− {{ n.gastos|cop }}</dd></div>
+        {% if n.rendimientos %}<div><dt>Rendimientos</dt><dd class="dinero dinero--linea">+ {{ n.rendimientos|cop }}</dd></div>{% endif %}
+        {% if n.perdidas %}<div><dt>Pérdidas</dt><dd class="dinero dinero--linea">− {{ n.perdidas|cop }}</dd></div>{% endif %}
+        {% if n.intereses_cobrados %}<div><dt>Intereses cobrados</dt><dd class="dinero dinero--linea">+ {{ n.intereses_cobrados|cop }}</dd></div>{% endif %}
+        {% if n.intereses_pagados %}<div><dt>Intereses pagados</dt><dd class="dinero dinero--linea">− {{ n.intereses_pagados|cop }}</dd></div>{% endif %}
+        {% if n.recuperado %}<div><dt>Pérdidas recuperadas</dt><dd class="dinero dinero--linea">+ {{ n.recuperado|cop }}</dd></div>{% endif %}
       </dl>
       <div class="utilidad"><span>Utilidad estimada</span><b class="dinero dinero--tarjeta">{{ n.utilidad|cop }}</b></div>
       {% endwith %}
@@ -218,6 +223,19 @@
       {% endif %}
     </section>
     {% endwith %}
+
+    <section class="tarjeta resumen__caja" aria-labelledby="titulo-caja">
+      <div class="resumen__cabeza">
+        <h2 id="titulo-caja" class="seccion__titulo">Plata por fuera y deudas</h2>
+        <a class="enlace" href="{% url 'movimientos_caja' %}?estado=ABIERTO">Ver movimientos</a>
+      </div>
+      <dl class="numeros">
+        <div><dt>Invertido sin volver</dt><dd class="dinero dinero--linea">{{ caja.invertido|cop }}</dd></div>
+        <div><dt>Ahorrado sin volver</dt><dd class="dinero dinero--linea">{{ caja.ahorrado|cop }}</dd></div>
+        <div><dt>Prestado sin volver</dt><dd class="dinero dinero--linea">{{ caja.prestado|cop }}</dd></div>
+        <div><dt>El negocio debe</dt><dd class="dinero dinero--linea">{{ caja.debe|cop }}</dd></div>
+      </dl>
+    </section>
 
     <section class="tarjeta resumen__proximos" aria-labelledby="titulo-proximos">
       <div class="resumen__cabeza">

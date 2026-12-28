@@ -1,11 +1,13 @@
 from django import forms
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from django.utils import timezone
 
 from core.campos import CampoCOP
 from personas.models import Empleado
 
-from .models import Compra, Gasto, Movimiento, PagoNomina, Proveedor
+from . import caja, servicios
+from .models import Compra, Gasto, Movimiento, MovimientoCaja, PagoNomina, Proveedor
 
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -161,6 +163,14 @@ class GastoForm(FacturaForm):
 
 
 class PagoNominaForm(MovimientoForm):
+    # Abono a un préstamo del empleado; vacío = no se descuenta.
+    prestamo = forms.ModelChoiceField(
+        queryset=MovimientoCaja.objects.filter(activo=True, tipo=MovimientoCaja.Tipo.PRESTAMO_OTORGADO),
+        required=False, label="Préstamo",
+    )
+    abono_capital = CampoCOP(label="Abono a capital", required=False, max_value=caja.TOPE)
+    abono_interes = CampoCOP(label="Abono a interés", required=False, max_value=caja.TOPE)
+
     COMBOBOX = {
         "empleado": (
             Empleado.objects.filter(activo=True, tipo=Empleado.Tipo.PRODUCCION),
@@ -177,10 +187,169 @@ class PagoNominaForm(MovimientoForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["concepto"].choices = PagoNomina.Concepto.choices
+        actual = servicios.abono_de(self.instance)
+        if actual:
+            self.initial.update({
+                "prestamo": actual.movimiento_id,
+                "abono_capital": actual.capital or None, "abono_interes": actual.extra or None,
+            })
 
     def clean(self):
         datos = super().clean()
         desde, hasta = datos.get("periodo_desde"), datos.get("periodo_hasta")
         if desde and hasta and hasta < desde:
             self.add_error("periodo_hasta", "El periodo debe terminar después de empezar.")
+        self._limpiar_abono(datos)
         return datos
+
+    def _limpiar_abono(self, datos):
+        capital, interes = datos.get("abono_capital") or 0, datos.get("abono_interes") or 0
+        if datos.get("concepto") == PagoNomina.Concepto.ANTICIPO:
+            capital = interes = 0  # el popup oculta los campos del abono
+        datos["abono_capital"], datos["abono_interes"] = capital, interes
+        empleado = datos.get("empleado")
+        if (capital or interes) and not datos.get("prestamo") and empleado:
+            posibles = list(self.fields["prestamo"].queryset.filter(empleado=empleado, estado="ABIERTO")[:2])
+            if len(posibles) == 1:
+                datos["prestamo"] = posibles[0]
+
+
+# ───────── Movimientos de caja ─────────
+
+Tipo = MovimientoCaja.Tipo
+PESOS_MALOS = "Escribe el valor en pesos, sin decimales. Ej.: 140.000"
+
+
+def campo_pesos(label, **kwargs):
+    return CampoCOP(label=label, max_value=caja.TOPE, error_messages={
+        "invalid": PESOS_MALOS, "max_value": "El valor es demasiado grande.", "required": "Escribe el valor.",
+        "min_value": "El valor debe ser mayor que cero.",
+    }, **kwargs)
+
+
+class MovimientoCajaForm(forms.ModelForm):
+    """El popup muestra los campos según el tipo; lo que no aplica al tipo se descarta aquí."""
+
+    EMPLEADO, TERCERO = "EMPLEADO", "TERCERO"
+    a_quien = forms.ChoiceField(
+        label="A quién", choices=[(EMPLEADO, "A un empleado"), (TERCERO, "A un tercero")], required=False,
+        widget=forms.RadioSelect,
+    )
+    valor = campo_pesos("Valor (COP)", min_value=1)
+    empleado = ElegidoEnCombobox(
+        Empleado.objects.filter(activo=True), "Elige un empleado de la lista.", required=False, label="Empleado"
+    )
+
+    class Meta:
+        model = MovimientoCaja
+        fields = ["tipo", "fecha", "valor", "medio_pago", "empleado", "persona", "meses", "interes_mensual",
+                  "primera_cuota", "nota"]
+        widgets = {
+            "tipo": forms.RadioSelect,
+            "fecha": FECHA,
+            "medio_pago": forms.RadioSelect,
+            "persona": forms.TextInput(attrs={"autocomplete": "off", "list": "personas-caja"}),
+            "meses": forms.NumberInput(attrs={"min": 1, "max": 120, "inputmode": "numeric", "placeholder": "Sin plazo"}),
+            "interes_mensual": forms.NumberInput(attrs={"min": 0, "max": 100, "step": "0.01", "inputmode": "decimal", "placeholder": "0"}),
+            "primera_cuota": FECHA,
+            "nota": forms.TextInput(),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tipo"].choices = Tipo.choices
+        self.fields["medio_pago"].choices = MovimientoCaja.Medio.choices
+        self.fields["medio_pago"].error_messages["required"] = "Elige efectivo o banco."
+        if self.instance.pk is None:
+            self.initial.setdefault("fecha", timezone.localdate())
+            self.initial.setdefault("a_quien", self.EMPLEADO)
+        else:
+            self.initial["a_quien"] = self.EMPLEADO if self.instance.empleado_id else self.TERCERO
+            # Al editar se acepta el empleado ya elegido aunque después se haya desactivado.
+            self.fields["empleado"].queryset = Empleado.objects.filter(
+                Q(activo=True) | Q(pk=self.instance.empleado_id)
+            )
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data["fecha"]
+        if fecha > timezone.localdate():
+            raise ValidationError("La fecha no puede ser futura.")
+        return fecha
+
+    def clean(self):
+        datos = super().clean()
+        tipo = datos.get("tipo")
+        if not tipo:
+            return datos
+        if tipo == Tipo.PRESTAMO_OTORGADO:
+            if datos.get("a_quien") == self.TERCERO:
+                datos["empleado"] = None
+                if not datos.get("persona"):
+                    self.add_error("persona", "Escribe a quién se le prestó.")
+            else:
+                datos["persona"] = ""
+                if not datos.get("empleado") and "empleado" not in self.errors:
+                    self.add_error("empleado", "Elige el empleado.")
+        else:
+            datos["empleado"] = None
+            if tipo in (*MovimientoCaja.COLOCACIONES, Tipo.PRESTAMO_RECIBIDO) and not datos.get("persona"):
+                self.add_error("persona", "Escribe quién prestó." if tipo == Tipo.PRESTAMO_RECIBIDO else "Escribe el destino.")
+        self._limpiar_cuotas(datos, tipo)
+        return datos
+
+    def _limpiar_cuotas(self, datos, tipo):
+        meses, interes, primera = datos.get("meses"), datos.get("interes_mensual"), datos.get("primera_cuota")
+        if tipo not in MovimientoCaja.PRESTAMOS:
+            datos["meses"] = datos["interes_mensual"] = datos["primera_cuota"] = None
+            return
+        if not meses:
+            if interes and "meses" not in self.errors:
+                self.add_error("meses", "Para cobrar interés escribe a cuántos meses es.")
+            datos["primera_cuota"] = None
+            return
+        if interes is None:
+            datos["interes_mensual"] = 0
+        if datos.get("valor") and datos["valor"] < meses:
+            self.add_error("meses", "Son demasiados meses para ese valor.")
+        if primera and datos.get("fecha") and primera < datos["fecha"]:
+            self.add_error("primera_cuota", "La primera cuota no puede ser antes del préstamo.")
+
+
+class AbonoForm(forms.Form):
+    """«Registrar devolución» (inversión y ahorro) o «Registrar abono» (préstamos)."""
+
+    fecha = forms.DateField(label="Fecha", widget=FECHA)
+    medio_pago = forms.ChoiceField(
+        label="Medio", choices=MovimientoCaja.Medio.choices, widget=forms.RadioSelect,
+        error_messages={"required": "Elige efectivo o banco."},
+    )
+    nota = forms.CharField(label="Nota", max_length=200, required=False)
+
+    def __init__(self, *args, movimiento, abono=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if movimiento.es_colocacion:
+            self.fields["monto"] = campo_pesos("Cuánto volvió (COP)", min_value=1)
+        else:
+            self.fields["capital"] = campo_pesos("Capital (COP)", required=False)
+            self.fields["interes"] = campo_pesos("Interés (COP)", required=False)
+        self.order_fields(["fecha", "monto", "capital", "interes", "medio_pago", "nota"])
+        if abono:
+            self.initial.update({
+                "fecha": abono.fecha, "medio_pago": abono.medio_pago, "nota": abono.nota,
+                "monto": abono.total, "capital": abono.capital + abono.recuperado, "interes": abono.extra,
+            })
+            return
+        self.initial.update({"fecha": timezone.localdate(), "medio_pago": movimiento.medio_pago})
+        if movimiento.es_prestamo and not movimiento.cerrado:
+            capital, interes = caja.cuota_sugerida(movimiento)
+            self.initial.update({"capital": capital or None, "interes": interes})
+
+
+class CierreForm(forms.Form):
+    fecha = forms.DateField(label="Fecha del cierre", widget=FECHA)
+    motivo = forms.CharField(label="Motivo", max_length=200, required=False, widget=forms.TextInput(
+        attrs={"placeholder": "Ej.: ya no se va a cobrar", "autocomplete": "off"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial.setdefault("fecha", timezone.localdate())

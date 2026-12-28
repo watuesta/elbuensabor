@@ -8,7 +8,7 @@ from .models import Compra, Gasto, PagoNomina
 
 
 def totales_entre(desde, hasta):
-    """Compras, nómina (lo que salió de caja: valor − anticipos descontados) y gastos entre dos fechas."""
+    """Compras, nómina (valor − anticipos descontados; el abono a préstamo no la baja) y gastos entre dos fechas."""
     rango = {"fecha__range": (desde, hasta), "activo": True}
     return {
         "compras": Compra.objects.filter(**rango).aggregate(s=Sum("valor"))["s"] or 0,
