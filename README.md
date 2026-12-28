@@ -153,6 +153,12 @@ tengan más de `BACKUP_RETENCION_DIAS` días, solo después de crear uno nuevo.
 
 Prueba una restauración al menos una vez.
 
+## En el celular
+
+La app se puede dejar como acceso directo: en iPhone, **Compartir > Agregar a pantalla de inicio**; en Android,
+**menú > Agregar a pantalla principal**. Usa el chef como ícono (`templates/componentes/iconos_app.html`). Si
+el acceso se creó antes de un cambio de ícono, hay que borrarlo y agregarlo de nuevo.
+
 ## Menú
 
 - Sidebar en escritorio, rail de íconos en tablet y cajón en móvil (`templates/base.html`).
