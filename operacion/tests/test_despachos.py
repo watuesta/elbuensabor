@@ -170,6 +170,14 @@ class VistasDespachoTests(TestCase):
     def setUp(self):
         self.client.force_login(self.gestion)
 
+    def test_la_x_del_empleado_no_quita_el_despacho(self):
+        datos = {"empleado": self.carlos.pk}
+        self.assertContains(self.client.get(reverse("despachos"), datos), "soloBorrar: true")
+        # En las listas filtradas la x sí quita el filtro.
+        en_reparto = self.client.get(reverse("en_reparto"), datos)
+        self.assertNotContains(en_reparto, "soloBorrar: true")
+        self.assertEqual(self.client.get(reverse("en_reparto"), {"empleado": ""}).status_code, 200)
+
     def test_flujo_agregar_y_despachar(self):
         url = reverse("despacho_agregar")
         respuesta = self.client.post(url, {"empleado": self.carlos.pk, "producto": self.paquete.pk, "cantidad": "50"})

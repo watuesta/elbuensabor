@@ -13,11 +13,12 @@ Combobox con autocompletar. Parámetros:
              escrito pero no elegido de la lista)
   etiqueta   texto para lectores de pantalla
   placeholder, texto (valor visible inicial), valor (id inicial)
+  solo_borrar  la x solo borra, sin quitar el filtro (Despachos: el despacho sigue en pantalla)
   apodo      apodo del empleado elegido: se ve como pastilla dentro de la caja mientras siga elegido
 {% endcomment %}
 {% load formato %}
-<div class="combobox" x-data="combobox({ url: '{{ url }}', modo: '{{ modo|default:"valor" }}', enviar: {{ enviar|yesno:"true,false" }}, crearUrl: '{{ crear_url|default:"" }}', crearTipo: '{{ crear_tipo|default:"cliente" }}', {% if init_js %}{{ init_js }}{% else %}texto: '{{ texto|default:""|escapejs }}', valor: '{{ valor|default:""|escapejs }}', apodo: '{{ apodo|default:""|escapejs }}'{% endif %} })"
-     @click.outside="direccion || cerrar()" @keydown.escape="if (abierto) { $event.stopPropagation(); direccion || cerrar() }">
+<div class="combobox" x-data="combobox({ url: '{{ url }}', modo: '{{ modo|default:"valor" }}', enviar: {{ enviar|yesno:"true,false" }}, soloBorrar: {{ solo_borrar|yesno:"true,false" }}, crearUrl: '{{ crear_url|default:"" }}', crearTipo: '{{ crear_tipo|default:"cliente" }}', {% if init_js %}{{ init_js }}{% else %}texto: '{{ texto|default:""|escapejs }}', valor: '{{ valor|default:""|escapejs }}', apodo: '{{ apodo|default:""|escapejs }}'{% endif %} })"
+     @click.outside="direccion || salir()" @keydown.escape="if (abierto) { $event.stopPropagation(); direccion || salir() }">
   <div class="combobox__campo">
     {% icono "buscar" %}
     <input type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
@@ -25,10 +26,12 @@ Combobox con autocompletar. Parámetros:
            aria-label="{{ etiqueta }}" placeholder="{{ placeholder }}"{% if autofocus %} autofocus{% endif %}
            :aria-expanded="abierto" :aria-controls="$id('combobox') + '-lista'" :aria-activedescendant="idActivo"
            x-model="texto" @input="escribir()" @focus="abrir()" @click="abrir()"
-           @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)" @keydown.enter="enter($event)">
+           @keydown.arrow-down.prevent="mover(1)" @keydown.arrow-up.prevent="mover(-1)" @keydown.enter="enter($event)" @keydown.tab="soloBorrar && salir()">
     <span class="pastilla pastilla--apodo pastilla--apodo-compacto combobox__apodo" x-show="valor && apodo" x-text="apodo" title="Apodo" x-cloak></span>
     {% if modo != "filtro" %}<input type="hidden" name="{{ nombre }}" :value="valor">{% endif %}
-    <button type="button" class="combobox__abrir" tabindex="-1" aria-label="Mostrar opciones" @click="direccion || (abierto ? cerrar() : buscar())">{% icono "chevron" %}</button>
+    {# La x ocupa el lugar de la flecha: en cajas angostas no caben las dos junto al nombre y el apodo. #}
+    <button type="button" class="combobox__limpiar" tabindex="-1" aria-label="Borrar" title="Borrar" x-show="texto && !creando" x-cloak @mousedown.prevent @click="limpiar()">{% icono "cerrar" %}</button>
+    <button type="button" class="combobox__abrir" tabindex="-1" aria-label="Mostrar opciones" x-show="!texto || creando" @click="direccion || (abierto ? cerrar() : buscar())">{% icono "chevron" %}</button>
   </div>
   <div class="combobox__panel" :class="direccion && 'combobox__panel--flujo'" x-show="abierto" x-cloak>
     <ul class="combobox__lista" x-show="!direccion" role="listbox" :id="$id('combobox') + '-lista'" aria-label="{{ etiqueta }}">

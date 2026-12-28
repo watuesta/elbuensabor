@@ -28,9 +28,9 @@
         <span class="kpi__etiqueta">EMPLEADO</span>
         {% url 'buscar_empleados' as url_empleados %}
         {% if empleado %}
-          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR&detalle=0" nombre="empleado" modo="valor" enviar=True texto=empleado.nombre_completo apodo=empleado.apodo valor=empleado.pk etiqueta="Empleado" placeholder="Busca al empleado…" %}
+          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR&detalle=0" nombre="empleado" modo="valor" enviar=True solo_borrar=True texto=empleado.nombre_completo apodo=empleado.apodo valor=empleado.pk etiqueta="Empleado" placeholder="Busca al empleado…" %}
         {% else %}
-          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR&detalle=0" nombre="empleado" modo="valor" enviar=True etiqueta="Empleado" placeholder="Busca al empleado…" autofocus=True %}
+          {% include "componentes/combobox.html" with url=url_empleados|add:"?tipo=REPARTIDOR&detalle=0" nombre="empleado" modo="valor" enviar=True solo_borrar=True etiqueta="Empleado" placeholder="Busca al empleado…" autofocus=True %}
         {% endif %}
       </div>
       {% if empleado %}<span class="pastilla despachos__comision">Comisión {{ porcentaje|porcentaje }}</span>{% endif %}
@@ -73,7 +73,7 @@
           {% csrf_token %}
           <input type="hidden" name="empleado" value="{{ empleado.pk }}">
           <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
-          <div class="agregar__producto" @combobox-elegido="producto = $event.detail">
+          <div class="agregar__producto" @combobox-elegido="producto = $event.detail" @combobox-vaciado="producto = null">
             <span class="campo__etiqueta">Producto</span>
             {% url 'buscar_productos' as url_productos %}
             {% include "componentes/combobox.html" with url=url_productos nombre="producto" modo="valor" etiqueta="Producto" placeholder="Busca el producto…" autofocus=True %}

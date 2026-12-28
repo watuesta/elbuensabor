@@ -6,6 +6,9 @@
    modo "valor":  guarda el id elegido en un <input type="hidden" name="{nombre}">.
    modo "filtro": al elegir o al presionar Enter, envía el formulario que lo contiene (buscador de listas).
    Al elegir dispara el evento "combobox-elegido" con la opción ({id, texto, detalle, ...}).
+   Al dejar de estar elegida (se escribe o se borra con la x) dispara "combobox-vaciado".
+   La x borra lo escrito; si la lista está filtrada por este campo, además la vuelve a pedir sin el
+   filtro (salvo con soloBorrar: ahí, si se sale del campo sin elegir otro, vuelve el que estaba).
 */
 // Al programar un pedido: con el cliente nuevo sin crear, enviar el formulario borraría lo escrito.
 // En captura, para detenerlo antes de que htmx lo mande.
@@ -29,6 +32,7 @@ document.addEventListener("alpine:init", () => {
     url: config.url,
     modo: config.modo || "valor",
     enviar: Boolean(config.enviar),
+    soloBorrar: Boolean(config.soloBorrar),
     crearUrl: config.crearUrl || "",
     crearTipo: config.crearTipo || "cliente", // "cliente" o "proveedor"
     creando: false,
@@ -44,6 +48,10 @@ document.addEventListener("alpine:init", () => {
     cargando: false,
     _temporizador: null,
     _pedido: 0,
+    // La página llegó filtrada por este campo: borrarlo con la x también quita el filtro.
+    filtrando: !config.soloBorrar && Boolean(
+      (config.modo === "filtro" && config.texto) || (config.enviar && config.valor),
+    ),
 
     // La opción «+ Crear cliente «…»» va al final de la lista cuando se puede crear.
     get puedeCrear() {
@@ -58,9 +66,26 @@ document.addEventListener("alpine:init", () => {
     },
 
     escribir() {
+      if (this.valor) this.$dispatch("combobox-vaciado");
       this.valor = "";
       clearTimeout(this._temporizador);
       this._temporizador = setTimeout(() => this.buscar(), 180);
+    },
+
+    limpiar() {
+      const campo = this.$root.querySelector('input[role="combobox"]');
+      this.cerrar();
+      campo.value = "";
+      // Como si se hubiera borrado a mano: corre escribir() y lo que la pantalla escuche con @input.
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+      clearTimeout(this._temporizador);
+      this._pedido++; // una búsqueda en camino ya no vale
+      this.cargando = false;
+      this.opciones = [];
+      if (this.filtrando) return this.$nextTick(() => this.$root.closest("form")?.requestSubmit());
+      // Con el cursor ya puesto no hay evento «focus» que abra la lista.
+      if (document.activeElement === campo) this.buscar();
+      else campo.focus();
     },
 
     async buscar() {
@@ -96,6 +121,19 @@ document.addEventListener("alpine:init", () => {
       this.activo = -1;
       this.creando = false;
       this.direccion = false;
+    },
+
+    // Salir del campo. Con soloBorrar la pantalla sigue siendo la del elegido: se repone su nombre
+    // para que nunca quede sin decir de quién es.
+    salir() {
+      this.cerrar();
+      if (!this.soloBorrar || this.valor || !config.valor) return;
+      clearTimeout(this._temporizador);
+      this._pedido++; // una búsqueda en camino ya no vale
+      this.cargando = false;
+      this.texto = config.texto;
+      this.valor = config.valor;
+      this.apodo = config.apodo || "";
     },
 
     mover(paso) {

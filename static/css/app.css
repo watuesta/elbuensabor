@@ -271,9 +271,13 @@ input::-webkit-date-and-time-value { text-align: left; }
 }
 .combobox__campo .combobox__apodo { flex: none; align-self: center; max-width: 40%; }
 .combobox__campo input::placeholder { color: var(--texto-suave); font-weight: 500; }
-.combobox__abrir {
-  width: 32px; height: 32px; border: none; background: none; color: var(--vinotinto); cursor: pointer;
+.combobox__abrir, .combobox__limpiar {
+  flex: none; width: 32px; height: 32px; border: none; background: none; color: var(--vinotinto); cursor: pointer;
   display: flex; align-items: center; justify-content: center; border-radius: var(--radio-sm);
+}
+.combobox__limpiar:hover { background: var(--crema); }
+@media (max-width: 767px) {
+  .combobox__limpiar { width: 44px; height: 100%; margin-right: -5px; }
 }
 .combobox__panel {
   position: absolute; z-index: 15; top: calc(100% + 6px); left: 0; right: 0;
