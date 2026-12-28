@@ -1569,6 +1569,17 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .resumen__atender { grid-area: atender; }
 .resumen__proximos { grid-area: proximos; }
 .resumen__facturas { grid-area: facturas; }
+/* Un mes anterior no tiene las tarjetas «a hoy»: 3 KPIs y 4 tarjetas, sin huecos. */
+@media (min-width: 1200px) {
+  .resumen--mes-pasado .resumen__kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .resumen--mes-pasado .resumen__grilla { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-areas: "grafica numeros" "vendedores vende"; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .resumen--mes-pasado .resumen__grilla { grid-template-areas: "grafica grafica" "numeros vende" "vendedores vendedores"; }
+}
+@media (max-width: 767px) {
+  .resumen--mes-pasado .resumen__grilla { grid-template-areas: "grafica" "numeros" "vendedores" "vende"; }
+}
 .facturas__total { display: flex; flex-direction: column; gap: 2px; }
 .facturas__vencido { color: var(--error); }
 .facturas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

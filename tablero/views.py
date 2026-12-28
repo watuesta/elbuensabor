@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from core.paginacion import paginar
 from core.permisos import requiere_permiso
+from operacion.views_calendario import leer_mes, mover_mes
 from operacion.views_entregas import url_entregas
 
 from . import excel, kpis, reportes
@@ -33,8 +34,23 @@ def resumen(request):
     if periodo not in kpis.PERIODOS:
         periodo = "hoy"
     hoy = timezone.localdate()
-    contexto = kpis.resumen(periodo, hoy, urls_alertas())
-    contexto.update({"hoy": hoy, "ahora": timezone.localtime()})
+    actual = hoy.replace(day=1)
+    pasado = None
+    if "mes" in request.GET:  # ?mes=AAAA-MM; el mes en curso, uno futuro o algo mal escrito es «Mes»
+        periodo = "mes"
+        pedido = leer_mes(request.GET["mes"])
+        pasado = pedido if pedido < actual else None
+    contexto = kpis.resumen(periodo, hoy, urls_alertas(), mes=pasado)
+    visto = pasado or actual
+    siguiente = mover_mes(visto, 1)
+    contexto.update({
+        "hoy": hoy,
+        "ahora": timezone.localtime(),
+        "mes": visto,
+        "url_mes_anterior": f"?mes={mover_mes(visto, -1):%Y-%m}",
+        # No se navega al futuro, y volver al mes en curso es volver a «Mes».
+        "url_mes_siguiente": "" if not pasado else ("?periodo=mes" if siguiente == actual else f"?mes={siguiente:%Y-%m}"),
+    })
     return render(request, "tablero/resumen.html", contexto)
 
 

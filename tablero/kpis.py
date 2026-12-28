@@ -5,6 +5,7 @@ Compras, nómina y gastos salen de Finanzas (finanzas/totales.py).
 """
 
 import math
+from calendar import monthrange
 from dataclasses import dataclass, field
 from datetime import timedelta
 
@@ -190,9 +191,11 @@ def barras_por_dia(ventas, desde, hasta, hoy):
     return {"barras": barras, "guias": guias, "promedio": round(total / len(dias)) if dias else 0, "festivos": festivos}
 
 
-def por_vendedor(ventas):
+def por_vendedor(ventas, con_pendientes=True):
+    """Ventas por vendedor. Con `con_pendientes`, además lo que cada uno debe hoy."""
     pendientes = {}
-    for cuenta in entregas.pendientes().select_related("despacho__empleado").prefetch_related("despacho__items"):
+    cuentas = entregas.pendientes() if con_pendientes else CuentaDia.objects.none()
+    for cuenta in cuentas.select_related("despacho__empleado").prefetch_related("despacho__items"):
         datos = pendientes.setdefault(cuenta.despacho.empleado, {"valor": 0, "dias": 0})
         datos["valor"] += sum(item.total for item in cuenta.despacho.items.all())
         datos["dias"] += 1
@@ -344,20 +347,35 @@ def proximos_pedidos(hoy, limite=5):
 # ───────── Todo junto ─────────
 
 
-def resumen(periodo, hoy, urls):
-    desde, hasta = rango_periodo(periodo, hoy)
-    rango = rango_periodo("semana" if periodo == "semana" else "mes", hoy)
+def resumen(periodo, hoy, urls, mes=None):
+    """Todo lo que muestra el Resumen.
+
+    `mes` es el primer día de un mes ya terminado: se ve completo y sin lo que siempre es «a hoy»
+    (alertas, facturas por pagar, próximos pedidos y deudas de los vendedores).
+    """
+    if mes:
+        periodo, texto = "mes", f"en {date_format(mes, 'F').lower()}"
+        desde, hasta = rango = mes, mes.replace(day=monthrange(mes.year, mes.month)[1])
+    else:
+        texto = PERIODOS[periodo]
+        desde, hasta = rango_periodo(periodo, hoy)
+        rango = rango_periodo("semana" if periodo == "semana" else "mes", hoy)
     ventas = ventas_entre(*rango)
-    return {
+    contexto = {
         "periodo": periodo,
-        "periodo_texto": PERIODOS[periodo],
+        "periodo_texto": texto,
+        "mes_pasado": mes is not None,
         "rango": rango,
         "kpis": kpis_periodo(desde, hasta, hoy),
         "grafica": barras_por_dia(ventas, rango[0], rango[1], hoy),
         "numeros": en_numeros(ventas, *rango),
-        "vendedores": por_vendedor(ventas),
+        "vendedores": por_vendedor(ventas, con_pendientes=mes is None),
         "que_se_vende": que_se_vende(ventas),
-        "alertas": para_atender(hoy, urls),
-        "proximos": proximos_pedidos(hoy),
-        "facturas": facturas_por_pagar(hoy),
     }
+    if mes is None:
+        contexto.update({
+            "alertas": para_atender(hoy, urls),
+            "proximos": proximos_pedidos(hoy),
+            "facturas": facturas_por_pagar(hoy),
+        })
+    return contexto
