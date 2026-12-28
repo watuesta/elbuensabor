@@ -1,4 +1,4 @@
-"""Permisos por rol: la matriz de docs/diseno/docs/03-roles-y-permisos.md en un solo lugar.
+"""Permisos por rol: la matriz en un solo lugar (tabla en el README).
 
 De aquí salen el menú de cada rol y la validación en el servidor (`requiere_permiso`).
 Para cambiar un permiso, se cambia solo `PERMISOS`.
@@ -134,7 +134,7 @@ class EntradaMenu:
     miga: str = ""  # Texto de la miga de pan; por defecto, el nombre del grupo.
 
 
-# Orden del menú (docs/diseno/docs/01-vistas.md). Cada fase cambia `url_name` cuando
+# Orden del menú. Cada fase cambia `url_name` cuando
 # la vista real reemplaza a la de "en construcción".
 MENU = [
     EntradaMenu("resumen", "Resumen del negocio", "resumen", "INICIO", "Inicio"),
@@ -158,7 +158,7 @@ MENU_POR_VISTA = {entrada.vista: entrada for entrada in MENU}
 # Grupos del menú que se pueden plegar para ahorrar espacio. Inicio y Sistema quedan siempre a la vista.
 GRUPOS_PLEGABLES = frozenset({"OPERACIÓN", "GESTIÓN", "FINANZAS"})
 
-# Pantalla de inicio de cada rol (03-roles-y-permisos.md).
+# Pantalla de inicio de cada rol.
 INICIO_POR_ROL = {SA: "resumen", AD: "resumen", GE: "despachos", IN: "calendario"}
 
 

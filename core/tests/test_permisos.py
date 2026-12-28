@@ -8,7 +8,7 @@ from .utils import crear_usuario
 
 R = Usuario.Rol
 
-# Qué vistas ve cada rol (03-roles-y-permisos.md, columna por rol).
+# Qué vistas ve cada rol (README: «Permisos por rol», columna por rol).
 VISTAS_POR_ROL = {
     R.SUPER_ADMIN: {e.vista for e in MENU},
     R.ADMIN: {e.vista for e in MENU},

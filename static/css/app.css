@@ -1,4 +1,4 @@
-/* Estilos de la app. Las variables vienen de tokens.css (copia de docs/diseno/design/tokens.css).
+/* Estilos de la app. Las variables vienen de tokens.css.
    Breakpoints del mockup: móvil < 768 · tablet 768–1199 · desktop ≥ 1200. */
 
 *, *::before, *::after { box-sizing: border-box; }

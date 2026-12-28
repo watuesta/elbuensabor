@@ -1,4 +1,4 @@
-"""Cálculos de dinero de la operación (docs/diseno/docs/02-reglas-de-negocio.md).
+"""Cálculos de dinero de la operación (README: «Reglas de negocio y cálculos»).
 
 Todo en pesos enteros, redondeando al peso más cercano. La pantalla solo muestra vistas previas;
 estos valores son los que valen.

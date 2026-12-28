@@ -8,7 +8,6 @@ backups
 *.sql.gz
 *.dump
 staticfiles
-docs
 **/__pycache__
 **/.DS_Store
 .claude

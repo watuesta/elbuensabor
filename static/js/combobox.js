@@ -1,4 +1,4 @@
-/* Combobox con búsqueda y autocompletar (regla del paquete de diseño: nunca un <select> largo).
+/* Combobox con búsqueda y autocompletar (regla de interfaz del README: nunca un <select> largo).
 
    Uso (ver templates/componentes/combobox.html):
      x-data="combobox({ url: '/buscar/productos/', nombre: 'producto', modo: 'valor' })"

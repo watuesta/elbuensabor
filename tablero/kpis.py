@@ -1,4 +1,4 @@
-"""KPIs del Resumen del negocio (tabla de KPIs en docs/diseno/docs/02-reglas-de-negocio.md).
+"""KPIs del Resumen del negocio (tabla «Cifras del Resumen» del README).
 
 Todo se calcula aquí, en pesos enteros, a partir de despachos, cuentas, créditos y pedidos.
 Compras, nómina y gastos salen de Finanzas (finanzas/totales.py).
