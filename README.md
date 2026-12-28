@@ -388,6 +388,10 @@ arriba de la página. Las notas fijas y los errores de formulario siguen dentro 
   `/buscar/productos/`, `/buscar/empleados/` y `/buscar/clientes/`.
   En Compras, Nómina y Gastos el buscador de la lista sugiere solo lo que hay en pantalla (el mes elegido o
   lo que está por pagar): proveedores y detalles, empleados, o gastos (`?sugerencias=1`, `finanzas/views.py`).
+  Con algo escrito, la flecha se cambia por una **x** que borra el campo de un toque. Si la lista está
+  filtrada por ese buscador, la x además quita el filtro (los demás se conservan). En Despachos solo borra
+  el nombre: el despacho sigue en pantalla hasta elegir otro empleado, y si se sale del campo sin elegir,
+  el nombre vuelve.
 - **Tipo de empleado:** *Repartidor* (sale con despachos, gana comisión y se le paga en Entregas)
   o *Producción* (trabaja en la fábrica y se le paga por Nómina). Despachos, pedidos y Entregas
   solo buscan repartidores.
