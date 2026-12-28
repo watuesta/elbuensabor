@@ -3,7 +3,7 @@
 {% block cuerpo %}
   {% if validlink %}
     <h1 class="cuenta__titulo">Crea tu contraseña</h1>
-    <p class="cuenta__texto">Usa al menos 8 caracteres que no sean solo números.</p>
+    <p class="cuenta__texto">Usa al menos 8 caracteres. Que no sean solo números, ni una contraseña común, ni se parezcan a tu nombre, documento o correo.</p>
     <form method="post" class="cuenta__form" novalidate>
       {% csrf_token %}
       {% include "registration/_campo.html" with campo=form.new_password1 %}
