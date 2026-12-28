@@ -215,6 +215,9 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
 .campo input:focus, .campo select:focus, .campo textarea:focus {
   outline: none; border-color: var(--vinotinto); box-shadow: var(--foco);
 }
+/* Safari de iOS dibuja fecha y hora como control nativo, con un ancho mínimo propio que se sale del campo. */
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+input::-webkit-date-and-time-value { text-align: left; }
 .campo--error input { border-color: var(--error); }
 .campo__error { margin: 0; font-size: 13px; color: var(--error); }
 .campo__ayuda { margin: 0; font-size: 12px; color: var(--texto-suave); }
@@ -950,7 +953,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
     display: inline-flex; position: fixed; right: 16px; bottom: 20px; z-index: 25;
     height: 56px; border-radius: 999px; padding: 0 24px; font-size: 16px; box-shadow: 0 10px 24px rgba(59, 7, 16, .3);
   }
-  .campos-par { grid-template-columns: 1fr; }
+  .campos-par { grid-template-columns: minmax(0, 1fr); }
   .enlace-nuevo__fila { flex-direction: column; }
   .tarjetas { padding-bottom: 72px; }
   .calendario { gap: 14px; padding-bottom: 80px; }
