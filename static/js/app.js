@@ -29,6 +29,61 @@ window.miles = (valor) => Math.round(valor || 0).toLocaleString("es-CO").replace
 // 127000 -> "$127.000"
 window.pesos = (valor) => (valor < 0 ? "-$" : "$") + window.miles(Math.abs(valor || 0));
 
+// Campos en pesos: se ven con punto de miles (50.000) mientras se escribe. Es solo la vista: el
+// servidor quita los puntos y guarda el número. Lo que no es un valor (letras, coma, signo) se deja
+// como está, para que el servidor diga qué está mal.
+(() => {
+  const CAMPOS = ".campo__grupo--dinero input";
+
+  const formatear = (campo) => {
+    const escrito = campo.value;
+    const cifras = escrito.replace(/\D/g, "");
+    if (!/^[\d.$ ]*$/.test(escrito)) return;
+    // Sin pasar por Number: al borrar la primera cifra para cambiarla, los ceros deben quedarse.
+    const nuevo = cifras.replace(/\B(?=(\d{3})+$)/g, ".");
+    if (nuevo === escrito) return;
+    // El cursor queda después de las mismas cifras que tenía antes.
+    let faltan = escrito.slice(0, campo.selectionStart ?? escrito.length).replace(/\D/g, "").length;
+    let posicion = 0;
+    while (faltan > 0 && posicion < nuevo.length) if (/\d/.test(nuevo[posicion++])) faltan--;
+    campo.value = nuevo;
+    if (document.activeElement === campo) campo.setSelectionRange(posicion, posicion);
+  };
+
+  // En captura: cuando Alpine (x-model) lee el campo, ya tiene los puntos.
+  document.addEventListener("input", (evento) => {
+    if (evento.target.matches?.(CAMPOS)) formatear(evento.target);
+  }, true);
+
+  // Borrar junto a un punto borra la cifra, no el punto (que volvería a salir).
+  document.addEventListener("beforeinput", (evento) => {
+    const campo = evento.target;
+    if (!campo.matches?.(CAMPOS) || campo.selectionStart !== campo.selectionEnd) return;
+    const posicion = campo.selectionStart;
+    if (evento.inputType === "deleteContentBackward" && campo.value[posicion - 1] === ".") {
+      campo.setSelectionRange(posicion - 1, posicion - 1);
+    } else if (evento.inputType === "deleteContentForward" && campo.value[posicion] === ".") {
+      campo.setSelectionRange(posicion + 1, posicion + 1);
+    }
+  }, true);
+
+  // Lo que ya llega con valor (editar, popups, campos que aparecen después): sin disparar eventos,
+  // para que el popup no crea que hay cambios sin guardar. Espera a que Alpine ponga sus valores.
+  let pendiente = false;
+  const revisar = () => {
+    if (pendiente) return;
+    pendiente = true;
+    setTimeout(() => {
+      pendiente = false;
+      document.querySelectorAll(CAMPOS).forEach(formatear);
+    });
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    revisar();
+    new MutationObserver(revisar).observe(document.body, { childList: true, subtree: true });
+  });
+})();
+
 // Menú: plegar o desplegar Operación, Gestión y Finanzas. Se recuerda en el navegador
 // (base.html lo aplica antes de pintar; el grupo de la página actual siempre abre).
 (() => {

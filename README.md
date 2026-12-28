@@ -335,6 +335,8 @@ e Info en el Calendario.
 - Los estados nunca se distinguen solo por color: siempre llevan texto.
 - Colores y tipografía (Montserrat) salen de las variables de `static/css/tokens.css`.
 - Interfaz y mensajes en español de Colombia, formato `$127.000` y zona horaria `America/Bogota`.
+- Los campos en pesos (`.campo__grupo--dinero`) muestran el punto de miles mientras se escribe (`static/js/app.js`).
+  Es solo la vista: se guarda el número.
 
 ## Usuarios y roles
 
