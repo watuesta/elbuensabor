@@ -1,6 +1,12 @@
 {% load formato %}
 <div class="acciones">
   <a class="boton-icono boton-icono--editar" href="{% url 'usuario_editar' item.pk %}" hx-get="{% url 'usuario_editar' item.pk %}" hx-target="#modal" hx-swap="innerHTML" aria-label="Editar {{ item }}" title="Editar">{% icono "editar" %}</a>
+  {% if item.documento in bloqueados %}
+    <form method="post" action="{% url 'usuario_desbloquear' item.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="boton-icono boton-icono--editar" aria-label="Desbloquear {{ item }}" title="Desbloquear ingreso">{% icono "candado" %}</button>
+    </form>
+  {% endif %}
   {% if item.is_active %}
     <form method="post" action="{% url 'usuario_enlace' item.pk %}">
       {% csrf_token %}

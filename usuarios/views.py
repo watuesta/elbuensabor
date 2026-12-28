@@ -7,6 +7,7 @@ from core.busqueda import filtrar_por_texto
 from core.catalogo import CatalogoView
 from core.permisos import requiere_permiso
 
+from . import intentos
 from .enlaces import enlace_crear_contrasena
 from .forms_gestion import UsuarioForm
 from .models import Usuario
@@ -64,6 +65,7 @@ class UsuariosView(CatalogoView):
             "total_activos": activos.count(),
             "roles_en_uso": ", ".join(label for valor, label in Usuario.Rol.choices if valor in roles_en_uso),
             "estado": self.estado(),
+            "bloqueados": intentos.bloqueados(Usuario.objects.values_list("documento", flat=True)),
             "enlace_nuevo": self.request.session.pop(CLAVE_ENLACE, None),
             "roles": Usuario.Rol,
             "provisionales": [u for u in Usuario.objects.filter(documento__regex=r"^\d{5}$") if u.documento_provisional],
@@ -99,4 +101,14 @@ def generar_enlace(request, pk):
     """Enlace nuevo para que el usuario cree o recupere su contraseña."""
     usuario = get_object_or_404(Usuario, pk=pk, is_active=True)
     _guardar_enlace(request, usuario)
+    return redirect("usuarios")
+
+
+@require_POST
+@requiere_permiso("usuarios", "editar")
+def desbloquear_usuario(request, pk):
+    """Quita el bloqueo por intentos de ingreso sin esperar los 15 minutos."""
+    usuario = get_object_or_404(Usuario, pk=pk)
+    intentos.limpiar(usuario.documento)
+    messages.success(request, f"Usuario desbloqueado: {usuario}. Ya puede intentar ingresar.")
     return redirect("usuarios")
