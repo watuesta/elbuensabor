@@ -3,7 +3,7 @@
 App web interna de **Arepas El Buen Sabor del Tolima**: despachos a los vendedores, reparto,
 calendario de pedidos, cierre de cuentas (entregas), catálogos y resumen del negocio.
 
-El diseño aprobado y la especificación están en [`docs/diseno/`](docs/diseno/README.md).
+Cómo funciona el negocio está en [Reglas de negocio y cálculos](#reglas-de-negocio-y-cálculos).
 
 ## Estado
 
@@ -53,7 +53,7 @@ docker compose exec web python manage.py seed_demo --clave 'una-clave-local'
 ```
 
 Carga los productos, empleados, clientes, usuarios, despachos, pedidos y cuentas por recibir del
-mockup (con nombres inventados), incluida la cuenta del caso B de Entregas. Entra con el
+mockup (con nombres inventados), incluida la cuenta del [ejemplo B](#cierre-de-la-cuenta). Entra con el
 documento `10000001` (Will, Super admin) o `10000002` (usuario x, Gestión) y la clave que pusiste. Sin
 `--clave`, los usuarios quedan sin contraseña. Es solo para desarrollo.
 
@@ -186,6 +186,124 @@ Prueba una restauración al menos una vez.
 - Si una acción falla (sin permiso, error del servidor o sin conexión), sale un aviso en rojo; con la
   sesión vencida, la página se recarga y lleva a ingresar (`static/js/app.js`).
 
+## Reglas de negocio y cálculos
+
+Fuente de verdad de cómo se mueve la plata. Los cálculos viven en `operacion/calculos.py` y los permisos
+en `core/permisos.py`; si cambia una regla, se cambia allí, en sus tests y aquí.
+
+### Flujo del día
+
+```
+Calendario (pedido Activo) ── «Asignar al repartidor» ──┐
+                                                        ▼
+Despachos (productos del repartidor) ── «Despachar» ──► En reparto ──► Entregas (cerrar la cuenta del día)
+                                                                        · devoluciones
+                                                                        · ventas a crédito
+                                                                        · ganancia del repartidor
+                                                                        · dinero recibido
+```
+
+Por fuera de ese flujo están las **Ventas** genéricas de contado.
+
+| Qué | Estados |
+|---|---|
+| Pedido | Activo → Asignado (en el código, `ENTREGADO`) o Cancelado. Cancelado no tiene vuelta atrás |
+| Despacho (un repartidor y un día) | Por despachar → En reparto |
+| Cuenta del día (se crea al despachar) | Pendiente → En proceso → Recibida. Solo el Super admin la reabre |
+
+### Productos y precios
+
+- El tipo decide la unidad: **Masa** se vende en `KG` y **Arepas** en `PAQUETE`.
+- Valor de una línea = cantidad × precio unitario. El precio se **guarda en la línea** al registrarla:
+  cambiar el costo de un producto no altera lo ya despachado.
+- Dinero en pesos colombianos sin decimales, redondeando al peso más cercano (la mitad sube).
+  Se calcula en el servidor; la pantalla solo muestra vistas previas.
+
+### Cierre de la cuenta
+
+```
+vendido             = entregado − devuelto
+comisión            = vendido × porcentaje del repartidor
+cobrado             = vendido − créditos a clientes
+ganancia pagada hoy = mín(comisión, cobrado), nunca menos de 0
+dinero a recibir    = cobrado − ganancia pagada hoy + créditos anteriores que traiga cobrados
+```
+
+- La comisión incluye lo vendido a crédito: la venta se hizo aunque esté por cobrar.
+- Lo que no se le alcance a pagar de la comisión queda acumulado; el negocio no le entrega dinero ese día.
+- Los créditos anteriores se suman solo por su valor, sin comisión (ya se causó el día de la venta).
+- El porcentaje es de cada repartidor. Al cambiarlo, las cuentas sin recibir (también las de días
+  anteriores) se liquidan con el nuevo. Las recibidas, las reabiertas y las ventas conservan el que se
+  les aplicó.
+
+**Ejemplo A.** Carlos vendió $127.000, un cliente quedó debiendo $9.000 y su porcentaje es 20 %.
+Comisión $25.400; cobró $118.000; entrega **$92.600**.
+
+**Ejemplo B.** A Juan Carlos se le entregaron 40 paquetes de arepa a $2.000 y 6 kg de masa a $1.800;
+devolvió 5 paquetes. Vendido = $80.000 + $10.800 − $10.000 = **$80.800**. Un cliente quedó debiendo
+10 paquetes ($20.000). Comisión 20 % = $16.160. Entrega $80.800 − $20.000 − $16.160 = **$44.640**.
+
+### Cifras del Resumen
+
+| Cifra | Cómo se calcula |
+|---|---|
+| Despachado | Total de los despachos en reparto del periodo |
+| Recibido | Dinero de las entregas recibidas en el periodo + ventas genéricas (las reabiertas no cuentan) |
+| Por recibir | Total entregado de las cuentas sin recibir, de cualquier fecha |
+| Créditos por cobrar | Créditos sin pagar, de cualquier fecha |
+| Ganancia vendedores | Comisión causada en el periodo (cuentas y ventas) − reversada; aparte, lo pagado y lo por pagar |
+| Ventas | Vendido (entregado − devuelto) por fecha de despacho + ventas genéricas activas |
+| Devoluciones | Valor devuelto / valor entregado en despachos |
+| Nómina | Pagos del periodo − anticipos descontados (lo que salió de caja) |
+| Utilidad estimada | Ventas − ganancia vendedores − compras − nómina − gastos |
+
+En «En números» la comisión de una cuenta sin recibir se estima con el porcentaje actual del repartidor (las reabiertas conservan el suyo).
+La semana empieza el lunes y ningún periodo pasa de hoy.
+
+### Permisos por rol
+
+Cada usuario tiene un solo rol. Entrar por URL a algo sin permiso devuelve 403: se valida en el servidor,
+no solo ocultando enlaces. Cada rol inicia en: Super admin y Admin en el Resumen, Gestión en Despachos
+e Info en el Calendario.
+
+«Todo» son todas las acciones de esa fila; «—», ninguna.
+
+| Vista | Super admin | Admin | Gestión | Info |
+|---|---|---|---|---|
+| Resumen del negocio | Todo | Todo | — | — |
+| Reportes | Todo | Todo | Ver | — |
+| Despachos | Todo | Todo | Todo | — |
+| En reparto | Todo | Todo | Todo | Todo |
+| Calendario de pedidos | Todo | Todo | Ver, crear, editar, asignar al repartidor, cancelar, ver valores | Ver, crear |
+| Entregas | Todo | Ver, recibir cuentas, pagar ganancia | Ver, recibir cuentas, pagar ganancia | — |
+| Ventas | Todo | Todo | Todo | — |
+| Créditos de clientes | Todo | Todo | Todo | Crear |
+| Productos | Todo | Todo | Ver, usar en buscadores, crear | Usar en buscadores |
+| Empleados | Todo | Todo | Ver, usar en buscadores, crear, editar | Usar en buscadores |
+| Clientes | Todo | Todo | Ver, usar en buscadores, crear, crear desde el buscador, editar | Usar en buscadores, crear desde el buscador |
+| Compras | Todo | Todo | — | — |
+| Nómina | Todo | Todo | — | — |
+| Gastos | Todo | Todo | — | — |
+| Proveedores | Todo | Todo | — | — |
+| Usuarios | Todo | Ver | — | — |
+
+- En reparto, el botón «Ver detalle» (muestra el porcentaje y lo que se le paga al repartidor) exige
+  poder ver Despachos.
+- El porcentaje de un empleado lo escribe quien lo registra; después solo lo cambian Admin y Super admin.
+
+### Reglas de interfaz que no se negocian
+
+- Todo campo para elegir empleado, producto o cliente es un **combobox con búsqueda y autocompletar**,
+  nunca un `<select>` largo ni un texto libre. El de cliente permite crearlo al vuelo.
+- Agregar registros es rápido: Enter para agregar, el foco vuelve al buscador, chips de frecuentes y
+  stepper de cantidad.
+- Todo lo que se crea o edita guarda quién y cuándo, y la interfaz lo muestra («Registrado por Will · Super admin»).
+- Responsive: escritorio (≥1200, menú lateral), tablet (768–1199, riel de íconos) y móvil (<768, barra
+  superior y menú) son la misma plantilla adaptada. Objetivos táctiles de 44 px o más en móvil.
+- Los estados nunca se distinguen solo por color: siempre llevan texto.
+- Colores y tipografía (Montserrat) salen de las variables de `static/css/tokens.css`.
+- Interfaz y mensajes en español de Colombia, formato `$127.000` y zona horaria `America/Bogota`.
+
 ## Usuarios y roles
 
 Cada usuario entra con su **número de documento** (solo números; se aceptan puntos o espacios al
@@ -193,9 +311,8 @@ escribirlo) y su contraseña, y tiene un solo rol: Super admin, Admin, Gestión 
 un dato de contacto opcional y no sirve para entrar. Los usuarios creados antes de este cambio
 quedan con un documento provisional (su id con 5 dígitos, p. ej. `00001`): el Super admin lo
 cambia por el real en **Usuarios**.
-La matriz de permisos está en un solo lugar, `core/permisos.py` (copiada de
-`docs/diseno/docs/03-roles-y-permisos.md`). De ahí salen el menú de cada rol y el bloqueo en el
-servidor: entrar por URL a una vista ajena devuelve 403 "Sin permiso".
+La [matriz de permisos](#permisos-por-rol) está en un solo lugar, `core/permisos.py`. De ahí salen el
+menú de cada rol y el bloqueo en el servidor.
 
 No hay envío de correos. Al crear un usuario en **Usuarios**, el Super admin ve un **enlace de un
 solo uso** para copiar y mandárselo (por ejemplo, por WhatsApp). Si alguien olvida la contraseña,
@@ -393,10 +510,7 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
   - **Si lo cobrado no alcanza** para su ganancia (p. ej. $10.000 vendido, todo a crédito → cobró
     $0, ganancia $2.000), entrega **$0** y lo que falta de su ganancia **se acumula
     solo** para pagárselo después en Entregas. El negocio no le entrega dinero ese día.
-- **Fórmulas** (`operacion/calculos.py`): vendido = entregado − devuelto; comisión = vendido × %;
-  cobrado = vendido − créditos; ganancia pagada hoy = mín(comisión, cobrado); dinero a recibir =
-  cobrado − ganancia pagada hoy. La comisión incluye lo vendido a
-  crédito: la venta se hizo aunque esté por cobrar.
+- Las fórmulas están en [Cierre de la cuenta](#cierre-de-la-cuenta).
 - **Recibir varios días juntos** con una sola entrega de dinero.
 - **Foto al recibir:** la cuenta guarda sus totales y el porcentaje aplicado; cambiar después el
   porcentaje del empleado no altera lo cerrado. Una cuenta recibida bloquea su despacho.
@@ -485,7 +599,7 @@ Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola 
 
 ## Finanzas
 
-Solo Admin y Super admin. Diseño aprobado en `docs/diseno/propuestas/finanzas/`. Las tres vistas
+Solo Admin y Super admin. Compras, Nómina y Gastos
 muestran el mes elegido (‹ mes ›), con KPIs, lista con total y barras del mes a la derecha.
 Eliminar es borrado lógico y cada registro guarda su historial.
 
@@ -527,11 +641,13 @@ tablero/     consultas de los KPIs del Resumen del negocio y reportes (reportes.
 operacion/   Despacho, Pedido, CuentaDia, Crédito, Recepción, Venta y comisiones; reglas (servicios.py,
              entregas.py, ventas.py) y cálculos de dinero
 templates/   base.html (sidebar / rail / barra móvil), páginas de cuenta y 403
-static/      tokens.css (del paquete de diseño), app.css, logos y librerías JS
-docs/diseno/ paquete de diseño aprobado
+static/      tokens.css (colores y tipografía), app.css, logos y librerías JS
 ```
 
 ## Decisiones pendientes
 
-Marcadas en el código con `TODO(decidir)`; la lista completa está en
-`docs/diseno/docs/07-pendientes-y-preguntas.md`.
+Marcadas en el código con `TODO(decidir)`:
+
+- ¿Gestión puede desactivar empleados? Hoy solo Admin y Super admin.
+- ¿Gestión puede desactivar clientes? Hoy solo Admin y Super admin.
+- ¿Avisar al programar un pedido en un día festivo?

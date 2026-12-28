@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-`Lee docs/diseno/CLAUDE.md antes de trabajar en la interfaz o en las reglas de negocio.`
+`Antes de trabajar en la interfaz o en las reglas de negocio, lee en el README.md la sección «Reglas de negocio y cálculos» y la de la vista que vayas a tocar.`
+
+`Si una regla de negocio no está definida, no la inventes: pregúntame o deja la decisión aislada y marcada con TODO(decidir).`
 
 Guía para Claude Code en el proyecto **elbuensabor**.
 
