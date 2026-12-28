@@ -1606,7 +1606,7 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
 .grafica__col--festivo .grafica__barra { background: #E6D3A8; }
 .grafica__valor { margin-bottom: 4px; white-space: nowrap; font-size: 11px; font-weight: 700; }
 .grafica__dias { display: flex; gap: clamp(2px, 1vw, 12px); margin-left: 36px; }
-.grafica__dias span { flex: 1 1 0; text-align: center; font-size: 11px; color: var(--texto-suave); }
+.grafica__dias span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; font-size: 11px; color: var(--texto-suave); }
 .grafica__dia--hoy { color: var(--vinotinto) !important; font-weight: 700; }
 .grafica__dia--festivo { color: var(--vinotinto-700) !important; font-weight: 700; }
 .leyenda { margin: 0; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--texto-suave); }
@@ -1676,7 +1676,14 @@ fieldset.segmentado { border: none; margin: 0; padding: 0; min-width: 0; }
   .resumen__kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .resumen__kpi-ganancia { display: none !important; }
   .resumen__grilla { grid-template-columns: minmax(0, 1fr); grid-template-areas: "atender" "facturas" "grafica" "numeros" "vendedores" "vende" "proximos"; }
+  .grafica__barras, .grafica__dias { gap: 2px; }  /* un mes completo son 31 columnas */
   .grafica__dias span:nth-child(even):not(.grafica__dia--hoy):not(.grafica__dia--festivo) { visibility: hidden; }
+  /* En un mes, los vecinos de hoy y de un festivo se ocultan para que su número no quede encima;
+     si van dos destacados seguidos, se queda el de hoy o el del primer festivo. */
+  .grafica__dias--mes span[class=""]:has(+ [class*="--"]),
+  .grafica__dias--mes [class*="--"] + span[class=""],
+  .grafica__dias--mes .grafica__dia--festivo:has(+ .grafica__dia--hoy),
+  .grafica__dias--mes [class*="--"] + .grafica__dia--festivo { visibility: hidden; }
   .encabezado__acciones:has(.pestanas) { width: 100%; }
   .encabezado__acciones .pestanas { flex: 1 1 auto; }
   .encabezado__acciones .pestanas__opcion { flex: 1 1 0; justify-content: center; }

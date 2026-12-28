@@ -83,7 +83,7 @@
             {% endfor %}
           </ol>
         </div>
-        <div class="grafica__dias" aria-hidden="true">
+        <div class="grafica__dias{% if periodo != "semana" %} grafica__dias--mes{% endif %}" aria-hidden="true">
           {% for barra in grafica.barras %}<span class="{% if barra.es_hoy %}grafica__dia--hoy{% elif barra.festivo %}grafica__dia--festivo{% endif %}">{% if periodo == "semana" %}{{ barra.fecha|date:"D j" }}{% else %}{{ barra.fecha|date:"j" }}{% endif %}</span>{% endfor %}
         </div>
       </div>
