@@ -2027,6 +2027,7 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
   font: 600 14px var(--fuente-texto); color: var(--texto);
 }
 .filtros-caja__ver { height: 44px; }
+.filtros-caja__quitar { display: inline-flex; align-items: center; height: 44px; }
 .abono-nomina { display: flex; flex-direction: column; gap: 10px; }
 .abono-nomina select { height: 48px; padding: 0 12px; border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio); background: #fff; font: 600 14px var(--fuente-texto); }
 .tarjetas--siempre { display: flex; }
