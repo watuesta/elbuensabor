@@ -1,5 +1,7 @@
 from datetime import date, timedelta
+from importlib import import_module
 
+from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import timezone
@@ -56,7 +58,7 @@ class InversionTests(BaseCaja):
         self.assertEqual(self.fresco(inversion).estado, "ABIERTO")  # puede seguir dando rendimiento
 
     def test_corregir_o_eliminar_una_devolucion_recalcula_las_demas(self):
-        inversion = self.movimiento(Tipo.AHORRO, 1_000_000)
+        inversion = self.movimiento(Tipo.INVERSION, 1_000_000)
         tardia = self.devolver(inversion, 600_000, MARZO)
         temprana = self.devolver(inversion, 600_000, FEBRERO)  # se registra después, pero es anterior
         tardia.refresh_from_db()
@@ -84,6 +86,85 @@ class InversionTests(BaseCaja):
         caja.deshacer_cierre(inversion, self.admin)
         self.assertEqual(self.utilidad(FEBRERO), 0)
         self.assertEqual(caja.saldos_caja()["invertido"], 1_000_000)
+
+
+class AhorroTests(BaseCaja):
+    def setUp(self):
+        self.ahorro = self.movimiento(Tipo.AHORRO, 100_000)
+
+    def agregar(self, monto, fecha=FEBRERO, sacar=False, abono=None):
+        return caja.guardar_abono(self.ahorro, self.admin, fecha, abono=abono, monto=monto, medio="EFECTIVO", sacar=sacar)
+
+    def saldo(self):
+        return caja.saldo_ahorro(self.fresco(self.ahorro))
+
+    def test_se_agrega_y_se_saca_sin_tocar_la_utilidad(self):
+        self.agregar(50_000)
+        sacado = self.agregar(30_000, MARZO, sacar=True)
+        self.assertEqual((self.saldo(), sacado.total, sacado.capital, sacado.extra), (120_000, 30_000, 30_000, 0))
+        self.assertEqual(caja.saldos_caja()["ahorrado"], 120_000)
+        self.assertEqual([self.utilidad(f) for f in (ENERO, FEBRERO, MARZO)], [0, 0, 0])
+        self.assertEqual(self.fresco(self.ahorro).estado, "")
+        self.assertEqual(caja.capital_pendiente(self.fresco(self.ahorro)), 0)
+
+    def test_no_se_saca_mas_de_lo_que_hay_ese_dia(self):
+        self.agregar(50_000, MARZO)
+        for monto, fecha in ((150_001, MARZO), (100_001, FEBRERO)):  # en febrero aún no estaban los $50.000
+            with self.subTest(fecha=fecha), self.assertRaisesMessage(ValidationError, "quedaría en negativo"):
+                self.agregar(monto, fecha, sacar=True)
+        self.agregar(150_000, MARZO, sacar=True)  # el mismo día, lo agregado cuenta primero
+        self.assertEqual(self.saldo(), 0)
+
+    def test_corregir_o_eliminar_no_deja_el_bolsillo_en_negativo(self):
+        agregado = self.agregar(50_000)
+        sacado = self.agregar(140_000, MARZO, sacar=True)
+        with self.assertRaisesMessage(ValidationError, "quedaría en negativo"):
+            caja.eliminar_abono(agregado, self.admin)
+        with self.assertRaisesMessage(ValidationError, "quedaría en negativo"):
+            self.agregar(10_000, FEBRERO, abono=agregado)
+        with self.assertRaisesMessage(ValidationError, "quedaría en negativo"):
+            self.ahorro.valor = 50_000
+            caja.guardar_movimiento(self.ahorro, self.admin)
+        self.assertEqual(self.saldo(), 10_000)
+        corregido = self.agregar(20_000, MARZO, abono=sacado)  # sigue siendo un retiro
+        self.assertEqual((corregido.capital, corregido.agregado, self.saldo()), (20_000, 0, 130_000))
+
+    def test_no_se_cierra_ni_se_elimina_con_registros(self):
+        with self.assertRaisesMessage(ValidationError, "no se puede cerrar"):
+            caja.cerrar(self.ahorro, FEBRERO, "x", self.admin)
+        self.agregar(1_000)
+        with self.assertRaisesMessage(ValidationError, "elimínalos primero"):
+            caja.eliminar_movimiento(self.ahorro, self.admin)
+
+    def test_vistas(self):
+        self.client.force_login(self.admin)
+        url = reverse("abono_caja", args=[self.ahorro.pk])
+        hoy = timezone.localdate().isoformat()
+        self.assertContains(self.client.get(url), "Agregar al ahorro")
+        self.assertContains(self.client.get(url, {"sacar": "1"}), "Sacar del ahorro")
+        datos = {"fecha": hoy, "monto": "50.000", "medio_pago": "EFECTIVO"}
+        self.assertContains(self.client.post(url, datos, follow=True), "Ahora hay $150.000.")
+        self.assertContains(self.client.post(url, {**datos, "monto": "30.000", "sacar": "1"}, follow=True), "Ahora hay $120.000.")
+        self.assertContains(self.client.post(url, {**datos, "monto": "200.000", "sacar": "1"}), "quedaría en negativo")
+        detalle = self.client.get(reverse("movimiento_caja", args=[self.ahorro.pk]))
+        self.assertEqual([detalle.context[c] for c in ("total_ahorro", "total_agregado", "total_sacado")],
+                         [120_000, 150_000, 30_000])
+        self.assertNotContains(detalle, "FALTA POR VOLVER")
+        lista = self.client.get(reverse("movimientos_caja"), {"tipo": "AHORRO"})  # es de enero y sale igual
+        self.assertEqual([m.saldo for m in lista.context["objetos"]], [120_000])
+        self.assertContains(lista, "AHORRADO")
+        self.assertNotContains(lista, "AHORRADO SIN VOLVER")
+        filas = reportes.movimientos_caja(timezone.localdate(), timezone.localdate(), timezone.localdate()).filas
+        self.assertEqual([f[3] for f in filas], ["Agregado al ahorro", "Sacado del ahorro"])
+
+    def test_migracion_de_los_ahorros_que_ya_habia(self):
+        migracion = import_module("finanzas.migrations.0004_ahorro_bolsillo")
+        rindio = self.movimiento(Tipo.AHORRO, 10_000, estado="ABIERTO")
+        AbonoCaja.objects.create(movimiento=rindio, fecha=FEBRERO, capital=10_000, extra=500, creado_por=self.admin)
+        MovimientoCaja.objects.filter(pk=self.ahorro.pk).update(estado="ABIERTO")
+        migracion.ahorros_a_bolsillo(apps, None)
+        self.assertEqual((self.fresco(self.ahorro).tipo, self.fresco(self.ahorro).estado), ("AHORRO", ""))
+        self.assertEqual(self.fresco(rindio).tipo, "INVERSION")
 
 
 class PrestamoTests(BaseCaja):
@@ -376,7 +457,7 @@ class VistasCajaTests(BaseCaja):
         self.assertContains(resumen, "Plata por fuera y deudas")
         estado = reportes.estado_de_resultados(self.hoy, self.hoy, self.hoy)
         self.assertEqual(estado.totales[1], 50_000)
-        self.assertIn(["Rendimientos de inversiones y ahorros", 50_000], estado.filas)
+        self.assertIn(["Rendimientos de inversiones", 50_000], estado.filas)
         movimientos = reportes.movimientos_caja(self.hoy, self.hoy, self.hoy)
         self.assertEqual([f[3] for f in movimientos.filas], ["Registro", "Devolución"])
         self.assertContains(self.client.get(reverse("reportes"), {"reporte": "caja"}), "Movimientos de caja")

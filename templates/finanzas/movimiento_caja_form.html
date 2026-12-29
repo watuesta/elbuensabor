@@ -10,6 +10,7 @@
       get capitalMes() { return this.n ? Math.floor(aNumero(this.valor) / this.n) : 0 },
       get interesMes() { return Math.round(aNumero(this.valor) * (Number(this.interes) || 0) / 100) } }">
     {% include "finanzas/_opciones.html" with campo=form.tipo estilo="chips" modelo="tipo" %}
+    {% if not form.instance.pk %}<p class="aviso-anticipo campo--ancho" x-show="tipo === 'AHORRO'" x-cloak>Cada ahorro es un bolsillo. Si ya lo tienes, ábrelo y usa <b>Agregar al ahorro</b>.</p>{% endif %}
     {% include "componentes/campo.html" with campo=form.fecha ayuda="Por defecto, hoy." %}
     <div class="campo{% if form.valor.errors %} campo--error{% endif %}">
       <label class="campo__etiqueta" for="{{ form.valor.id_for_label }}">Valor (COP)<span class="obligatorio" aria-hidden="true">*</span></label>

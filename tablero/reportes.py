@@ -235,7 +235,7 @@ def comisiones(desde, hasta, hoy):
 
 # (etiqueta, clave en kpis.en_numeros, signo en la utilidad)
 CONCEPTOS_CAJA = [
-    ("Rendimientos de inversiones y ahorros", "rendimientos", 1),
+    ("Rendimientos de inversiones", "rendimientos", 1),
     ("Pérdidas", "perdidas", -1),
     ("Intereses cobrados", "intereses_cobrados", 1),
     ("Intereses pagados", "intereses_pagados", -1),
@@ -298,14 +298,19 @@ def movimientos_caja(desde, hasta, hoy):
     ]
     for a in AbonoCaja.objects.filter(movimiento__activo=True, **rango).select_related("movimiento__empleado"):
         m = a.movimiento
-        filas.append([a.fecha, m.codigo, m.get_tipo_display(), "Devolución" if m.es_colocacion else "Abono",
-                      m.con_quien, "Nómina" if a.pago_nomina_id else a.get_medio_pago_display(), a.total,
-                      a.capital, a.extra, a.recuperado or None, None])
+        if m.es_ahorro:
+            que = "Agregado al ahorro" if a.agregado else "Sacado del ahorro"
+            partes = [None, None, None]
+        else:
+            que = "Devolución" if m.es_colocacion else "Abono"
+            partes = [a.capital, a.extra, a.recuperado or None]
+        filas.append([a.fecha, m.codigo, m.get_tipo_display(), que, m.con_quien,
+                      "Nómina" if a.pago_nomina_id else a.get_medio_pago_display(), a.total, *partes, None])
     cerrados = MovimientoCaja.objects.filter(activo=True, fecha_cierre__range=(desde, hasta), perdida__gt=0)
     for m in cerrados.select_related("empleado"):
         filas.append([m.fecha_cierre, m.codigo, m.get_tipo_display(), "Cierre con pérdida", m.con_quien, "", None, None, None, None, m.perdida])
     filas.sort(key=lambda f: (f[0], f[1]))
-    return Reporte("Movimientos de caja", "Lo registrado, devuelto, abonado y cerrado en el periodo. El capital no es ingreso ni gasto.",
+    return Reporte("Movimientos de caja", "Lo registrado, devuelto, abonado, ahorrado y cerrado en el periodo. El capital no es ingreso ni gasto.",
                    columnas, filas)
 
 

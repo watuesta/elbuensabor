@@ -292,7 +292,7 @@ class MovimientoCajaForm(forms.ModelForm):
                     self.add_error("empleado", "Elige el empleado.")
         else:
             datos["empleado"] = None
-            if tipo in (*MovimientoCaja.COLOCACIONES, Tipo.PRESTAMO_RECIBIDO) and not datos.get("persona"):
+            if tipo in (*MovimientoCaja.COLOCACIONES, Tipo.AHORRO, Tipo.PRESTAMO_RECIBIDO) and not datos.get("persona"):
                 self.add_error("persona", "Escribe quién prestó." if tipo == Tipo.PRESTAMO_RECIBIDO else "Escribe el destino.")
         self._limpiar_cuotas(datos, tipo)
         return datos
@@ -316,7 +316,7 @@ class MovimientoCajaForm(forms.ModelForm):
 
 
 class AbonoForm(forms.Form):
-    """«Registrar devolución» (inversión y ahorro) o «Registrar abono» (préstamos)."""
+    """«Registrar devolución» (inversión), «Registrar abono» (préstamos) o agregar y sacar de un ahorro."""
 
     fecha = forms.DateField(label="Fecha", widget=FECHA)
     medio_pago = forms.ChoiceField(
@@ -327,7 +327,9 @@ class AbonoForm(forms.Form):
 
     def __init__(self, *args, movimiento, abono=None, **kwargs):
         super().__init__(*args, **kwargs)
-        if movimiento.es_colocacion:
+        if movimiento.es_ahorro:
+            self.fields["monto"] = campo_pesos("Valor (COP)", min_value=1)
+        elif movimiento.es_colocacion:
             self.fields["monto"] = campo_pesos("Cuánto volvió (COP)", min_value=1)
         else:
             self.fields["capital"] = campo_pesos("Capital (COP)", required=False)

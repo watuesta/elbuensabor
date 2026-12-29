@@ -42,8 +42,10 @@ def _fecha(texto):
 
 
 def con_situacion(movimiento):
-    """Lo que la lista muestra además de los campos: pendiente por volver o por pagar."""
+    """Lo que la lista muestra además de los campos: pendiente por volver o por pagar, o el total ahorrado."""
     movimiento.pendiente = caja.capital_pendiente(movimiento)
+    if movimiento.es_ahorro:
+        movimiento.saldo = caja.saldo_ahorro(movimiento)
     return movimiento
 
 
@@ -70,8 +72,9 @@ class MovimientosCajaView(CatalogoView):
         }
 
     def todas_las_fechas(self, f):
-        """Lo abierto se ve completo, sin importar el mes."""
-        return f["estado"] == MovimientoCaja.Estado.ABIERTO and not (f["desde"] or f["hasta"])
+        """Lo abierto y los ahorros se ven completos, sin importar el mes."""
+        completo = f["estado"] == MovimientoCaja.Estado.ABIERTO or f["tipo"] == Tipo.AHORRO
+        return completo and not (f["desde"] or f["hasta"])
 
     def en_pantalla(self):
         """Los movimientos que abarcan los filtros (sin la búsqueda)."""
@@ -188,7 +191,20 @@ def movimiento_caja(request, pk):
     for abono in abonos:
         abono.se_puede_cambiar = not abono.pago_nomina_id and not (manual and not abono.tras_cierre)
     usuario = request.user
+    ahorro = {}
+    if movimiento.es_ahorro:
+        historia = caja.historia_ahorro(movimiento, abonos)
+        for abono, total in historia:
+            abono.total_despues = total
+        abonos = [abono for abono, _ in reversed(historia)]  # lo último, arriba
+        ahorro = {
+            "total_ahorro": historia[-1][1] if historia else movimiento.valor,
+            "total_agregado": movimiento.valor + sum(a.agregado for a in abonos),
+            "total_sacado": sum(a.capital for a in abonos),
+            "puede_eliminar_abono": puede(usuario, "movimientos_caja", "eliminar"),
+        }
     return render(request, "finanzas/movimiento_caja.html", {
+        **ahorro,
         "m": movimiento,
         "abonos": abonos,
         "cuotas": cuotas,
@@ -208,9 +224,12 @@ def movimiento_caja(request, pk):
 @requiere_permiso("movimientos_caja", "crear")
 def abono(request, pk, abono_pk=None):
     movimiento = _movimiento(pk)
-    if not movimiento.tiene_estado:
+    if not (movimiento.tiene_estado or movimiento.es_ahorro):
         return redirect(_detalle(movimiento))
     actual = get_object_or_404(AbonoCaja, pk=abono_pk, movimiento=movimiento, activo=True) if abono_pk else None
+    sacar = movimiento.es_ahorro and (
+        actual.capital > 0 if actual else (request.POST or request.GET).get("sacar") == "1"
+    )
     form = AbonoForm(request.POST or None, movimiento=movimiento, abono=actual)
     if request.method == "POST" and form.is_valid():
         datos = form.cleaned_data
@@ -218,17 +237,24 @@ def abono(request, pk, abono_pk=None):
             guardado = caja.guardar_abono(
                 movimiento, request.user, datos["fecha"], abono=actual, monto=datos.get("monto") or 0,
                 capital=datos.get("capital") or 0, interes=datos.get("interes") or 0,
-                medio=datos["medio_pago"], nota=datos["nota"],
+                medio=datos["medio_pago"], nota=datos["nota"], sacar=sacar,
             )
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            que = "Devolución" if movimiento.es_colocacion else "Abono"
-            messages.success(request, f"{que} registrado: {formato_cop(guardado.total)}.")
+            valor = formato_cop(guardado.total)
+            if movimiento.es_ahorro:
+                que = "Sacado del ahorro" if sacar else "Agregado al ahorro"
+                total = formato_cop(caja.saldo_ahorro(_movimiento(pk)))
+                messages.success(request, f"{que}: {valor}. Ahora hay {total}.")
+            else:
+                que = "Devolución" if movimiento.es_colocacion else "Abono"
+                messages.success(request, f"{que} registrado: {valor}.")
             return redirigir(request, _detalle(movimiento))
     return render_popup(request, "finanzas/abono_form.html", {
-        "form": form, "m": movimiento, "abono": actual, "volver": _detalle(movimiento),
+        "form": form, "m": movimiento, "abono": actual, "volver": _detalle(movimiento), "sacar": sacar,
         "pendiente": caja.capital_pendiente(movimiento), "por_recuperar": caja.por_recuperar(movimiento),
+        "total_ahorro": caja.saldo_ahorro(movimiento) if movimiento.es_ahorro else 0,
     })
 
 
@@ -272,7 +298,8 @@ def deshacer_cierre(request, pk):
 def eliminar_abono(request, pk, abono_pk):
     movimiento = _movimiento(pk)
     registro = get_object_or_404(AbonoCaja, pk=abono_pk, movimiento=movimiento, activo=True)
-    return _accion(request, caja.eliminar_abono, "Abono eliminado.", _detalle(movimiento), registro, request.user)
+    exito = "Registro eliminado." if movimiento.es_ahorro else "Abono eliminado."
+    return _accion(request, caja.eliminar_abono, exito, _detalle(movimiento), registro, request.user)
 
 
 @require_POST

@@ -2,7 +2,8 @@
 
 - El capital nunca es ingreso ni gasto: solo cambian la ganancia los rendimientos, los intereses, las
   pérdidas y lo que se recupere de ellas.
-- Inversión y ahorro: cada devolución cubre primero el capital; el excedente es rendimiento.
+- Inversión: cada devolución cubre primero el capital; el excedente es rendimiento.
+- Ahorro: un bolsillo. Total = valor inicial + agregado − sacado, nunca negativo. No rinde ni se cierra.
 - Préstamos: cada abono separa capital e interés. Con plazo hay un calendario de cuotas.
 - Cerrar: el capital sin volver es pérdida en la fecha de cierre.
 """
@@ -151,8 +152,24 @@ def por_recuperar(movimiento):
     return max(movimiento.perdida - sum(a.recuperado for a in _abonos(movimiento)), 0)
 
 
+def saldo_ahorro(movimiento):
+    """Lo que hay hoy en el bolsillo."""
+    return movimiento.valor + sum(a.agregado - a.capital for a in _abonos(movimiento))
+
+
+def historia_ahorro(movimiento, abonos):
+    """[(abono, total después)] en orden; el mismo día, lo agregado cuenta antes que lo sacado."""
+    total, historia = movimiento.valor, []
+    for abono in sorted(abonos, key=lambda a: (a.fecha, a.capital > 0, a.pk)):
+        total += abono.agregado - abono.capital
+        historia.append((abono, total))
+    return historia
+
+
 def admite_abonos(movimiento):
-    """Un préstamo que se cerró solo (ya pagado) no recibe más."""
+    """Un ahorro siempre; un préstamo que se cerró solo (ya pagado) no recibe más."""
+    if movimiento.es_ahorro:
+        return True
     return movimiento.tiene_estado and not (movimiento.es_prestamo and movimiento.cerrado and not movimiento.motivo_cierre)
 
 
@@ -185,6 +202,14 @@ def _interes_sin_pagar(movimiento):
 def actualizar(movimiento, usuario):
     """Después de cambiar un movimiento o sus abonos: reparte las devoluciones y abre o cierra el préstamo."""
     abonos = _abonos(MovimientoCaja.objects.get(pk=movimiento.pk))
+    if movimiento.es_ahorro:
+        # También al corregir o eliminar: ningún día el bolsillo puede quedar en negativo (se revierte todo).
+        for abono, total in historia_ahorro(movimiento, abonos):
+            if total < 0:
+                raise ValidationError(
+                    f"El ahorro quedaría en negativo el {abono.fecha:%d/%m/%Y}: faltarían {formato_cop(-total)}."
+                )
+        return
     if movimiento.es_colocacion:
         capital, perdida = movimiento.valor, movimiento.perdida
         for abono in sorted(abonos, key=lambda a: (a.tras_cierre, a.fecha, a.pk)):
@@ -226,9 +251,11 @@ def guardar_movimiento(movimiento, usuario):
         abonos = _abonos(anterior)
         if abonos:
             if movimiento.tipo != anterior.tipo:
-                raise ValidationError("Ya tiene abonos: no se puede cambiar el tipo.")
+                que = "registros" if anterior.es_ahorro else "abonos"
+                raise ValidationError(f"Ya tiene {que}: no se puede cambiar el tipo.")
             if movimiento.fecha > abonos[0].fecha:
-                raise ValidationError("La fecha no puede ser posterior a la primera devolución o abono.")
+                que = "al primer registro" if anterior.es_ahorro else "a la primera devolución o abono"
+                raise ValidationError(f"La fecha no puede ser posterior {que}.")
             if movimiento.es_prestamo and movimiento.valor < sum(a.capital for a in abonos):
                 raise ValidationError("El valor no puede ser menor que el capital ya abonado.")
             if movimiento.empleado_id != anterior.empleado_id and any(a.pago_nomina_id for a in abonos):
@@ -246,7 +273,8 @@ def guardar_movimiento(movimiento, usuario):
 def eliminar_movimiento(movimiento, usuario):
     movimiento = bloquear(movimiento.pk)
     if _abonos(movimiento):
-        raise ValidationError("Tiene devoluciones o abonos: elimínalos primero.")
+        que = "registros" if movimiento.es_ahorro else "devoluciones o abonos"
+        raise ValidationError(f"Tiene {que}: elimínalos primero.")
     if movimiento.cerrado:
         raise ValidationError("Está cerrado: deshaz el cierre antes de eliminarlo.")
     movimiento.activo = False
@@ -271,8 +299,9 @@ def _exigir_cambiable(abono, desde_nomina):
 
 
 @transaction.atomic
-def guardar_abono(movimiento, usuario, fecha, abono=None, monto=0, capital=0, interes=0, medio="", nota="", pago_nomina=None):
-    """Registra o corrige. En inversión y ahorro se da `monto`; en préstamos, `capital` e `interes`."""
+def guardar_abono(movimiento, usuario, fecha, abono=None, monto=0, capital=0, interes=0, medio="", nota="", pago_nomina=None, sacar=False):
+    """Registra o corrige. En inversión y ahorro se da `monto` (en ahorro, `sacar` dice hacia dónde va);
+    en préstamos, `capital` e `interes`."""
     movimiento = bloquear(movimiento.pk)
     if abono is not None:
         abono = AbonoCaja.objects.select_related("movimiento").get(pk=abono.pk, movimiento=movimiento, activo=True)
@@ -284,7 +313,14 @@ def guardar_abono(movimiento, usuario, fecha, abono=None, monto=0, capital=0, in
         tras_cierre = movimiento.cerrado
         abono = AbonoCaja(movimiento=movimiento, tras_cierre=tras_cierre)
     _validar_fecha(movimiento, fecha, tras_cierre)
-    if movimiento.es_colocacion:
+    if movimiento.es_ahorro:
+        if monto <= 0:
+            raise ValidationError("Escribe el valor.")
+        if abono.pk:
+            sacar = abono.capital > 0  # al corregir no cambia si fue agregado o sacado
+        abono.agregado, abono.capital = (0, monto) if sacar else (monto, 0)
+        abono.extra = abono.recuperado = 0
+    elif movimiento.es_colocacion:
         if monto <= 0:
             raise ValidationError("Escribe cuánto volvió.")
         # El reparto en capital, rendimiento y recuperado lo hace actualizar().
@@ -384,13 +420,16 @@ def abiertos():
 
 
 def saldos_caja():
-    """A hoy: lo invertido, ahorrado y prestado sin volver, y lo que el negocio debe (capital)."""
+    """A hoy: lo invertido y prestado sin volver, lo que hay ahorrado y lo que el negocio debe (capital)."""
     saldos = {tipo: 0 for tipo in MovimientoCaja.CON_ESTADO}
     for movimiento in abiertos():
         saldos[movimiento.tipo] += capital_pendiente(movimiento)
     return {
         "invertido": saldos[Tipo.INVERSION],
-        "ahorrado": saldos[Tipo.AHORRO],
+        "ahorrado": sum(
+            saldo_ahorro(m)
+            for m in MovimientoCaja.objects.filter(activo=True, tipo=Tipo.AHORRO).prefetch_related("abonos")
+        ),
         "prestado": saldos[Tipo.PRESTAMO_OTORGADO],
         "debe": saldos[Tipo.PRESTAMO_RECIBIDO],
     }
