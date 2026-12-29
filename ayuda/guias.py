@@ -409,7 +409,8 @@ CALENDARIO = Guia(
 
 ENTREGAS = Guia(
     "entregas",
-    "Cuando el repartidor vuelve, aquí cierras su cuenta: lo que devolvió, lo que quedó fiado y el dinero que entrega.",
+    "Cuando el repartidor vuelve, aquí cierras su cuenta: lo que devolvió, lo que quedó fiado y el dinero que entrega, "
+    "todo o una parte.",
     (
         Tarea(
             "Elegir la cuenta",
@@ -449,7 +450,8 @@ ENTREGAS = Guia(
             "Recibir el dinero",
             (
                 Paso(
-                    "En el paso 3, revisa la cuenta. **Debe entregar** es lo que tienes que recibir: su ganancia ya está descontada.",
+                    "En el paso 3, revisa la cuenta. **Debe entregar** es lo que tienes que recibir: su ganancia ya está descontada. "
+                    "Si ya entregó una parte, dice **Falta por entregar**.",
                     Captura(
                         "entregas/recibir",
                         "Paso 3 con el desglose de la cuenta y el valor que debe entregar.",
@@ -466,6 +468,35 @@ ENTREGAS = Guia(
             permiso=("entregas", "recibir"),
             nota="después de recibida, la cuenta ya no se edita. Solo el Super admin puede reabrirla. "
             "Si lo cobrado no alcanza para la ganancia del repartidor, lo que falta queda acumulado para pagárselo después.",
+        ),
+        Tarea(
+            "Recibir una entrega parcial",
+            (
+                Paso("Cuando el repartidor trae solo una parte, abre su cuenta y revisa antes las devoluciones y los créditos."),
+                Paso("En el paso 3, toca **Registrar entrega parcial**."),
+                Paso(
+                    "Escribe cuánto entrega, elige el medio de pago y toca **Registrar entrega**. Antes de guardar ves qué días cubre.",
+                    Captura("entregas/parcial", "Popup Entrega parcial con el valor escrito y los días que cubre."),
+                ),
+                Paso(
+                    "La cuenta sigue abierta. Cuando traiga el resto, recíbela como siempre.",
+                    Captura("entregas/parciales", "Lista de entregas parciales de una cuenta."),
+                ),
+            ),
+            permiso=("entregas", "recibir"),
+            nota="si debe varios días, lo que entrega cubre primero el más viejo. La parcial siempre es menor que lo que falta: "
+            "para entregar todo, recibe la cuenta.",
+        ),
+        Tarea(
+            "Anular una entrega parcial",
+            (
+                Paso("Abre la cuenta y busca **Entregas parciales**."),
+                Paso("Toca **Anular**, escribe por qué y confirma."),
+            ),
+            permiso=("entregas", "anular_abono"),
+            intro="Para corregir un valor mal escrito.",
+            nota="la anulada queda a la vista con su motivo. Si uno de los días que cubre ya se recibió, "
+            "el Super admin tiene que reabrir esa entrega primero.",
         ),
         Tarea(
             "Recibir créditos de días anteriores",
@@ -487,7 +518,8 @@ ENTREGAS = Guia(
                     Captura("entregas/aviso-dias", "Aviso de un repartidor con varios días sin entregar cuentas."),
                 ),
                 Paso(
-                    "Revisa cada día con **Revisar** y recibe todo en una sola entrega de dinero.",
+                    "Revisa cada día con **Revisar** y recibe todo en una sola entrega de dinero. Lo que ya entregó en parciales "
+                    "se descuenta.",
                     Captura("entregas/juntos", "Tabla con los días que se reciben juntos."),
                 ),
             ),

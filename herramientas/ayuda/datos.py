@@ -58,6 +58,8 @@ felipe.registrar_autor(laura)
 felipe.save()
 servicios.agregar_item(felipe, hoy, paquete, Decimal("24"), diego)
 servicios.despachar(servicios.agregar_item(felipe, hoy, masa, Decimal("5"), diego).despacho, diego)
+# Ya entregó una parte: la cuenta sigue abierta.
+entregas.registrar_abono(felipe, 20000, Recepcion.Medio.EFECTIVO, diego)
 
 # Ventas de contado: una de Carlos (deja ganancia por pagar) y una directa.
 ventas.registrar_venta(hoy, carlos, None, "EFECTIVO", [(paquete, Decimal("12"))], diego)
