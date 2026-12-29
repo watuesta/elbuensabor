@@ -701,6 +701,36 @@ class SinMontoRecibidoTests(BaseEntregas):
         self.assertEqual(self.cuenta.recepcion.monto_recibido, 16000)
 
 
+class ConfirmarRecibirTests(BaseEntregas):
+    """Recibir una cuenta no tiene vuelta atrás: se pregunta antes, con el popup de la app."""
+
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def test_un_dia_pregunta_antes_de_recibir(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        pagina = self.client.get(reverse("entregas"), {"cuenta": cuenta.pk})
+        self.assertContains(pagina, 'data-confirmar-titulo="Recibir cuenta"')
+        self.assertContains(pagina, 'data-confirmar-boton="Sí, recibir"')
+        self.assertContains(pagina, "ya no se puede editar")
+        self.assertContains(pagina, "Solo el Super admin puede reabrirla.")
+
+    def test_varios_dias_preguntan_en_plural(self):
+        self.despachar(self.carlos, [(self.paquete, 10)], self.hoy - timedelta(days=1))
+        self.despachar(self.carlos, [(self.paquete, 10)])
+        self.client.force_login(crear_usuario(R.SUPER_ADMIN, correo="super@ejemplo.test"))
+        pagina = self.client.get(reverse("entregas"), {"juntos": self.carlos.pk})
+        self.assertContains(pagina, 'data-confirmar-titulo="Recibir los 2 días"')
+        self.assertContains(pagina, "las cuentas ya no se pueden editar")
+        self.assertContains(pagina, "Solo tú, como Super admin, podrías reabrirlas.")
+
+    def test_una_cuenta_recibida_no_pregunta(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        self.client.post(reverse("entrega_recibir"), {"cuentas": cuenta.pk, "medio": EFECTIVO})
+        pagina = self.client.get(reverse("entregas"), {"cuenta": cuenta.pk})
+        self.assertNotContains(pagina, 'data-confirmar-boton="Sí, recibir"')
+
+
 class BotonRegistrarPagoTests(BaseEntregas):
     def test_en_la_cuenta_abierta_el_boton_dice_registrar_pago(self):
         cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])

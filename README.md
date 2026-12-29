@@ -184,8 +184,8 @@ el acceso se creó antes de un cambio de ícono, hay que borrarlo y agregarlo de
 ## Mensajes y confirmaciones
 
 - La app no usa los diálogos del navegador (`confirm`, `alert`, `prompt`). Lo que no tiene vuelta
-  atrás (cancelar un pedido, eliminar un registro, desactivar un usuario) pide confirmación, igual que
-  cerrar sesión, en un popup con la marca (`componentes/confirmacion.html`): basta con poner `data-confirmar`,
+  atrás (recibir una cuenta, cancelar un pedido, eliminar un registro, desactivar un usuario) pide
+  confirmación, igual que cerrar sesión, en un popup con la marca (`componentes/confirmacion.html`): basta con poner `data-confirmar`,
   `data-confirmar-titulo` y `data-confirmar-boton` en el formulario. El foco arranca en «Volver»;
   Esc o clic fuera no hacen nada.
 - Los campos obligatorios o con formato inválido no muestran el globo del navegador: el campo se
@@ -561,6 +561,8 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
     solo** para pagárselo después en Entregas. El negocio no le entrega dinero ese día.
 - Las fórmulas están en [Cierre de la cuenta](#cierre-de-la-cuenta).
 - **Recibir varios días juntos** con una sola entrega de dinero.
+- **Antes de recibir** (un día o varios) sale un popup con lo que se va a recibir y el aviso de que
+  después ya no se puede editar (solo el Super admin puede reabrirla).
 - **Foto al recibir:** la cuenta guarda sus totales y el porcentaje aplicado; cambiar después el
   porcentaje del empleado no altera lo cerrado. Una cuenta recibida bloquea su despacho.
 - **Reabrir una entrega (solo Super admin):** «Reabrir entrega» en una cuenta recibida, con un **comentario
