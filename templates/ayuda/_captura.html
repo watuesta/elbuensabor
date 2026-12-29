@@ -1,0 +1,17 @@
+{% load formato %}
+{# Captura de un paso. Al tocarla se abre en grande. Con animación, el botón la muestra en su lugar (app.js); sin JavaScript, abre el archivo. #}
+{% with img=captura.imagen celular=captura.imagen_celular animacion=captura.imagen_animacion %}
+<figure class="ayuda-captura{% if celular %} ayuda-captura--celular{% endif %}">
+  <a class="ayuda-captura__imagen" href="{% estatico img.ruta %}" target="_blank" title="Ver en grande"
+     style="--ancho: {{ img.ancho }}; --alto: {{ img.alto }};{% if celular %} --ancho-celular: {{ celular.ancho }}; --alto-celular: {{ celular.alto }};{% endif %}">
+    <picture>
+      {% if celular %}<source media="(max-width: 767px)" srcset="{% estatico celular.ruta %}" width="{{ celular.ancho }}" height="{{ celular.alto }}">{% endif %}
+      <img src="{% estatico img.ruta %}" alt="{{ captura.alt }}" width="{{ img.ancho }}" height="{{ img.alto }}" loading="lazy">
+    </picture>
+  </a>
+  {% if animacion %}
+    <a class="boton boton--borde boton--chico ayuda-captura__boton" href="{% estatico animacion.ruta %}" target="_blank"
+       data-animacion data-ancho="{{ animacion.ancho }}" data-alto="{{ animacion.alto }}">{% icono "reproducir" %}<span>Ver animación</span></a>
+  {% endif %}
+</figure>
+{% endwith %}

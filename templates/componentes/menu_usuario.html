@@ -18,10 +18,11 @@ salida, para que «Volver» devuelva el foco al botón.
   </summary>
   <div class="usuario__menu">
     <p class="usuario__ficha"><b>{{ user }}</b><span>{{ user.get_rol_display }}</span></p>
+    <a class="usuario__opcion" href="{% url 'ayuda' %}">{% icono "ayuda" %}Ayuda</a>
     <form method="post" action="{% url 'logout' %}" data-confirmar="¿Seguro que deseas cerrar sesión?"
           data-confirmar-titulo="Cerrar sesión" data-confirmar-boton="Sí, cerrar sesión">
       {% csrf_token %}
-      <button type="submit" class="usuario__salir">{% icono "salir" %}Cerrar sesión</button>
+      <button type="submit" class="usuario__opcion">{% icono "salir" %}Cerrar sesión</button>
     </form>
   </div>
 </details>

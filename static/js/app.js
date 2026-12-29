@@ -679,3 +679,28 @@ document.addEventListener("alpine:init", () => {
     new MutationObserver(recoger).observe(document.body, { childList: true, subtree: true });
   });
 })();
+
+// Ayuda: «Ver animación» muestra el paso en movimiento en el lugar de la captura, y «Detener» la devuelve.
+// La animación se descarga solo al pedirla.
+// Al tocar una captura se abre en grande la que se está viendo (la de celular o la animación, si es el caso).
+document.addEventListener("click", (evento) => {
+  const captura = evento.target.closest?.(".ayuda-captura__imagen");
+  if (captura) captura.href = (captura.querySelector("[data-en-marcha]") || captura.querySelector("img")).currentSrc || captura.href;
+  const boton = evento.target.closest?.("[data-animacion]");
+  if (!boton || evento.metaKey || evento.ctrlKey || evento.shiftKey) return;
+  evento.preventDefault();
+  const marco = boton.closest("figure").querySelector(".ayuda-captura__imagen");
+  const fija = marco.querySelector("picture");
+  const enMarcha = marco.querySelector("[data-en-marcha]");
+  if (enMarcha) {
+    enMarcha.remove();
+  } else {
+    const imagen = new Image(boton.dataset.ancho, boton.dataset.alto);
+    imagen.dataset.enMarcha = "";
+    imagen.alt = fija.querySelector("img").alt;
+    imagen.src = boton.href;
+    marco.append(imagen);
+  }
+  fija.hidden = !enMarcha;
+  boton.querySelector("span").textContent = enMarcha ? "Ver animación" : "Detener";
+});

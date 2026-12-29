@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load formato %}
+
+{% block titulo %}Ayuda{% endblock %}
+{% block titulo_movil %}Ayuda{% endblock %}
+{% block ruta %}<li aria-current="page">Ayuda</li>{% endblock %}
+{% block titulo_vista %}Ayuda{% endblock %}
+{% block subtitulo %}<p class="subtitulo-vista">Cómo hacer cada cosa en la app, paso a paso. Aquí están los módulos de tu rol: {{ user.get_rol_display }}.</p>{% endblock %}
+
+{% block contenido %}
+<div class="ayuda-indice">
+  <a class="ayuda-inicio" href="{% url 'ayuda_guia' primeros.slug %}">
+    <span class="ayuda-inicio__textos">
+      <b class="ayuda-inicio__titulo">¿Es tu primera vez? Empieza aquí</b>
+      <span>{{ primeros.resumen }}</span>
+    </span>
+    <span class="boton boton--accion">Primeros pasos{% icono "derecha" %}</span>
+  </a>
+  {% for grupo, guias in grupos %}
+    <section class="ayuda-grupo" aria-labelledby="ayuda-{{ grupo|slugify }}">
+      <h2 id="ayuda-{{ grupo|slugify }}" class="ayuda-grupo__titulo">{{ grupo }}</h2>
+      <ul class="ayuda-grupo__lista">
+        {% for guia in guias %}
+          <li><a class="ayuda-modulo" href="{% url 'ayuda_guia' guia.slug %}">
+            <span class="ayuda-modulo__icono">{% icono guia.vista %}</span>
+            <span class="ayuda-modulo__textos"><b>{{ guia.titulo }}</b><span>{{ guia.resumen }}</span></span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endfor %}
+</div>
+{% endblock %}
