@@ -745,7 +745,7 @@ Corregir un registro no cambia su hora; en compras y gastos, volver a «por paga
 
 Vista propia en Finanzas (`/movimientos-caja/`, reglas en `finanzas/caja.py`).
 
-- **Lista** del mes con filtros por tipo, estado, persona o destino y fechas (desde/hasta). «Abierto» muestra
+- **Lista** del mes con filtros por tipo, estado, persona o destino y fechas (desde/hasta, que se aplican con «Ver»). «Abierto» muestra
   todas las fechas, igual que el tipo «Ahorro», y cada ahorro muestra su total. Arriba, lo que está por
   fuera, lo ahorrado y lo que se debe.
 - **Detalle** de cada movimiento: calendario de cuotas, devoluciones o abonos, cerrar y deshacer el cierre. En un ahorro: total,

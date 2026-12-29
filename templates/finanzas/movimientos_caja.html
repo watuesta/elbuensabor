@@ -38,8 +38,12 @@
         {% for clave, nombre in estados %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
       </select>
     </label>
-    <label class="filtros-caja__fecha">Desde <input type="date" name="desde" value="{{ filtros.desde|date:'Y-m-d' }}" onchange="this.form.requestSubmit()"></label>
-    <label class="filtros-caja__fecha">Hasta <input type="date" name="hasta" value="{{ filtros.hasta|date:'Y-m-d' }}" onchange="this.form.requestSubmit()"></label>
+    <div class="filtros-caja__rango">
+      <label class="filtros-caja__fecha">Desde <input type="date" name="desde" value="{{ filtros.desde|date:'Y-m-d' }}"></label>
+      <label class="filtros-caja__fecha">Hasta <input type="date" name="hasta" value="{{ filtros.hasta|date:'Y-m-d' }}"></label>
+      {# Las fechas se aplican con «Ver»: el iPhone pone la de hoy al abrir el calendario y enviar ahí lo cerraba. #}
+      <button type="submit" class="boton boton--borde filtros-caja__ver">Ver</button>
+    </div>
     {% if filtros.tipo or filtros.estado or con_periodo %}<a class="enlace" href="{{ url_lista }}">Quitar filtros</a>{% endif %}
   </div>
 {% endblock %}
