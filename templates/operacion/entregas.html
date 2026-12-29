@@ -128,7 +128,7 @@
       <p class="vacio__titulo">No hay una cuenta elegida.</p>
       <p class="vacio__texto">Aquí se ve el detalle de la cuenta que elijas arriba. Las que ya se recibieron están en «Recibidas {{ texto_dia }}».</p>
       {% if vendedor_filtro %}
-        <button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'entregas_estado' vendedor_filtro.pk %}?volver={% filter urlencode %}{% entregas_url nav %}{% endfilter %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">Estado de cuenta de {{ vendedor_filtro.nombre_pila }}{% icono "derecha" %}</button>
+        <button type="button" class="boton boton--borde boton--chico" hx-get="{% url 'entregas_estado' vendedor_filtro.pk %}?volver={% entregas_volver nav %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">Estado de cuenta de {{ vendedor_filtro.nombre_pila }}{% icono "derecha" %}</button>
       {% endif %}
     </div>
     {% include "operacion/_entregas_por_cobrar.html" %}
