@@ -18,6 +18,7 @@ Cómo funciona el negocio está en [Reglas de negocio y cálculos](#reglas-de-ne
 | 7 · Finanzas | Compras, Nómina, Gastos y Proveedores | Lista |
 | — · Movimientos de caja | Aportes, retiros, inversiones, ahorros y préstamos con cuotas | Lista |
 | — · Ventas y Reportes | Venta genérica de contado y reportes descargables | Lista |
+| — · Ayuda | Guías paso a paso con capturas, según el rol | Lista |
 | 8 · Despliegue | Docker en el NAS Synology, HTTPS detrás del proxy y límite de intentos de ingreso | Lista |
 
 Las secciones que aún no existen muestran una página de "todavía no está lista".
@@ -172,8 +173,27 @@ más). El zoom con dos dedos sigue disponible.
 - **Barra superior**, fija en todas las vistas con sesión: a la izquierda la ruta (casita que lleva
   al inicio del rol › grupo › vista, y el registro en las páginas de detalle) y a la derecha el
   usuario, con sus iniciales (las de las dos primeras palabras del nombre, sin contar guiones ni paréntesis: William Atuesta → WA),
-  nombre y rol. Su desplegable tiene **Cerrar sesión** y abre aunque el JavaScript no cargue. En el celular la barra muestra el botón del
+  nombre y rol. Su desplegable tiene **[Ayuda](#ayuda)** y **Cerrar sesión**, y abre aunque el JavaScript no cargue. En el celular la barra muestra el botón del
   menú, el título de la vista y las iniciales.
+
+## Ayuda
+
+Guías de uso paso a paso, en el menú del usuario › **Ayuda** (`/ayuda/`).
+
+- **Índice:** «Primeros pasos» y una tarjeta por módulo del rol. Cada guía tiene su propio índice de tareas, con
+  capturas y, en seis de ellas, una animación (WebP) que solo arranca al tocar «Ver animación».
+- **Buscador** (en el índice y en cada guía, `ayuda/buscador.py`): busca mientras se escribe en títulos, pasos y
+  notas, y cada resultado abre la guía en su tarea. No importan tildes, mayúsculas ni terminaciones, y entiende
+  sinónimos («fiado» → crédito, «clave» → contraseña), que se agregan en `SINONIMOS`.
+  Si nada tiene todas las palabras, muestra lo más parecido. Solo encuentra lo que el rol puede ver.
+- **Según el rol:** la guía de un módulo exige poder verlo (sin permiso, 403) y cada tarea o paso puede exigir su
+  acción de `core/permisos.py`: Gestión no ve cómo editar un producto, y solo el Super admin ve cómo reabrir una entrega. Info ve
+  capturas tomadas con su rol.
+- **El contenido** está en `ayuda/guias.py`. Al cambiar una regla, un botón o una pantalla, se actualiza ahí; un
+  test avisa si un módulo del menú se queda sin guía o si falta o sobra una imagen.
+- **Las capturas** (`static/ayuda/`) tienen solo datos inventados y se vuelven a tomar con
+  `herramientas/ayuda/capturar.py`, sin tocar la base de desarrollo ([instrucciones](herramientas/ayuda/LEEME.md)).
+  Son archivos estáticos: no llevan permiso, así que nunca deben mostrar datos reales.
 
 ## Vistas en vivo
 
@@ -726,10 +746,12 @@ catalogo/    Producto
 personas/    Empleado y Cliente (y el comando seed_demo)
 finanzas/    Proveedor, Compra, PagoNomina, Gasto y MovimientoCaja; anticipos, préstamos (caja.py) y totales
 tablero/     consultas de los KPIs del Resumen del negocio y reportes (reportes.py)
+ayuda/       guías de uso por módulo y su filtro por rol
 operacion/   Despacho, Pedido, CuentaDia, Crédito, Recepción, Venta y comisiones; reglas (servicios.py,
              entregas.py, ventas.py) y cálculos de dinero
 templates/   base.html (sidebar / rail / barra móvil), páginas de cuenta y 403
-static/      tokens.css (colores y tipografía), app.css, logos y librerías JS
+static/      tokens.css (colores y tipografía), app.css, logos, librerías JS y capturas de Ayuda
+herramientas/ script que toma las capturas de Ayuda (solo en desarrollo)
 ```
 
 ## Decisiones pendientes
