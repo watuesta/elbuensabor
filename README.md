@@ -262,11 +262,14 @@ comisión            = vendido × porcentaje del repartidor
 cobrado             = vendido − créditos a clientes
 ganancia pagada hoy = mín(comisión, cobrado), nunca menos de 0
 dinero a recibir    = cobrado − ganancia pagada hoy + créditos anteriores que traiga cobrados
+                      − entregas parciales ya registradas
 ```
 
 - La comisión incluye lo vendido a crédito: la venta se hizo aunque esté por cobrar.
 - Lo que no se le alcance a pagar de la comisión queda acumulado; el negocio no le entrega dinero ese día.
 - Los créditos anteriores se suman solo por su valor, sin comisión (ya se causó el día de la venta).
+- Una **entrega parcial** solo adelanta dinero: no cambia la comisión ni el libro de ganancias, que se
+  registran al recibir la cuenta.
 - El porcentaje es de cada repartidor. Al cambiarlo, las cuentas sin recibir (también las de días
   anteriores) se liquidan con el nuevo. Las recibidas, las reabiertas y las ventas conservan el que se
   les aplicó.
@@ -283,8 +286,8 @@ devolvió 5 paquetes. Vendido = $80.000 + $10.800 − $10.000 = **$80.800**. Un 
 | Cifra | Cómo se calcula |
 |---|---|
 | Despachado | Total de los despachos en reparto del periodo |
-| Recibido | Dinero de las entregas recibidas en el periodo + ventas genéricas (las reabiertas no cuentan) |
-| Por recibir | Total entregado de las cuentas sin recibir, de cualquier fecha |
+| Recibido | Dinero de las entregas recibidas en el periodo (las reabiertas no cuentan) + entregas parciales del periodo (sin las anuladas) + ventas genéricas |
+| Por recibir | Total entregado de las cuentas sin recibir, de cualquier fecha, menos lo ya entregado en parciales |
 | Créditos por cobrar | Créditos sin pagar, de cualquier fecha |
 | Ganancia vendedores | Comisión causada en el periodo (cuentas y ventas) − reversada; aparte, lo pagado y lo por pagar |
 | Ventas | Vendido (entregado − devuelto) por fecha de despacho + ventas genéricas activas |
@@ -344,7 +347,7 @@ e Info en el Calendario.
 | Despachos | Todo | Todo | Todo | — |
 | En reparto | Todo | Todo | Todo | Todo |
 | Calendario de pedidos | Todo | Todo | Ver, crear, editar, asignar al repartidor, cancelar, ver valores | Ver, crear |
-| Entregas | Todo | Ver, recibir cuentas, pagar ganancia | Ver, recibir cuentas, pagar ganancia | — |
+| Entregas | Todo | Ver, recibir cuentas, pagar ganancia, anular parciales | Ver, recibir cuentas, pagar ganancia, anular parciales | — |
 | Ventas | Todo | Todo | Todo | — |
 | Créditos de clientes | Todo | Todo | Todo | Crear |
 | Productos | Todo | Todo | Ver, usar en buscadores, crear | Usar en buscadores |
@@ -592,6 +595,19 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
     $0, ganancia $2.000), entrega **$0** y lo que falta de su ganancia **se acumula
     solo** para pagárselo después en Entregas. El negocio no le entrega dinero ese día.
 - Las fórmulas están en [Cierre de la cuenta](#cierre-de-la-cuenta).
+- **Entrega parcial:** si el repartidor trae solo una parte, **«Registrar entrega parcial»** la guarda (valor y
+  medio) y la cuenta sigue abierta, marcada «Parcial · falta $X». Se puede seguir corrigiendo devoluciones y
+  créditos; lo que falta se recalcula.
+  - Siempre es **menor** que lo que falta: para entregar todo se recibe la cuenta.
+  - Con varios días pendientes, se escribe un solo valor y **cubre primero el día más viejo**; el popup muestra
+    qué días cubre antes de guardar. Un día cubierto no se cierra solo: se revisa y se recibe en $0.
+  - Cuenta como **recibido el día que entra**. Al recibir la cuenta solo se recibe lo que falta.
+  - La **anulan** Gestión, Admin y Super admin, con motivo, mientras sus días no estén recibidos; queda a la vista.
+  - Si después de corregir la cuenta resulta que entregó de más, no deja cerrarla: se anula la parcial o se recibe
+    ese día junto con otros pendientes. Si la parcial también cubre un día ya recibido, el Super admin tiene que
+    reabrir esa entrega para anularla. Devolverle el excedente o dejárselo a favor está por decidir.
+  - Con parciales, el despacho no se pasa a otro repartidor ni a otra fecha. Una entrega reabierta no admite
+    parciales nuevas; las que tenía siguen contando.
 - **Recibir varios días juntos** con una sola entrega de dinero.
 - **Antes de recibir** (un día o varios) sale un popup con lo que se va a recibir y el aviso de que
   después ya no se puede editar (solo el Super admin puede reabrirla).
@@ -654,7 +670,7 @@ reporte, que se ve en pantalla de a **10 filas por página** (los totales siempr
 periodo). Las descargas y la impresión traen el reporte completo.
 
 - **Ventas:** por día, por vendedor, por producto y el listado de ventas genéricas.
-- **Operación:** despachos (producto por producto, con devoluciones), cuentas recibidas,
+- **Operación:** despachos (producto por producto, con devoluciones), cuentas recibidas, entregas parciales,
   créditos pendientes (a hoy) y ganancia de repartidores (causada, pagada y saldo).
 - **Finanzas:** estado de resultados (utilidad estimada), compras, nómina y gastos, y movimientos de caja.
 - **Excel (.xlsx)** con la marca (`tablero/excel.py`, con `openpyxl`): banda vinotinto con el
