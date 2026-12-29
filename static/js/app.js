@@ -726,3 +726,15 @@ document.addEventListener("click", (evento) => {
   fija.hidden = !enMarcha;
   boton.querySelector("span").textContent = enMarcha ? "Ver animación" : "Detener";
 });
+
+// Filtros con botón «Ver» para las fechas (Movimientos de caja): lo escrito y sin confirmar no se aplica
+// al cambiar otro filtro ni al buscar. Enter en el buscador «pulsa» Ver, por eso se mira también el foco.
+document.addEventListener(
+  "submit",
+  (evento) => {
+    const ver = evento.target.querySelector?.("[data-aplica-fechas]");
+    if (!ver || (evento.submitter === ver && !document.activeElement?.closest(".combobox"))) return;
+    evento.target.querySelectorAll('input[type="date"]').forEach((campo) => (campo.value = campo.defaultValue));
+  },
+  true,
+);

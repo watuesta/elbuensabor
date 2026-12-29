@@ -2017,18 +2017,31 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
 /* ───────── Movimientos de caja ───────── */
 .lista__buscador:has(.filtros-caja) { flex-wrap: wrap; }
 .lista__buscador:has(.filtros-caja) .lista__buscar { flex-basis: 260px; }
-.filtros-caja { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; }
-.filtros-caja__fecha { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+.filtros-caja { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; width: 100%; }
+/* Las dos fechas y «Ver» bajan de línea juntos. */
+.filtros-caja__rango { display: flex; align-items: flex-end; gap: 10px; }
+.filtros-caja__fecha { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+/* Ancho fijo: vacío y sin apariencia nativa, el campo de fecha del iPhone se encoge a una cajita. */
 .filtros-caja__fecha input {
-  height: 44px; padding: 0 10px; border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio); background: #fff;
+  width: 170px; height: 44px; padding: 0 10px; border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio); background: #fff;
   font: 600 14px var(--fuente-texto); color: var(--texto);
 }
+.filtros-caja__ver { height: 44px; }
+.filtros-caja__quitar { display: inline-flex; align-items: center; height: 44px; }
 .abono-nomina { display: flex; flex-direction: column; gap: 10px; }
 .abono-nomina select { height: 48px; padding: 0 12px; border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio); background: #fff; font: 600 14px var(--fuente-texto); }
 .tarjetas--siempre { display: flex; }
 .acciones-detalle { display: flex; flex-wrap: wrap; gap: 10px; }
 .acciones-detalle form { margin: 0; }
-@media (max-width: 767px) { .filtros-caja .lista__filtro { flex: 1 1 140px; } .filtros-caja .lista__filtro select { width: 100%; } }
+@media (max-width: 767px) {
+  /* Tipo y Estado, una línea cada uno (el texto no cabía a medias); Desde y Hasta, en dos columnas. */
+  .filtros-caja .lista__filtro { flex: 1 1 100%; }
+  .filtros-caja .lista__filtro select { width: 100%; }
+  .filtros-caja__rango { flex-wrap: wrap; width: 100%; }
+  .filtros-caja__fecha { flex: 1 1 130px; min-width: 0; }
+  .filtros-caja__fecha input { width: 100%; }
+  .filtros-caja__ver { flex: 1 1 100%; }
+}
 
 /* En pantallas táctiles ningún campo baja de 16px: con menos, el iPhone acerca la página al tocarlo.
    Va al final para ganarle a las reglas de cada vista; los campos más grandes (pesos, cantidades) no se tocan. */
