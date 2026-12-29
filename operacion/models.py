@@ -170,6 +170,12 @@ class Recepcion(Auditable):
         verbose_name_plural = "recepciones de cuentas"
         ordering = ["-creado_en"]
 
+    @property
+    def momento_del_pago(self):
+        """La hora que muestran sus pagos: la de la última corrección, o la de recibida si nunca se reabrió.
+        Solo es para mostrar: el dinero sigue contando en creado_en."""
+        return self.actualizado_en if self.reaperturas.all() else self.creado_en
+
     def __str__(self):
         return f"{self.vendedor} · {self.monto_recibido}"
 
@@ -302,6 +308,11 @@ class Credito(Auditable):
         """El negocio lo cobró antes de recibir la cuenta del vendedor (solo trazabilidad)."""
         recepcion = self.cuenta.recepcion  # una cuenta reabierta conserva la suya
         return self.pagado and (recepcion is None or self.pagado_en < recepcion.creado_en)
+
+    @property
+    def momento_del_cobro(self):
+        """Cuándo se muestra cobrado: si lo trajo el repartidor, con la hora de esa entrega (o de su corrección)."""
+        return self.cobrado_en.momento_del_pago if self.cobrado_en else self.pagado_en
 
 
 class CreditoItem(models.Model):

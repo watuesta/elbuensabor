@@ -13,7 +13,7 @@
         <b class="credito-reparto__valor dinero">{{ credito.valor|cop }}</b>
         <span class="credito-reparto__meta">
           {% if credito.pagado %}
-            <span class="credito__pagado">{% icono "check" %}Cobrado por {{ credito.pagado_por }} · {{ credito.get_medio_pago_display|lower }} · {{ credito.pagado_en|date:"j b" }}, {{ credito.pagado_en|time:"g:i a" }}</span>
+            <span class="credito__pagado">{% icono "check" %}Cobrado por {{ credito.pagado_por }} · {{ credito.get_medio_pago_display|lower }} · {{ credito.momento_del_cobro|date:"j b" }}, {{ credito.momento_del_cobro|time:"g:i a" }}</span>
           {% else %}
             <span class="pastilla pastilla--borde">Pendiente</span>
           {% endif %}

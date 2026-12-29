@@ -80,7 +80,7 @@
         {% for pago in estado_pagos %}
           <li class="tarjeta-item">
             <div class="tarjeta-item__datos">
-              <b class="tarjeta-item__titulo">{{ pago.valor|cop }} · {{ pago.creado_en|date:"j b Y" }} · {{ pago.creado_en|time:"g:i a" }}</b>
+              <b class="tarjeta-item__titulo">{{ pago.valor|cop }} · {{ pago.momento|date:"j b Y" }} · {{ pago.momento|time:"g:i a" }}</b>
               <span class="tarjeta-item__meta">{% if pago.cuenta %}En la entrega del {{ pago.cuenta.fecha|date:"j b" }}{% else %}Pago de ganancia acumulada{% endif %} · {{ pago.creado_por }}</span>
             </div>
           </li>

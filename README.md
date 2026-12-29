@@ -586,7 +586,8 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
     de sus próximas ganancias. El Resumen y el reporte lo muestran aparte, como «pagado de más».
 - **Ganancia acumulada:** libro por vendedor (causada − pagada). Se paga en Entregas, todo o una
   parte, desde el popup «Estado de cuenta», que lista los últimos 10 pagos con fecha, hora y quién
-  los registró. Los créditos cobrados también muestran la hora.
+  los registró. Los créditos cobrados también muestran la hora. En una entrega corregida, esos pagos y
+  créditos muestran la fecha y hora de la corrección (el dinero sigue contando en la fecha original).
 - **Créditos anteriores que trae el repartidor:** en «Recibir el dinero», el bloque «¿Trae pago de
   créditos anteriores?» lista sus créditos sin pagar de días ya recibidos. Al marcar uno se suma
   **solo su valor** a «Debe entregar», sin porcentaje (la ganancia ya se causó el día de la venta) y

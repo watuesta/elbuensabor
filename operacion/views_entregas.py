@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Prefetch, Q, Sum
+from django.db.models import Case, Exists, F, OuterRef, Prefetch, Q, Sum, When
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -20,7 +20,7 @@ from core.popups import redirigir
 from personas.models import Empleado
 
 from . import entregas as servicio
-from .models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Recepcion
+from .models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Reapertura, Recepcion
 from .views import es_htmx, leer_fecha, mensajes_de, pk_o_none, render_popup, volver_seguro
 
 DIAS_TIRA = 5
@@ -426,7 +426,13 @@ def estado_de_cuenta(vendedor, hoy):
     pagos = (
         vendedor.comisiones.filter(tipo=ComisionMovimiento.Tipo.PAGADA, valor__gt=0)
         .filter(Q(cuenta__isnull=True) | Q(cuenta__estado=CuentaDia.Estado.RECIBIDA))
-        .select_related("creado_por", "cuenta__despacho").order_by("-creado_en", "-pk")[:10]
+        .select_related("creado_por", "cuenta__despacho")
+        # En una entrega corregida el pago se muestra (y se ordena) con la hora de la corrección.
+        .annotate(momento=Case(
+            When(Exists(Reapertura.objects.filter(recepcion=OuterRef("cuenta__recepcion"))), then=F("cuenta__recepcion__actualizado_en")),
+            default=F("creado_en"),
+        ))
+        .order_by("-momento", "-pk")[:10]
     )
     return {
         "estado_pagos": pagos,
