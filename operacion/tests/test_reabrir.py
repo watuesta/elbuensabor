@@ -120,6 +120,29 @@ class DineroAlReabrirTests(BaseReabrir):
         self.assertEqual(self.fresca(cuenta).comision, 4000)
 
 
+class HoraAlCorregirTests(BaseReabrir):
+    def test_los_pagos_muestran_la_fecha_y_hora_de_la_correccion(self):
+        deuda, _ = self.despachar(self.carlos, [(self.paquete, 10)], self.ayer - timedelta(days=5))
+        credito = entregas.agregar_credito(deuda, self.cliente, 2000, deuda.fecha, "", self.gestion)
+        entregas.recibir_cuentas([deuda], PAGAR, None, EFECTIVO, self.gestion)
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)], self.ayer)
+        recepcion = entregas.recibir_cuentas([cuenta], PAGAR, None, EFECTIVO, self.gestion, creditos=[credito.pk])
+        original = self.envejecer(recepcion)
+        Credito.objects.filter(pk=credito.pk).update(pagado_en=original)
+        self.reabrir(recepcion)
+        entregas.recibir_cuentas([self.fresca(cuenta)], PAGAR, None, EFECTIVO, self.sa, creditos=[credito.pk])
+
+        recepcion.refresh_from_db()
+        credito.refresh_from_db()
+        correccion = recepcion.actualizado_en
+        self.assertEqual(recepcion.creado_en, original)  # el dinero sigue contando en su fecha
+        self.assertEqual(credito.momento_del_cobro, correccion)
+        self.client.force_login(self.sa)
+        pagos = self.client.get(reverse("entregas_estado", args=[self.carlos.pk])).context["estado_pagos"]
+        self.assertEqual(pagos[0].momento, correccion)  # el corregido sube al primer lugar
+        self.assertEqual(pagos[0].cuenta_id, cuenta.pk)
+
+
 class CasosEspecialesTests(BaseReabrir):
     def test_varios_dias_se_reabren_y_se_reciben_juntos(self):
         uno, _ = self.despachar(self.juan, [(self.paquete, 10)], self.hoy - timedelta(days=3))

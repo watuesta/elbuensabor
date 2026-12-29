@@ -79,9 +79,18 @@ class Factura(models.Model):
     pagada = models.BooleanField("pagada", default=True)
     fecha_limite = models.DateField("fecha límite de pago", null=True, blank=True)
     fecha_pago = models.DateField("fecha del pago", null=True, blank=True)
+    # Cuándo quedó pagada en la app (la hora que se muestra); fecha_pago es el día que se pagó.
+    pago_registrado_en = models.DateTimeField("pago registrado en", null=True, blank=True, editable=False)
 
     class Meta:
         abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.pagada:
+            self.pago_registrado_en = None
+        elif self.pago_registrado_en is None:
+            self.pago_registrado_en = timezone.now()
+        super().save(*args, **kwargs)
 
     def dias_para_vencer(self, hoy=None):
         """Días que faltan hasta la fecha límite (negativo si ya venció); None si no tiene o ya se pagó."""

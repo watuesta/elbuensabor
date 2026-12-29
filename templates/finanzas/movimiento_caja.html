@@ -2,7 +2,7 @@
 {% load formato %}
 
 {% block titulo_vista %}{{ m }}{% endblock %}
-{% block subtitulo %}<p class="tenue">{{ m.codigo }} · {{ m.fecha|date:"j b Y" }} · {{ m.get_medio_pago_display }}{% if m.nota %} · {{ m.nota }}{% endif %} · Registrado por {{ m.creado_por }}</p>{% endblock %}
+{% block subtitulo %}<p class="tenue">{{ m.codigo }} · {{ m.fecha|date:"j b Y" }} · {{ m.creado_en|hora_registro:m.fecha }} · {{ m.get_medio_pago_display }}{% if m.nota %} · {{ m.nota }}{% endif %} · Registrado por {{ m.creado_por }}</p>{% endblock %}
 
 {% block acciones %}
   <a class="boton boton--borde" href="{% url 'movimientos_caja' %}?mes={{ m.fecha|date:'Y-m' }}">{% icono "izquierda" %}Volver</a>
@@ -41,7 +41,7 @@
         {% for a in abonos %}
           <li class="tarjeta-item">
             <div class="tarjeta-item__datos">
-              <b class="tarjeta-item__titulo">{% if a.agregado %}+{{ a.agregado|cop }}{% else %}−{{ a.capital|cop }}{% endif %} · {{ a.fecha|date:"j b Y" }}</b>
+              <b class="tarjeta-item__titulo">{% if a.agregado %}+{{ a.agregado|cop }}{% else %}−{{ a.capital|cop }}{% endif %} · {{ a.fecha|date:"j b Y" }} · {{ a.creado_en|hora_registro:a.fecha }}</b>
               <span class="tarjeta-item__meta">{% if a.agregado %}Agregado{% else %}Sacado{% endif %} · {{ a.get_medio_pago_display }} · {{ a.creado_por }}{% if a.nota %} · {{ a.nota }}{% endif %}</span>
               <span class="tarjeta-item__meta">Quedaron <b class="dinero">{{ a.total_despues|cop }}</b></span>
             </div>
@@ -57,7 +57,7 @@
         {% endfor %}
         <li class="tarjeta-item">
           <div class="tarjeta-item__datos">
-            <b class="tarjeta-item__titulo">+{{ m.valor|cop }} · {{ m.fecha|date:"j b Y" }}</b>
+            <b class="tarjeta-item__titulo">+{{ m.valor|cop }} · {{ m.fecha|date:"j b Y" }} · {{ m.creado_en|hora_registro:m.fecha }}</b>
             <span class="tarjeta-item__meta">Con esto empezó · {{ m.get_medio_pago_display }} · {{ m.creado_por }}</span>
           </div>
         </li>
@@ -102,7 +102,7 @@
           {% for a in abonos %}
             <li class="tarjeta-item">
               <div class="tarjeta-item__datos">
-                <b class="tarjeta-item__titulo">{{ a.total|cop }} · {{ a.fecha|date:"j b Y" }}</b>
+                <b class="tarjeta-item__titulo">{{ a.total|cop }} · {{ a.fecha|date:"j b Y" }} · {% if a.pago_nomina_id %}{{ a.pago_nomina.creado_en|hora_registro:a.fecha }}{% else %}{{ a.creado_en|hora_registro:a.fecha }}{% endif %}</b>
                 <span class="tarjeta-item__meta">
                   {% if a.recuperado %}Recuperado {{ a.recuperado|cop }}{% endif %}{% if a.capital %}Capital {{ a.capital|cop }}{% endif %}{% if a.extra %}{% if a.capital or a.recuperado %} · {% endif %}{% if m.es_colocacion %}Rendimiento{% else %}Interés{% endif %} {{ a.extra|cop }}{% endif %}
                 </span>

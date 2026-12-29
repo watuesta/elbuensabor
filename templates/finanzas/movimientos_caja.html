@@ -52,7 +52,7 @@
     <tbody>
       {% for item in objetos %}
         <tr>
-          <td class="nowrap">{{ item.fecha|date:"j b Y" }}</td>
+          <td class="nowrap">{{ item.fecha|date:"j b Y" }}<span class="persona__meta">{{ item.creado_en|hora_registro:item.fecha }}</span></td>
           <td><div class="celda-doble"><a class="enlace" href="{% url 'movimiento_caja' item.pk %}">{{ item }}</a><span class="persona__meta">{{ item.codigo }}{% if item.nota %} · {{ item.nota }}{% endif %}</span></div></td>
           <td>{{ item.get_medio_pago_display }}</td>
           <td>{% include "finanzas/_estado_caja.html" %}</td>
@@ -68,7 +68,7 @@
       <li class="tarjeta-item">
         <div class="tarjeta-item__datos">
           <a class="tarjeta-item__titulo enlace" href="{% url 'movimiento_caja' item.pk %}">{{ item }}</a>
-          <span class="tarjeta-item__meta">{{ item.codigo }} · {{ item.fecha|date:"j b Y" }} · {{ item.get_medio_pago_display }}</span>
+          <span class="tarjeta-item__meta">{{ item.codigo }} · {{ item.fecha|date:"j b Y" }} · {{ item.creado_en|hora_registro:item.fecha }} · {{ item.get_medio_pago_display }}</span>
           <span class="tarjeta-item__monto"><span class="dinero">{% if item.es_ahorro %}{{ item.saldo|cop }}{% else %}{{ item.valor|cop }}{% endif %}</span> · {% if item.es_ahorro %}Ahorrado{% elif item.es_entrada %}Entra{% else %}Sale{% endif %}</span>
           {% if item.tiene_estado %}<div class="tarjeta-item__pastillas">{% include "finanzas/_estado_caja.html" %}</div>{% endif %}
         </div>

@@ -585,7 +585,9 @@ se crea su cuenta del día: *Pendiente* → *En proceso* (al registrar algo) →
   - Si su ganancia ya se había pagado, el saldo puede quedar negativo; se cuadra al recibirla o se descuenta
     de sus próximas ganancias. El Resumen y el reporte lo muestran aparte, como «pagado de más».
 - **Ganancia acumulada:** libro por vendedor (causada − pagada). Se paga en Entregas, todo o una
-  parte, desde el popup «Estado de cuenta».
+  parte, desde el popup «Estado de cuenta», que lista los últimos 10 pagos con fecha, hora y quién
+  los registró. Los créditos cobrados también muestran la hora. En una entrega corregida, esos pagos y
+  créditos muestran la fecha y hora de la corrección (el dinero sigue contando en la fecha original).
 - **Créditos anteriores que trae el repartidor:** en «Recibir el dinero», el bloque «¿Trae pago de
   créditos anteriores?» lista sus créditos sin pagar de días ya recibidos. Al marcar uno se suma
   **solo su valor** a «Debe entregar», sin porcentaje (la ganancia ya se causó el día de la venta) y
@@ -668,6 +670,10 @@ Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola 
 Solo Admin y Super admin. Compras, Nómina y Gastos
 muestran el mes elegido (‹ mes ›), con KPIs, lista con total y barras del mes a la derecha.
 Eliminar es borrado lógico y cada registro guarda su historial.
+
+**Hora de los pagos** (nómina, compras y gastos pagados y movimientos de caja): es la hora en que se registró en
+la app, no una que se escriba. Si se anotó un día distinto al del pago, dice «registrado el 28 dic, 3:45 p.m.».
+Corregir un registro no cambia su hora; en compras y gastos, volver a «por pagar» la borra.
 
 - **Compras** de insumos: fecha, proveedor (combobox con «Crear proveedor…»), qué se compró,
   valor, medio de pago (efectivo o transferencia) y nota.
