@@ -159,6 +159,9 @@ La app se puede dejar como acceso directo: en iPhone, **Compartir > Agregar a pa
 **menú > Agregar a pantalla principal**. Usa el chef como ícono (`templates/componentes/iconos_app.html`). Si
 el acceso se creó antes de un cambio de ícono, hay que borrarlo y agregarlo de nuevo.
 
+El doble toque y tocar un campo no agrandan la pantalla (en pantallas táctiles los campos usan letra de 16px o
+más). El zoom con dos dedos sigue disponible.
+
 ## Menú
 
 - Sidebar en escritorio, rail de íconos en tablet y cajón en móvil (`templates/base.html`).
