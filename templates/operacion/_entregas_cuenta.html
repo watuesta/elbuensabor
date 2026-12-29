@@ -210,7 +210,8 @@
           <p class="campo__ayuda">Guarda las devoluciones de este día y pasa a recibir.</p>
         </form>
       {% else %}
-        <form method="post" action="{% url 'entrega_recibir' %}?{{ consulta }}" hx-include="[name^='devuelto_']" class="cierre" novalidate>
+        <form method="post" action="{% url 'entrega_recibir' %}?{{ consulta }}" hx-include="[name^='devuelto_']" class="cierre" novalidate
+              {% include "operacion/_confirmar_recibir.html" with nombre=cuenta.empleado.nombre_pila %}>
           {% csrf_token %}
           <input type="hidden" name="cuentas" value="{{ cuenta.pk }}">
           {% include "operacion/_entregas_cierre.html" with etiqueta_boton="Recibir cuenta del" fecha_boton=cuenta.fecha n_creditos=creditos|length porcentaje_texto=t.porcentaje|porcentaje %}

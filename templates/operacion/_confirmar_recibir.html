@@ -1,0 +1,8 @@
+{% comment %}
+Atributos del popup «¿Seguro?» de los formularios que reciben una cuenta (componentes/confirmacion.html).
+Se incluye dentro de la etiqueta <form>. Con `dias` (varios juntos) habla en plural; el valor sale en vivo
+con Alpine y, sin él, queda el texto fijo.
+{% endcomment %}data-confirmar-titulo="{% if dias %}Recibir los {{ dias }} días{% else %}Recibir cuenta{% endif %}"
+data-confirmar-boton="Sí, recibir"
+data-confirmar="{% if dias %}Después de recibidas, las cuentas ya no se pueden editar.{% else %}Después de recibida, la cuenta ya no se puede editar.{% endif %}"
+:data-confirmar="'Vas a recibir ' + pesos(aRecibir) + ' de {{ nombre|escapejs }}. {% if dias %}Después de recibidas, las cuentas ya no se pueden editar{% else %}Después de recibida, la cuenta ya no se puede editar{% endif %}: revisa las devoluciones, los créditos y el medio de pago. {% if puede_reabrir %}Solo tú, como Super admin, podrías reabrir{% if dias %}las{% else %}la{% endif %}.{% else %}Solo el Super admin puede reabrir{% if dias %}las{% else %}la{% endif %}.{% endif %}'"

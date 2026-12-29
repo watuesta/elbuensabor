@@ -60,7 +60,8 @@
         <span class="paso__numero" aria-hidden="true">2</span>
         <h3 id="paso-cierre" class="paso__titulo">Recibir el dinero</h3>
       </div>
-      <form method="post" action="{% url 'entrega_recibir' %}?{{ consulta }}" class="cierre" novalidate>
+      <form method="post" action="{% url 'entrega_recibir' %}?{{ consulta }}" class="cierre" novalidate
+            {% include "operacion/_confirmar_recibir.html" with nombre=primera.empleado.nombre_pila dias=juntas|length %}>
         {% csrf_token %}
         {% for c, t in juntas %}<input type="hidden" name="cuentas" value="{{ c.pk }}">{% endfor %}
         {% include "operacion/_entregas_cierre.html" with etiqueta_boton=etiqueta_juntos n_creditos=juntas_creditos_n porcentaje_texto=juntas_porcentajes_texto %}
