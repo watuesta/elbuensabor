@@ -17,7 +17,7 @@ from core.festivos import festivos_entre
 from finanzas.caja import avisos_de_cuotas, saldos_caja, totales_caja
 from finanzas.totales import DIAS_AVISO, facturas_por_pagar, nombre_factura, pendientes_de_pago, totales_entre
 from operacion import calculos, entregas
-from operacion.models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Pedido, Recepcion, Venta, VentaItem
+from operacion.models import Abono, AbonoDia, ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Pedido, Recepcion, Venta, VentaItem
 
 PERIODOS = {"hoy": "hoy", "semana": "esta semana", "mes": "este mes"}
 
@@ -119,12 +119,21 @@ def kpis_periodo(desde, hasta, hoy):
     recepciones = Recepcion.objects.filter(creado_en__date__range=(desde, hasta), reabierta=False)
     # Las ventas genéricas son de contado: su dinero llega el día de la venta.
     genericas = Venta.objects.filter(fecha__range=(desde, hasta), activo=True)
-    recibido = (recepciones.aggregate(s=Sum("monto_recibido"))["s"] or 0) + (genericas.aggregate(s=Sum("total"))["s"] or 0)
-    medios = set(recepciones.values_list("medio_pago", flat=True)) | set(genericas.values_list("medio_pago", flat=True))
+    # Las entregas parciales cuentan el día que entran; la recepción guarda solo lo que se recibió al cerrar.
+    parciales = Abono.objects.filter(creado_en__date__range=(desde, hasta), anulado=False)
+    recibido = (
+        (recepciones.aggregate(s=Sum("monto_recibido"))["s"] or 0)
+        + (parciales.aggregate(s=Sum("valor"))["s"] or 0)
+        + (genericas.aggregate(s=Sum("total"))["s"] or 0)
+    )
+    con_dinero = (recepciones.exclude(monto_recibido=0), parciales, genericas)  # un cierre en $0 no usó ningún medio
+    medios = {m for qs in con_dinero for m in qs.values_list("medio_pago", flat=True)}
     cerradas = CuentaDia.objects.filter(recepcion__in=recepciones)
 
     pendientes = list(entregas.pendientes().select_related("despacho"))
-    por_recibir = DespachoItem.objects.filter(despacho__cuenta__in=pendientes).aggregate(s=Sum("total"))["s"] or 0
+    despachado_sin_cerrar = DespachoItem.objects.filter(despacho__cuenta__in=pendientes).aggregate(s=Sum("total"))["s"] or 0
+    abonado = AbonoDia.objects.filter(cuenta__in=pendientes, abono__anulado=False).aggregate(s=Sum("valor"))["s"] or 0
+    por_recibir = max(0, despachado_sin_cerrar - abonado)
     mas_vieja = min((c.despacho.fecha for c in pendientes), default=None)
 
     creditos = Credito.objects.filter(pagado=False)
@@ -139,6 +148,7 @@ def kpis_periodo(desde, hasta, hoy):
         "recibido": recibido,
         "cuentas_cerradas": cerradas.count(),
         "ventas_genericas": genericas.count(),
+        "entregas_parciales": parciales.count(),
         "medio_recibido": Recepcion.Medio(medios.pop()).label.lower() if len(medios) == 1 else ("varios medios" if medios else ""),
         "por_recibir": por_recibir,
         "cuentas_por_recibir": len(pendientes),
@@ -196,13 +206,18 @@ def barras_por_dia(ventas, desde, hasta, hoy):
     return {"barras": barras, "guias": guias, "promedio": round(total / len(dias)) if dias else 0, "festivos": festivos}
 
 
+def por_entregar(cuenta):
+    """Lo despachado de una cuenta sin recibir, menos lo que ya entregó en parciales."""
+    return max(0, sum(item.total for item in cuenta.despacho.items.all()) - cuenta.abonado)
+
+
 def por_vendedor(ventas, con_pendientes=True):
     """Ventas por vendedor. Con `con_pendientes`, además lo que cada uno debe hoy."""
     pendientes = {}
     cuentas = entregas.pendientes() if con_pendientes else CuentaDia.objects.none()
-    for cuenta in cuentas.select_related("despacho__empleado").prefetch_related("despacho__items"):
+    for cuenta in cuentas.select_related("despacho__empleado").prefetch_related("despacho__items", "partes__abono"):
         datos = pendientes.setdefault(cuenta.despacho.empleado, {"valor": 0, "dias": 0})
-        datos["valor"] += sum(item.total for item in cuenta.despacho.items.all())
+        datos["valor"] += por_entregar(cuenta)
         datos["dias"] += 1
     totales = {}
     for venta in ventas:
@@ -319,10 +334,11 @@ def para_atender(hoy, urls):
     alertas = []
     pendientes = {}
     # Una entrega reabierta no es un repartidor que no ha entregado.
-    for cuenta in entregas.pendientes().filter(recepcion__isnull=True).select_related("despacho__empleado").prefetch_related("despacho__items"):
+    sin_entregar = entregas.pendientes().filter(recepcion__isnull=True).select_related("despacho__empleado")
+    for cuenta in sin_entregar.prefetch_related("despacho__items", "partes__abono"):
         datos = pendientes.setdefault(cuenta.despacho.empleado, {"dias": 0, "valor": 0})
         datos["dias"] += 1
-        datos["valor"] += sum(item.total for item in cuenta.despacho.items.all())
+        datos["valor"] += por_entregar(cuenta)
     for empleado, datos in sorted(pendientes.items(), key=lambda par: -par[1]["dias"]):
         if datos["dias"] >= 2:
             quien = f"{empleado.nombre_pila} ({empleado.apodo})" if empleado.apodo else empleado.nombre_pila

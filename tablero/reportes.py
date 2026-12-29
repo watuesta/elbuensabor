@@ -8,13 +8,14 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from django.db.models import F, Prefetch
+from django.utils import timezone
 
 from core.formato import formato_cop
 from core.permisos import puede
 from finanzas.models import AbonoCaja, Compra, Gasto, MovimientoCaja, PagoNomina
 from finanzas.totales import totales_entre
 from operacion import calculos, entregas
-from operacion.models import ComisionMovimiento, Credito, Despacho, DespachoItem, Recepcion, Venta, VentaItem
+from operacion.models import Abono, ComisionMovimiento, Credito, Despacho, DespachoItem, Recepcion, Venta, VentaItem
 
 from . import kpis
 
@@ -167,12 +168,13 @@ def _cantidad_texto(cantidad):
 def cuentas_recibidas(desde, hasta, hoy):
     columnas = [Columna("Recibido el", FECHA), Columna("Vendedor"), Columna("Días"), Columna("Vendido", PESOS),
                 Columna("Créditos", PESOS), Columna("Ganancia", PESOS),
-                Columna("Créditos anteriores cobrados", PESOS), Columna("Recibido", PESOS),
+                Columna("Créditos anteriores cobrados", PESOS), Columna("Parciales antes del cierre", PESOS),
+                Columna("Recibido al cerrar", PESOS),
                 Columna("Medio"), Columna("Corrección")]
     recepciones = (
         Recepcion.objects.filter(creado_en__date__range=(desde, hasta), reabierta=False)
         .select_related("vendedor")
-        .prefetch_related("cuentas__despacho", "reaperturas")
+        .prefetch_related("cuentas__despacho", "cuentas__partes__abono", "reaperturas")
         .order_by("creado_en")
     )
     filas = []
@@ -182,10 +184,32 @@ def cuentas_recibidas(desde, hasta, hoy):
             r.creado_en.date(), r.vendedor.nombre_con_apodo, ", ".join(f"{c.despacho.fecha:%d/%m}" for c in cuentas),
             sum(c.total_vendido or 0 for c in cuentas), sum(c.total_creditos or 0 for c in cuentas),
             sum(c.comision or 0 for c in cuentas),
-            r.total_creditos_cobrados, r.monto_recibido, r.get_medio_pago_display(),
+            r.total_creditos_cobrados, sum(c.abonado for c in cuentas), r.monto_recibido, r.get_medio_pago_display(),
             " · ".join(x.comentario for x in r.reaperturas.all()),
         ])
-    return Reporte("Cuentas recibidas", "Cada cierre de cuentas en Entregas. Lo recibido incluye los créditos anteriores que el repartidor trajo cobrados.",
+    return Reporte("Cuentas recibidas", "Cada cierre de cuentas en Entregas. Lo recibido al cerrar incluye los créditos anteriores que el repartidor trajo "
+                   "cobrados; las entregas parciales tienen su propio reporte.",
+                   columnas, filas, _fila_totales(filas, columnas))
+
+
+def entregas_parciales(desde, hasta, hoy):
+    columnas = [Columna("Recibido el", FECHA), Columna("Vendedor"), Columna("Cubre"), Columna("Valor", PESOS),
+                Columna("Medio"), Columna("Registró")]
+    abonos = (
+        Abono.objects.filter(creado_en__date__range=(desde, hasta), anulado=False)
+        .select_related("vendedor", "creado_por")
+        .prefetch_related("partes__cuenta__despacho")
+        .order_by("creado_en", "pk")
+    )
+    filas = [
+        [
+            timezone.localtime(a.creado_en).date(), a.vendedor.nombre_con_apodo,
+            ", ".join(f"{p.cuenta.despacho.fecha:%d/%m}" for p in sorted(a.partes.all(), key=lambda p: p.cuenta.despacho.fecha)),
+            a.valor, a.get_medio_pago_display(), str(a.creado_por),
+        ]
+        for a in abonos
+    ]
+    return Reporte("Entregas parciales", "Dinero adelantado de cuentas en Entregas, por el día en que entró. Las anuladas no salen.",
                    columnas, filas, _fila_totales(filas, columnas))
 
 
@@ -333,6 +357,7 @@ REPORTES = [
     TipoReporte("ventas-genericas", "Ventas genéricas", "Ventas", ventas_genericas),
     TipoReporte("despachos", "Despachos", "Operación", despachos),
     TipoReporte("cuentas", "Cuentas recibidas", "Operación", cuentas_recibidas),
+    TipoReporte("parciales", "Entregas parciales", "Operación", entregas_parciales),
     TipoReporte("creditos", "Créditos pendientes", "Operación", creditos_pendientes),
     TipoReporte("comisiones", "Ganancia de repartidores", "Operación", comisiones),
     TipoReporte("resultados", "Estado de resultados", "Finanzas", estado_de_resultados, "finanzas"),
