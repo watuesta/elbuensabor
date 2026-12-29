@@ -164,7 +164,7 @@ más). El zoom con dos dedos sigue disponible.
 
 ## Menú
 
-- Sidebar en escritorio, rail de íconos en tablet y cajón en móvil (`templates/base.html`).
+- Sidebar en escritorio, rail de íconos con su nombre debajo en tablet y cajón en móvil (`templates/base.html`).
 - **Operación, Gestión y Finanzas se pliegan** con su título para ahorrar espacio (`GRUPOS_PLEGABLES`
   en `core/permisos.py`). Plegado muestra cuántas vistas guarda y un punto si ahí está la página
   actual. El navegador recuerda lo plegado, y el grupo de la página actual siempre abre.
@@ -343,7 +343,7 @@ e Info en el Calendario.
 - Agregar registros es rápido: Enter para agregar, el foco vuelve al buscador, chips de frecuentes y
   stepper de cantidad.
 - Todo lo que se crea o edita guarda quién y cuándo, y la interfaz lo muestra («Registrado por Will · Super admin»).
-- Responsive: escritorio (≥1200, menú lateral), tablet (768–1199, riel de íconos) y móvil (<768, barra
+- Responsive: escritorio (≥1200, menú lateral), tablet (768–1199, riel de íconos con su nombre) y móvil (<768, barra
   superior y menú) son la misma plantilla adaptada. Objetivos táctiles de 44 px o más en móvil.
 - Los estados nunca se distinguen solo por color: siempre llevan texto.
 - Colores y tipografía (Montserrat) salen de las variables de `static/css/tokens.css`.

@@ -55,10 +55,10 @@
 
   /* Layout */
   --sidebar:  264px;   /* desktop */
-  --rail:      84px;   /* tablet */
+  --rail:      96px;   /* tablet */
 }
 
 /* Breakpoints del mockup
    móvil  < 768px    barra superior + menú hamburguesa, listas en tarjetas, modales como bottom sheet
-   tablet 768–1199   rail de iconos, una columna principal
+   tablet 768–1199   rail de iconos con nombre, una columna principal
    desktop ≥ 1200    sidebar completo, formularios laterales, grids de 2–3 columnas */
