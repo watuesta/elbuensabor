@@ -1,0 +1,402 @@
+{
+ "calendario/asignar": [
+  910,
+  121
+ ],
+ "calendario/cancelar": [
+  492,
+  331
+ ],
+ "calendario/formulario": [
+  752,
+  871
+ ],
+ "calendario/formulario-celular": [
+  390,
+  776
+ ],
+ "calendario/formulario-info": [
+  752,
+  850
+ ],
+ "calendario/formulario-info-celular": [
+  390,
+  776
+ ],
+ "calendario/lista": [
+  968,
+  620
+ ],
+ "calendario/lista-info": [
+  968,
+  620
+ ],
+ "calendario/mes": [
+  968,
+  788
+ ],
+ "calendario/mes-celular": [
+  374,
+  450
+ ],
+ "calendario/mes-info": [
+  968,
+  788
+ ],
+ "calendario/mes-info-celular": [
+  374,
+  450
+ ],
+ "calendario/programar": [
+  968,
+  91
+ ],
+ "calendario/programar-animacion": [
+  960,
+  790
+ ],
+ "calendario/programar-info": [
+  968,
+  91
+ ],
+ "calendario/programar-info-animacion": [
+  960,
+  790
+ ],
+ "clientes/direccion": [
+  712,
+  589
+ ],
+ "clientes/formulario": [
+  752,
+  1084
+ ],
+ "clientes/lista": [
+  968,
+  475
+ ],
+ "compras/formulario": [
+  752,
+  716
+ ],
+ "compras/lista": [
+  968,
+  560
+ ],
+ "compras/pagar": [
+  922,
+  200
+ ],
+ "compras/por-pagar": [
+  712,
+  243
+ ],
+ "despachos/agregar": [
+  968,
+  233
+ ],
+ "despachos/despachar": [
+  968,
+  139
+ ],
+ "despachos/despachar-animacion": [
+  960,
+  790
+ ],
+ "despachos/editar": [
+  752,
+  782
+ ],
+ "despachos/empleado": [
+  379,
+  287
+ ],
+ "despachos/lista": [
+  968,
+  407
+ ],
+ "despachos/salido": [
+  968,
+  225
+ ],
+ "empleados/formulario": [
+  752,
+  773
+ ],
+ "empleados/lista": [
+  968,
+  560
+ ],
+ "en-reparto/agregar-credito": [
+  570,
+  433
+ ],
+ "en-reparto/agregar-credito-animacion": [
+  960,
+  790
+ ],
+ "en-reparto/agregar-credito-celular": [
+  390,
+  497
+ ],
+ "en-reparto/agregar-credito-info": [
+  570,
+  433
+ ],
+ "en-reparto/agregar-credito-info-celular": [
+  390,
+  449
+ ],
+ "en-reparto/cobrar": [
+  930,
+  161
+ ],
+ "en-reparto/credito": [
+  752,
+  871
+ ],
+ "en-reparto/credito-info": [
+  752,
+  785
+ ],
+ "en-reparto/tarjetas": [
+  1128,
+  549
+ ],
+ "en-reparto/tarjetas-celular": [
+  390,
+  598
+ ],
+ "en-reparto/tarjetas-info": [
+  1128,
+  549
+ ],
+ "en-reparto/tarjetas-info-celular": [
+  390,
+  550
+ ],
+ "entregas/anteriores": [
+  414,
+  350
+ ],
+ "entregas/aviso-dias": [
+  1128,
+  98
+ ],
+ "entregas/confirmar": [
+  492,
+  331
+ ],
+ "entregas/creditos": [
+  676,
+  361
+ ],
+ "entregas/cuentas": [
+  1128,
+  302
+ ],
+ "entregas/cuentas-celular": [
+  374,
+  383
+ ],
+ "entregas/devoluciones": [
+  676,
+  513
+ ],
+ "entregas/devoluciones-celular": [
+  374,
+  642
+ ],
+ "entregas/estado": [
+  792,
+  797
+ ],
+ "entregas/juntos": [
+  676,
+  565
+ ],
+ "entregas/por-cobrar": [
+  676,
+  237
+ ],
+ "entregas/reabrir": [
+  752,
+  571
+ ],
+ "entregas/recibir": [
+  464,
+  666
+ ],
+ "entregas/recibir-animacion": [
+  960,
+  682
+ ],
+ "entregas/recibir-celular": [
+  374,
+  688
+ ],
+ "gastos/formulario": [
+  752,
+  731
+ ],
+ "gastos/lista": [
+  968,
+  560
+ ],
+ "gastos/pagar": [
+  922,
+  200
+ ],
+ "gastos/por-pagar": [
+  712,
+  243
+ ],
+ "movimientos-caja/ahorro": [
+  968,
+  620
+ ],
+ "movimientos-caja/cerrar": [
+  752,
+  487
+ ],
+ "movimientos-caja/cuotas": [
+  968,
+  663
+ ],
+ "movimientos-caja/formulario": [
+  752,
+  758
+ ],
+ "movimientos-caja/inversion": [
+  968,
+  302
+ ],
+ "movimientos-caja/lista": [
+  968,
+  560
+ ],
+ "movimientos-caja/prestamo": [
+  752,
+  998
+ ],
+ "nomina/formulario": [
+  752,
+  712
+ ],
+ "nomina/lista": [
+  968,
+  560
+ ],
+ "nomina/lista-animacion": [
+  960,
+  790
+ ],
+ "nomina/prestamo": [
+  712,
+  270
+ ],
+ "primeros-pasos/buscador": [
+  712,
+  220
+ ],
+ "primeros-pasos/ingresar": [
+  396,
+  402
+ ],
+ "primeros-pasos/menu": [
+  256,
+  316
+ ],
+ "primeros-pasos/menu-celular": [
+  300,
+  420
+ ],
+ "primeros-pasos/usuario": [
+  292,
+  249
+ ],
+ "primeros-pasos/usuario-celular": [
+  292,
+  254
+ ],
+ "productos/formulario": [
+  752,
+  494
+ ],
+ "productos/lista": [
+  968,
+  501
+ ],
+ "proveedores/formulario": [
+  752,
+  443
+ ],
+ "proveedores/lista": [
+  968,
+  560
+ ],
+ "reportes/descargar": [
+  425,
+  80
+ ],
+ "reportes/elegir": [
+  968,
+  640
+ ],
+ "reportes/finanzas": [
+  968,
+  729
+ ],
+ "resumen/atender": [
+  330,
+  560
+ ],
+ "resumen/numeros": [
+  330,
+  518
+ ],
+ "resumen/periodo": [
+  592,
+  86
+ ],
+ "resumen/tarjetas": [
+  968,
+  212
+ ],
+ "usuarios/acciones": [
+  910,
+  85
+ ],
+ "usuarios/enlace": [
+  968,
+  175
+ ],
+ "usuarios/formulario": [
+  752,
+  489
+ ],
+ "usuarios/lista": [
+  968,
+  560
+ ],
+ "usuarios/roles": [
+  968,
+  213
+ ],
+ "ventas/anular": [
+  752,
+  762
+ ],
+ "ventas/formulario": [
+  752,
+  878
+ ],
+ "ventas/nueva": [
+  968,
+  208
+ ],
+ "ventas/nueva-animacion": [
+  960,
+  790
+ ]
+}
