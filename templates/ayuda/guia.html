@@ -7,7 +7,10 @@
 
 {% block encabezado %}
   <header class="ayuda-cabeza">
-    <a class="ayuda-cabeza__volver" href="{% url 'ayuda' %}">{% icono "izquierda" %}Todas las guías</a>
+    <div class="ayuda-cabeza__arriba">
+      <a class="ayuda-cabeza__volver" href="{% url 'ayuda' %}">{% icono "izquierda" %}Todas las guías</a>
+      {% include "ayuda/_buscador.html" %}
+    </div>
     <h1 class="ayuda-cabeza__titulo">{{ guia.titulo }}</h1>
     <p class="ayuda-cabeza__resumen">{{ guia.resumen }}</p>
     {% if guia.entrada %}<a class="boton boton--borde" href="{% url guia.entrada.url_name %}">{% icono guia.vista %}Ir a {{ guia.titulo }}</a>{% endif %}

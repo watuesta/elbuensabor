@@ -2046,6 +2046,28 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
 .ayuda-modulo__textos { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px; line-height: 1.5; color: var(--texto-suave); }
 .ayuda-modulo__textos b { font-size: 16px; line-height: 1.3; color: var(--texto); }
 
+/* Buscador: grande en la portada; en las guías, compacto junto a «Todas las guías». */
+.ayuda-buscador {
+  display: flex; align-items: center; gap: 10px; width: 100%; max-width: 680px; height: 56px; margin: 0; padding: 0 8px 0 16px;
+  border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio); background: var(--superficie); color: var(--vinotinto);
+}
+.ayuda-buscador:focus-within { border-color: var(--vinotinto); box-shadow: var(--foco); }
+.ayuda-buscador input { flex: 1 1 0; min-width: 0; height: 100%; border: none; outline: none; background: transparent; font: 500 16px var(--fuente-texto); color: var(--texto); }
+.ayuda-buscador input::placeholder { color: var(--texto-suave); }
+.ayuda-buscador .boton { flex: none; }
+.ayuda-resultados__cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; max-width: 820px; overflow-wrap: anywhere; }
+.ayuda-resultados__cabeza a { font-size: 14px; font-weight: 600; }
+.ayuda-resultados { max-width: 820px; margin: 0; padding: 0; list-style: none; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-lg); overflow: hidden; }
+.ayuda-resultados li + li { border-top: 1px solid var(--borde); }
+.ayuda-resultado { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; color: var(--texto); text-decoration: none; }
+.ayuda-resultado:hover { background: var(--fondo); color: var(--texto); }
+.ayuda-resultado:focus-visible { outline-offset: -3px; }
+.ayuda-resultado mark { background: var(--crema); color: var(--vinotinto-900); border-radius: 3px; }
+.ayuda-resultado__guia { font-size: 13px; font-weight: 600; color: var(--vinotinto); }
+.ayuda-sin-resultados { max-width: 68ch; margin: 0; font-size: 15px; line-height: 1.6; color: var(--texto-suave); }
+.ayuda-cabeza__arriba { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; width: 100%; max-width: 1100px; }
+.ayuda-cabeza__arriba .ayuda-buscador { width: 380px; max-width: 100%; height: 48px; }
+
 .ayuda-cabeza { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .ayuda-cabeza__volver { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 14px; font-weight: 600; text-decoration: none; }
 .ayuda-cabeza__volver:hover { text-decoration: underline; }
@@ -2095,6 +2117,7 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
   .ayuda-inicio { flex-direction: column; align-items: flex-start; padding: 20px; }
   .ayuda-grupo__lista { grid-template-columns: minmax(0, 1fr); }
   .ayuda-cabeza__titulo { font-size: 26px; }
+  .ayuda-cabeza__arriba .ayuda-buscador { width: 100%; }
   .ayuda-indice-guia a { display: flex; align-items: center; min-height: 44px; }
   .ayuda-tarea { padding: 20px 16px; }
   .ayuda-tarea__titulo { font-size: 20px; }
@@ -2104,4 +2127,4 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
   .ayuda-captura { margin-left: -42px; }
   .ayuda-captura--celular .ayuda-captura__imagen { --w: var(--ancho-celular); --h: var(--alto-celular); align-self: center; }
 }
-@media print { .ayuda-indice-guia, .ayuda-vecinas, .ayuda-captura__boton { display: none; } }
+@media print { .ayuda-buscador, .ayuda-indice-guia, .ayuda-vecinas, .ayuda-captura__boton { display: none; } }
