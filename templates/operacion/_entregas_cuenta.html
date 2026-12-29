@@ -12,6 +12,8 @@
             <span class="pastilla pastilla--recibida">{% icono "check" %}Recibida</span>
           {% elif cuenta.reabierta %}
             <span class="pastilla pastilla--borde">Reabierta</span>
+          {% elif abonado %}
+            <span class="pastilla pastilla--arepas">Entrega parcial{% if cuenta.dias > 0 %} · {{ cuenta.dias|antiguedad|lower }}{% endif %}</span>
           {% elif cuenta.estado == "EN_PROCESO" %}
             <span class="pastilla pastilla--arepas">En proceso{% if cuenta.dias > 0 %} · {{ cuenta.dias|antiguedad|lower }}{% endif %}</span>
           {% else %}
@@ -152,6 +154,8 @@
                 hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">{% icono "mas" %}Agregar crédito</button>
       {% endif %}
     </section>
+
+    {% include "operacion/_entregas_parciales.html" %}
   </div>
 
   {# ───── 3. Recibir el dinero ───── #}
@@ -175,6 +179,7 @@
               <div class="ganancia-cierre__linea"><span>Se la quedó de lo cobrado</span><b class="dinero">{{ ganancia_hoy|cop }}</b></div>
               {% if ganancia_acumulada %}<div class="ganancia-cierre__linea"><span>Quedó acumulada para pagarle después</span><b class="dinero">{{ ganancia_acumulada|cop }}</b></div>{% endif %}
             </div>
+            {% if abonado %}<div class="cierre__linea cierre__linea--suma"><span>Entregado antes en parciales</span><b class="dinero dinero--linea">{{ abonado|cop }}</b></div>{% endif %}
             <div class="cierre__total"><span>{% if recibidas_juntas %}Saldo de este día{% else %}Debía entregar{% endif %}</span><b class="dinero dinero--destacado">{{ cuenta.dinero_esperado|cop }}</b></div>
             {% if recibidas_juntas %}<p class="cierre__nota">Se recibió junto con otros días: lo que entregó y su ganancia se calcularon sobre el total cobrado.</p>{% endif %}
           </div>
@@ -185,7 +190,7 @@
                 <ul>{% for c in cobrados_en_entrega %}<li><span>{{ c.cliente.nombre_completo }} · {{ c.cuenta.despacho.fecha|date:"j b" }}</span><span>{{ c.valor|cop }}</span></li>{% endfor %}</ul>
               </div>
             {% endif %}
-            <p class="cierre__dato"><span>Recibido</span><b class="dinero dinero--linea">{{ cuenta.recepcion.monto_recibido|cop }}</b></p>
+            <p class="cierre__dato"><span>Recibido{% if abonado %} al cerrar{% endif %}</span><b class="dinero dinero--linea">{{ cuenta.recepcion.monto_recibido|cop }}</b></p>
             <p class="cierre__dato"><span>Medio de pago</span><b>{{ cuenta.recepcion.get_medio_pago_display }}{% if cuenta.recepcion.medio_pago == "MIXTO" %} ({{ cuenta.recepcion.monto_efectivo|cop }} efectivo · {{ cuenta.recepcion.monto_transferencia|cop }} transferencia){% endif %}</b></p>
             {% if cuenta.recepcion.diferencia %}{# Solo entregas anteriores, de cuando se escribía el monto. #}
               <div class="diferencia">
@@ -214,7 +219,7 @@
               {% include "operacion/_confirmar_recibir.html" with nombre=cuenta.empleado.nombre_pila %}>
           {% csrf_token %}
           <input type="hidden" name="cuentas" value="{{ cuenta.pk }}">
-          {% include "operacion/_entregas_cierre.html" with etiqueta_boton="Recibir cuenta del" fecha_boton=cuenta.fecha n_creditos=creditos|length porcentaje_texto=t.porcentaje|porcentaje %}
+          {% include "operacion/_entregas_cierre.html" with etiqueta_boton="Recibir cuenta del" fecha_boton=cuenta.fecha n_creditos=creditos|length porcentaje_texto=t.porcentaje|porcentaje abono_vendedor=cuenta.empleado abono_cuenta=cuenta %}
         </form>
       {% endif %}
     </aside>

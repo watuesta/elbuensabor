@@ -1,4 +1,4 @@
-{% load formato %}
+{% load formato entregas %}
 {# Paso «Recibir el dinero», compartido (un día o varios juntos). Vista previa con Alpine (cierreCuenta); el servidor recalcula al recibir. #}
 <div class="cierre__resumen">
   <div class="cierre__lineas">
@@ -46,8 +46,11 @@
     <div class="cierre__linea cierre__linea--suma" x-show="cobrosAnteriores > 0" x-cloak><span>Créditos anteriores que trae (<span x-text="nCobros"></span>)</span><b class="dinero dinero--linea" x-text="'+' + pesos(cobrosAnteriores)"></b></div>
   {% endif %}
 
-  <div class="cierre__total"><span>Debe entregar</span><b class="dinero dinero--destacado" x-text="pesos(aRecibir)"></b></div>
-  {% if corrigiendo %}<p class="cierre__nota">La vez anterior recibiste <b>{{ corrigiendo.recepcion.monto_recibido|cop }}</b>.</p>{% endif %}
+  {% if abonado %}<div class="cierre__linea cierre__linea--suma"><span>Ya entregó en parciales</span><b class="dinero dinero--linea">−{{ abonado|cop }}</b></div>{% endif %}
+
+  <div class="cierre__total"><span>{% if abonado %}Falta por entregar{% else %}Debe entregar{% endif %}</span><b class="dinero dinero--destacado" x-text="pesos(aRecibir)"></b></div>
+  {% if abonado %}<p class="alerta alerta--error" role="status" x-show="aRecibir < 0" x-cloak>Ya entregó más de lo que ahora debe. {{ salidas_exceso }}</p>{% endif %}
+  {% if corrigiendo %}<p class="cierre__nota">La vez anterior recibiste <b>{{ corrigiendo.recepcion.monto_recibido|cop }}</b> al cerrar.</p>{% endif %}
 </div>
 
 <div class="cierre__recibido">
@@ -73,4 +76,9 @@
     <p class="campo__error" x-show="mixtoDescuadrado" x-text="'Efectivo + transferencia suman ' + pesos(aNumero(efectivo) + aNumero(transferencia)) + '; deben sumar lo que debe entregar.'"></p>
   </div>
   <button type="submit" class="boton cierre__boton">{{ etiqueta_boton }}{% if fecha_boton %} {{ fecha_boton|date:"j b" }}{% endif %}</button>
+  {% if puede_abonar %}
+    <button type="button" class="boton boton--borde cierre__parcial"
+            hx-get="{% url 'abono_registrar' abono_vendedor.pk %}?{% if abono_cuenta %}cuenta={{ abono_cuenta.pk }}&{% endif %}volver={% entregas_volver nav %}"
+            hx-include="[name^='devuelto_']" data-solo-cambios hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">Registrar entrega parcial</button>
+  {% endif %}
 </div>

@@ -52,6 +52,8 @@
         </table>
       </div>
     </section>
+
+    {% include "operacion/_entregas_parciales.html" %}
   </div>
 
   {% if puede_recibir %}
@@ -64,7 +66,7 @@
             {% include "operacion/_confirmar_recibir.html" with nombre=primera.empleado.nombre_pila dias=juntas|length %}>
         {% csrf_token %}
         {% for c, t in juntas %}<input type="hidden" name="cuentas" value="{{ c.pk }}">{% endfor %}
-        {% include "operacion/_entregas_cierre.html" with etiqueta_boton=etiqueta_juntos n_creditos=juntas_creditos_n porcentaje_texto=juntas_porcentajes_texto %}
+        {% include "operacion/_entregas_cierre.html" with etiqueta_boton=etiqueta_juntos n_creditos=juntas_creditos_n porcentaje_texto=juntas_porcentajes_texto abono_vendedor=primera.empleado %}
       </form>
     </aside>
   {% endif %}

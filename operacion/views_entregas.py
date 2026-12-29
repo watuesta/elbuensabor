@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Case, Exists, F, OuterRef, Prefetch, Q, Sum, When
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -20,7 +21,7 @@ from core.popups import redirigir
 from personas.models import Empleado
 
 from . import entregas as servicio
-from .models import ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Reapertura, Recepcion
+from .models import Abono, AbonoDia, ComisionMovimiento, CuentaDia, Credito, Despacho, DespachoItem, Reapertura, Recepcion
 from .views import es_htmx, leer_fecha, mensajes_de, pk_o_none, render_popup, volver_seguro
 
 DIAS_TIRA = 5
@@ -92,9 +93,10 @@ def avisar(request, error):
 def cuentas_base():
     items = Prefetch("despacho__items", queryset=DespachoItem.objects.select_related("producto", "creado_por").order_by("pk"))
     creditos = Prefetch("creditos", queryset=Credito.objects.select_related("cliente", "pagado_por", "cobrado_en").order_by("fecha", "pk"))
+    partes = Prefetch("partes", queryset=AbonoDia.objects.select_related("abono"))
     return CuentaDia.objects.select_related(
         "despacho__empleado", "recepcion__creado_por", "actualizado_por"
-    ).prefetch_related(items, creditos)
+    ).prefetch_related(items, creditos, partes)
 
 
 def con_datos(cuenta, hoy):
@@ -104,7 +106,16 @@ def con_datos(cuenta, hoy):
     cuenta.n_productos = len(items)
     cuenta.dias = (hoy - cuenta.fecha).days
     cuenta.n_creditos = len(cuenta.creditos.all())
+    # Lo que falta por entregar solo se calcula (y se muestra) si ya entregó una parte.
+    if cuenta.abonado and not cuenta.recibida:
+        a_recibir = servicio.totales(cuenta).dinero_a_recibir(CuentaDia.ModoComision.PAGAR_HOY)
+        cuenta.falta = max(0, a_recibir - cuenta.abonado)
     return cuenta
+
+
+def sin_entregar(cuentas):
+    """Lo despachado que falta por recibir: sin lo que ya se entregó en parciales."""
+    return sum(max(0, c.despachado - c.abonado) for c in cuentas)
 
 
 def agrupar(cuentas):
@@ -117,7 +128,7 @@ def agrupar(cuentas):
     for grupo in lista:
         grupo["cuentas"].sort(key=lambda c: c.fecha)
         sin_recibir = [c for c in grupo["cuentas"] if not c.recibida]
-        grupo["total"] = sum(c.despachado for c in sin_recibir)
+        grupo["total"] = sin_entregar(sin_recibir)
         grupo["n_pendientes"] = len(sin_recibir)
         grupo["n_creditos"] = sum(c.n_creditos for c in grupo["cuentas"])
     lista.sort(key=lambda g: (g["cuentas"][0].fecha, g["empleado"].nombre_completo))
@@ -230,11 +241,11 @@ def render_entregas(request, cierre=None):
         "n_del_dia": len(del_dia),
         "n_todo": len(listas["todo"]),
         "n_otros_dias": sum(1 for c in listas["todo"] if c.fecha != fecha),
-        "total_dia": sum(c.despachado for c in listas["dia"]),
+        "total_dia": sin_entregar(listas["dia"]),
         "vendedor_filtro": vendedor_filtro,
         "grupos": grupos,
         "alertas": alertas,
-        "total_pendiente": sum(c.despachado for c in listas["todo"]),
+        "total_pendiente": sin_entregar(listas["todo"]),
         "consulta": consulta(**nav, fijar_fecha=True),
         "nav": nav,
         "creditos_por_cobrar": Credito.objects.filter(pagado=False).select_related("cliente", "vendedor", "cuenta__despacho").order_by("fecha", "pk"),
@@ -245,6 +256,7 @@ def render_entregas(request, cierre=None):
         "puede_editar_credito": puede(request.user, "creditos", "editar"),
         "puede_cobrar": puede(request.user, "creditos", "cobrar"),
         "puede_pagar_comision": puede(request.user, "entregas", "pagar_comision"),
+        "puede_anular_abono": puede(request.user, "entregas", "anular_abono"),
         "puede_crear_cliente": puede(request.user, "clientes", "crear_rapido"),
         "medios": Recepcion.Medio.choices,
     }
@@ -254,7 +266,7 @@ def render_entregas(request, cierre=None):
     contexto["puede_reabrir"] = puede(request.user, "entregas", "reabrir")
     contexto["corrigiendo"] = corrigiendo
     if corrigiendo:
-        for permiso in ("puede_recibir", "puede_credito", "puede_editar_credito", "puede_cobrar"):
+        for permiso in ("puede_recibir", "puede_credito", "puede_editar_credito", "puede_cobrar", "puede_anular_abono"):
             contexto[permiso] = contexto[permiso] and contexto["puede_reabrir"]
         cierre = cierre or cierre_anterior(corrigiendo)
     actual = juntas[0] if juntas else seleccion
@@ -355,6 +367,33 @@ def creditos_anteriores(vendedor, cuentas, cierre):
     }
 
 
+def datos_de_abonos(cuentas):
+    """Lo que las parciales agregan al detalle. El botón depende de lo que debe entre todos sus días, no
+    solo en la cuenta que se ve."""
+    abonado = sum(c.abonado for c in cuentas)
+    abierta = not any(c.recibida or c.reabierta for c in cuentas)
+    return {
+        "abonado": abonado,
+        "abonos": abonos_de(cuentas),
+        "puede_abonar": abierta and servicio.dias_por_abonar(cuentas[0].empleado)[1] > 0,
+        "salidas_exceso": servicio.salidas_de_un_exceso(cuentas) if abonado and not cuentas[0].recibida else "",
+    }
+
+
+def abonos_de(cuentas):
+    """Las entregas parciales (también las anuladas) que cubren alguna de estas cuentas, con sus días."""
+    partes = Prefetch("partes", queryset=AbonoDia.objects.select_related("cuenta__despacho").order_by("cuenta__despacho__fecha"))
+    abonos = list(
+        Abono.objects.filter(pk__in=AbonoDia.objects.filter(cuenta__in=cuentas).values("abono"), vendedor=cuentas[0].empleado)
+        .select_related("creado_por", "anulado_por")
+        .prefetch_related(partes)
+    )
+    for abono in abonos:
+        # Si alguno de sus días ya se recibió, anularlo descuadraría esa entrega.
+        abono.cerrado = any(parte.cuenta.recibida for parte in abono.partes.all())
+    return abonos
+
+
 def detalle_cuenta(cuenta, cierre):
     t = servicio.totales(cuenta)
     cierre = datos_cierre(cierre)
@@ -365,7 +404,8 @@ def detalle_cuenta(cuenta, cierre):
         "creditos": cuenta.creditos.prefetch_related("items__item__producto"),
         "t": t,
         "cierre": cierre,
-        "cierre_js": {"cuentas": [cuenta_js(cuenta, t)], **cierre, **_js_anteriores(anteriores)},
+        "cierre_js": {"cuentas": [cuenta_js(cuenta, t)], **cierre, "abonado": cuenta.abonado, **_js_anteriores(anteriores)},
+        **datos_de_abonos([cuenta]),
         **anteriores,
         "a_recibir_pagando": t.dinero_a_recibir(CuentaDia.ModoComision.PAGAR_HOY),
         # Cuenta recibida: qué parte de su ganancia se quedó ese día y cuál quedó acumulada.
@@ -393,7 +433,9 @@ def detalle_juntos(cuentas, cierre):
     filas = [(cuenta, servicio.totales(cuenta)) for cuenta in cuentas]
     cierre = datos_cierre(cierre)
     anteriores = creditos_anteriores(cuentas[0].empleado, cuentas, cierre)
+    abonado = sum(c.abonado for c in cuentas)
     return {
+        **datos_de_abonos(cuentas),
         "juntas": filas,
         "juntas_vendido": sum(t.vendido for _, t in filas),
         "juntas_creditos": sum(t.creditos for _, t in filas),
@@ -403,7 +445,7 @@ def detalle_juntos(cuentas, cierre):
         "etiqueta_juntos": f"Recibir los {len(filas)} días",
         "cobrados": cobrados_antes(c for c, _ in filas),
         "cierre": cierre,
-        "cierre_js": {"cuentas": [cuenta_js(c, t) for c, t in filas], **cierre, **_js_anteriores(anteriores)},
+        "cierre_js": {"cuentas": [cuenta_js(c, t) for c, t in filas], **cierre, "abonado": abonado, **_js_anteriores(anteriores)},
         **anteriores,
     }
 
@@ -437,7 +479,7 @@ def estado_de_cuenta(vendedor, hoy):
     return {
         "estado_pagos": pagos,
         "estado_dias": dias,
-        "estado_por_recibir": sum(c.despachado for c in sin_recibir),
+        "estado_por_recibir": sin_entregar(sin_recibir),
         "estado_n_por_recibir": len(sin_recibir),
         "estado_creditos": creditos,
         "estado_creditos_total": sum(c.valor for c in creditos),
@@ -503,6 +545,99 @@ def quitar_credito(request, pk):
     except ValidationError as error:
         avisar(request, error)
     return volver_a(request, cuenta=credito.cuenta_id)
+
+
+def _leer_abono(request, vendedor):
+    """Lo escrito en el popup, con los nombres que espera registrar_abono."""
+    datos = request.POST
+    medio = datos.get("medio", "")
+    efectivo = transferencia = 0
+    if medio == Recepcion.Medio.MIXTO:
+        efectivo = servicio.leer_pesos(datos.get("efectivo"), "lo recibido en efectivo")
+        transferencia = servicio.leer_pesos(datos.get("transferencia"), "lo recibido por transferencia")
+    valor = servicio.leer_pesos(datos.get("valor"), "el valor que entrega")
+    visto = int(datos["visto"]) if re.fullmatch(r"[0-9]{1,12}", datos.get("visto", "")) else None
+    return {
+        "vendedor": vendedor, "valor": valor, "medio": medio, "usuario": request.user,
+        "efectivo": efectivo, "transferencia": transferencia, "visto": visto,
+    }
+
+
+def _ir_a(request, destino):
+    if es_htmx(request):
+        respuesta = HttpResponse()
+        respuesta["HX-Redirect"] = destino
+        return respuesta
+    return redirect(destino)
+
+
+@requiere_permiso("entregas", "recibir")
+def registrar_abono(request, empleado):
+    """Popup «Entrega parcial». Lleva las devoluciones escritas en la cuenta que se estaba viendo."""
+    vendedor = get_object_or_404(Empleado, pk=empleado)
+    volver = volver_seguro(request, request.POST.get("volver") or request.GET.get("volver"), reverse("entregas"))
+    datos = request.POST if request.method == "POST" else request.GET
+    pk = pk_o_none(datos.get("cuenta"))
+    cuenta = CuentaDia.objects.filter(pk=pk, despacho__empleado=vendedor, despacho__estado=Despacho.Estado.EN_REPARTO).first() if pk else None
+    campos = [(c, v) for c, v in datos.items() if c.startswith("devuelto_") and c[9:].isdigit()] if cuenta else []
+    errores = []
+    if request.method == "POST":
+        try:
+            with transaction.atomic():
+                if campos:
+                    _guardar_devoluciones_del_post(request, cuenta)
+                abono = servicio.registrar_abono(**_leer_abono(request, vendedor))
+            messages.success(request, f"Entrega parcial de {vendedor}: {servicio.formato_cop(abono.valor)}. La cuenta sigue abierta.")
+            return _ir_a(request, volver)
+        except ValidationError as error:
+            errores = mensajes_de(error)
+    # Vista previa con las devoluciones escritas, sin dejarlas guardadas.
+    with transaction.atomic():
+        if campos:
+            try:
+                with transaction.atomic():
+                    servicio.guardar_devoluciones(cuenta, servicio.leer_devueltos(dict(campos)), request.user)
+            except ValidationError as error:
+                errores = errores or mensajes_de(error)
+        dias, falta = servicio.dias_por_abonar(vendedor)
+        transaction.set_rollback(True)
+    contexto = {
+        "vendedor": vendedor,
+        "cuenta": cuenta,
+        "campos_devueltos": campos,
+        "falta": falta,
+        "dias_js": [{"fecha": date_format(c.fecha, "D j b").capitalize(), "falta": debe} for c, debe in dias if debe],
+        "valor": datos.get("valor", ""),
+        "medio": datos.get("medio") or Recepcion.Medio.EFECTIVO,
+        "efectivo": datos.get("efectivo", ""),
+        "transferencia": datos.get("transferencia", ""),
+        "medios": Recepcion.Medio.choices,
+        "errores": errores,
+        "volver": volver,
+    }
+    return render_popup(request, "operacion/abono.html", contexto)
+
+
+@requiere_permiso("entregas", "anular_abono")
+def anular_abono(request, pk):
+    abono = get_object_or_404(Abono.objects.select_related("vendedor", "creado_por"), pk=pk)
+    volver = volver_seguro(request, request.POST.get("volver") or request.GET.get("volver"), reverse("entregas"))
+    errores = []
+    if request.method == "POST":
+        try:
+            servicio.anular_abono(abono, request.POST.get("motivo"), request.user)
+            messages.success(request, f"Entrega parcial de {servicio.formato_cop(abono.valor)} anulada.")
+            return _ir_a(request, volver)
+        except ValidationError as error:
+            errores = mensajes_de(error)
+    contexto = {
+        "abono": abono,
+        "motivo": request.POST.get("motivo", ""),
+        "largo_motivo": servicio.LARGO_MOTIVO_ANULACION,
+        "errores": errores,
+        "volver": volver,
+    }
+    return render_popup(request, "operacion/anular_abono.html", contexto)
 
 
 @require_POST

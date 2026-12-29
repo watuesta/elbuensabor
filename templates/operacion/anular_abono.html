@@ -1,0 +1,27 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}Anular entrega parcial{% endblock %}
+{% block modal_subtitulo %}{{ abono.vendedor.nombre_con_apodo }} · {{ abono.creado_en|date:"j b Y" }}{% endblock %}
+{% block contenido_modal %}
+<form method="post" class="modal__form" novalidate action="{{ request.path }}"
+      hx-post="{{ request.path }}" hx-target="#modal" hx-swap="innerHTML" hx-disabled-elt="find [type=submit]" @input="cambios = true">
+  {% csrf_token %}
+  <input type="hidden" name="volver" value="{{ volver }}">
+  <div class="modal__cuerpo">
+    {% if errores %}<p class="alerta alerta--error" role="alert">{{ errores|join:" " }}</p>{% endif %}
+    <div class="totales">
+      <div class="totales__fila"><span>Registró</span><b>{{ abono.creado_por }}</b></div>
+      <div class="totales__fila totales__fila--fuerte"><span>Valor</span><b><span class="dinero dinero--total">{{ abono.valor|cop }}</span> · {{ abono.get_medio_pago_display|lower }}</b></div>
+    </div>
+    <div class="campo{% if errores %} campo--error{% endif %}">
+      <label class="campo__etiqueta" for="motivo-anular">¿Por qué se anula?<span class="obligatorio" aria-hidden="true">*</span></label>
+      <input id="motivo-anular" type="text" name="motivo" maxlength="{{ largo_motivo }}" value="{{ motivo }}" autofocus placeholder="Ej.: se escribió mal el valor">
+      <p class="campo__ayuda">Deja de contar como dinero recibido y vuelve a faltar por entregar. El registro queda a la vista.</p>
+    </div>
+  </div>
+  <footer class="modal__pie">
+    <button type="button" class="boton boton--borde" @click="cerrar()">Cancelar</button>
+    <button type="submit" class="boton boton--accion">Anular entrega</button>
+  </footer>
+</form>
+{% endblock %}
