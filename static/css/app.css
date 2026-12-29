@@ -118,6 +118,8 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 0 40px; background: var(--superficie); border-bottom: 1px solid var(--borde);
 }
+/* Con el menú de usuario abierto, la barra pasa por encima de los avisos para que no tapen «Cerrar sesión». */
+.barra:has(.usuario__boton[aria-expanded="true"]) { z-index: 210; }
 .barra__menu, .barra__titulo { display: none; }
 
 .ruta { flex: 1 1 0; min-width: 0; }
