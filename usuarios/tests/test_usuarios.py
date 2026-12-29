@@ -15,8 +15,15 @@ class UsuarioTests(TestCase):
         self.assertEqual(usuario.documento, "1234567")
         self.assertEqual(usuario.email, "will@ejemplo.test")
         self.assertEqual(usuario.firma, "Will · Super admin")
-        self.assertEqual(usuario.inicial, "W")
+        self.assertEqual(usuario.iniciales, "W")
         self.assertFalse(usuario.has_usable_password())
+
+    def test_iniciales(self):
+        casos = {"William Atuesta": "WA", "Juan Carlos Pérez": "JC", "  ana   gómez ": "AG", "Will": "W", "": "1", "   ": "1",
+                 "Pedro - Domicilios": "PD", "Ana (reparto)": "A", "-": "1"}
+        for nombre, iniciales in casos.items():
+            with self.subTest(nombre=nombre):
+                self.assertEqual(Usuario(nombre=nombre, documento="1234567").iniciales, iniciales)
 
     def test_correo_es_opcional(self):
         uno = Usuario.objects.create_user("11111111", nombre="Uno", rol=R.INFO)

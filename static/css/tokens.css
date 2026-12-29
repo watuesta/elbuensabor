@@ -56,6 +56,7 @@
   /* Layout */
   --sidebar:  264px;   /* desktop */
   --rail:      96px;   /* tablet */
+  --barra:     64px;   /* barra superior (72px en móvil) */
 }
 
 /* Breakpoints del mockup

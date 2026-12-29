@@ -26,16 +26,6 @@
 <body data-login-url="{% url 'login' %}" x-data="{ menuAbierto: false }" @keydown.escape.window="menuAbierto = false">
   <a class="saltar" href="#contenido">Ir al contenido</a>
   <div class="app">
-    {# Barra móvil (< 768 px) #}
-    <header class="barra-movil">
-      <button type="button" class="barra-movil__menu" aria-label="Abrir menú"
-              aria-controls="navegacion" :aria-expanded="menuAbierto" @click="menuAbierto = true">
-        {% icono "menu" %}
-      </button>
-      <span class="barra-movil__titulo">{% block titulo_movil %}{{ entrada_actual.etiqueta|default:"El Buen Sabor" }}{% endblock %}</span>
-      <img class="chef" src="{% static 'img/chef-icono.png' %}" alt="El Buen Sabor del Tolima" width="46" height="46">
-    </header>
-
     <div class="velo" x-show="menuAbierto" x-transition.opacity @click="menuAbierto = false" x-cloak></div>
 
     {# Un solo menú: sidebar en desktop, rail de íconos con nombre en tablet, cajón en móvil #}
@@ -75,25 +65,35 @@
           {% endwith %}
         {% endfor %}
       </nav>
-      <div class="tarjeta-usuario">
-        <span class="avatar" aria-hidden="true">{{ user.inicial }}</span>
-        <span class="tarjeta-usuario__datos">
-          <span class="tarjeta-usuario__nombre">{{ user }}</span>
-          <span class="tarjeta-usuario__rol">{{ user.get_rol_display }}</span>
-        </span>
-        <form method="post" action="{% url 'logout' %}" data-confirmar="¿Seguro que deseas cerrar sesión?"
-              data-confirmar-titulo="Cerrar sesión" data-confirmar-boton="Sí, cerrar sesión">
-          {% csrf_token %}
-          <button type="submit" class="tarjeta-usuario__salir" aria-label="Cerrar sesión" title="Cerrar sesión">{% icono "salir" %}<span class="tarjeta-usuario__salir-texto">Cerrar sesión</span></button>
-        </form>
-      </div>
     </aside>
+
+    <div class="principal">
+    {# Barra superior: ruta (título de la vista en móvil) y usuario #}
+    <header class="barra">
+      <button type="button" class="barra__menu" aria-label="Abrir menú"
+              aria-controls="navegacion" :aria-expanded="menuAbierto" @click="menuAbierto = true">
+        {% icono "menu" %}
+      </button>
+      <span class="barra__titulo">{% block titulo_movil %}{{ entrada_actual.etiqueta|default:"El Buen Sabor" }}{% endblock %}</span>
+      <nav class="ruta" aria-label="Ruta">
+        <ol>
+          <li><a class="ruta__inicio" href="{% url 'inicio' %}" aria-label="Inicio">{% icono "inicio" %}</a></li>
+          {% block ruta %}
+            {% if entrada_actual %}
+              {# Inicio no se nombra como grupo: ya es la casita. #}
+              {% if entrada_actual.grupo != "INICIO" %}<li>{{ entrada_actual.miga }}</li>{% endif %}
+              {% block ruta_final %}<li aria-current="page">{{ entrada_actual.etiqueta }}</li>{% endblock %}
+            {% endif %}
+          {% endblock %}
+        </ol>
+      </nav>
+      {% if user.is_authenticated %}{% include "componentes/menu_usuario.html" %}{% endif %}
+    </header>
 
     <main id="contenido" class="contenido">
       {% block encabezado %}
         <header class="encabezado">
           <div>
-            {% if entrada_actual %}<span class="miga">{{ entrada_actual.miga }} / {{ entrada_actual.etiqueta }}</span>{% endif %}
             <h1 class="titulo-vista">{% block titulo_vista %}{{ entrada_actual.etiqueta }}{% endblock %}</h1>
             {% block subtitulo %}{% endblock %}
           </div>
@@ -104,6 +104,7 @@
       <div id="mensajes" class="mensajes">{% if not en_vivo %}{% for mensaje in messages %}<p class="alerta alerta--{{ mensaje.tags }}">{{ mensaje }}</p>{% endfor %}{% endif %}</div>
       {% block contenido %}{% endblock %}
     </main>
+    </div>
   </div>
   {# Los popups (Ver despacho, Editar despacho…) se cargan aquí con HTMX #}
   <div id="modal"></div>

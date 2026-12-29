@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load static formato %}
 {% comment %}El mismo popup como página, para cuando se abre sin JavaScript o en una pestaña nueva.{% endcomment %}
+{% block ruta_final %}<li><a href="{% url entrada_actual.url_name %}">{{ entrada_actual.etiqueta }}</a></li>{% endblock %}
 {% block encabezado %}{% endblock %}
 {% block contenido %}
   <div class="modal modal--pagina" x-data="{ cambios: false, cerrar() { window.location = '{{ volver|escapejs }}' } }">

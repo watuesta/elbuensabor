@@ -2,6 +2,7 @@
 {% load formato %}
 
 {% block titulo_vista %}{{ m }}{% endblock %}
+{% block ruta_final %}<li><a href="{% url 'movimientos_caja' %}?mes={{ m.fecha|date:'Y-m' }}">{{ entrada_actual.etiqueta }}</a></li><li aria-current="page">{{ m }}</li>{% endblock %}
 {% block subtitulo %}<p class="tenue">{{ m.codigo }} · {{ m.fecha|date:"j b Y" }} · {{ m.creado_en|hora_registro:m.fecha }} · {{ m.get_medio_pago_display }}{% if m.nota %} · {{ m.nota }}{% endif %} · Registrado por {{ m.creado_por }}</p>{% endblock %}
 
 {% block acciones %}

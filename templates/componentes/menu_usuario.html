@@ -1,0 +1,27 @@
+{% load formato %}
+{% comment %}
+Usuario con sesión, a la derecha de la barra superior. Es un <details>: abre y deja salir sin JavaScript.
+Con Alpine, además cierra con Esc, con clic o foco fuera. Sigue abierto mientras está la confirmación de
+salida, para que «Volver» devuelva el foco al botón.
+{% endcomment %}
+<details class="usuario" x-data
+         @click.outside="if (!$event.target.closest('#confirmacion')) $el.open = false"
+         @focusin.window="if (!$el.contains($event.target) && !$event.target.closest('#confirmacion')) $el.open = false"
+         @keydown.escape.window="if ($el.open && !document.querySelector('#confirmacion[open]')) { $el.open = false; $refs.boton.focus() }">
+  <summary class="usuario__boton" x-ref="boton" aria-label="Cuenta de {{ user }}">
+    <span class="avatar usuario__avatar" aria-hidden="true">{{ user.iniciales }}</span>
+    <span class="usuario__datos">
+      <span class="usuario__nombre">{{ user }}</span>
+      <span class="usuario__rol">{{ user.get_rol_display }}</span>
+    </span>
+    {% icono "chevron" %}
+  </summary>
+  <div class="usuario__menu">
+    <p class="usuario__ficha"><b>{{ user }}</b><span>{{ user.get_rol_display }}</span></p>
+    <form method="post" action="{% url 'logout' %}" data-confirmar="¿Seguro que deseas cerrar sesión?"
+          data-confirmar-titulo="Cerrar sesión" data-confirmar-boton="Sí, cerrar sesión">
+      {% csrf_token %}
+      <button type="submit" class="usuario__salir">{% icono "salir" %}Cerrar sesión</button>
+    </form>
+  </div>
+</details>

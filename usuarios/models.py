@@ -118,8 +118,11 @@ class Usuario(ConCodigo, AbstractUser):
         return self.pk is not None and self.documento == f"{self.pk:05d}"
 
     @property
-    def inicial(self):
-        return (self.nombre or self.documento)[:1].upper()
+    def iniciales(self):
+        """Primera letra de las dos primeras palabras del nombre: «William Atuesta» -> WA."""
+        # Un guion o un paréntesis suelto no es una inicial: «Pedro - Domicilios» -> PD.
+        letras = [p[0] for p in self.nombre.split() if p[0].isalnum()]
+        return "".join(letras[:2]).upper() or self.documento[:1]
 
     @property
     def firma(self):

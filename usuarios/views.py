@@ -76,7 +76,7 @@ class UsuariosView(CatalogoView):
 def buscar_usuarios(request):
     usuarios = filtrar_por_texto(Usuario.objects.all(), request.GET.get("q", ""), ("nombre", "documento", "email"))
     resultados = [
-        {"id": u.pk, "texto": str(u), "detalle": f"Doc. {u.documento} · {u.get_rol_display()}", "iniciales": u.inicial}
+        {"id": u.pk, "texto": str(u), "detalle": f"Doc. {u.documento} · {u.get_rol_display()}", "iniciales": u.iniciales}
         for u in usuarios[:10]
     ]
     return JsonResponse({"resultados": resultados})
