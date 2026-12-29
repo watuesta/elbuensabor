@@ -181,7 +181,7 @@ def cuentas_recibidas(desde, hasta, hoy):
     for r in recepciones:
         cuentas = sorted(r.cuentas.all(), key=lambda c: c.despacho.fecha)
         filas.append([
-            r.creado_en.date(), r.vendedor.nombre_con_apodo, ", ".join(f"{c.despacho.fecha:%d/%m}" for c in cuentas),
+            timezone.localtime(r.creado_en).date(), r.vendedor.nombre_con_apodo, ", ".join(f"{c.despacho.fecha:%d/%m}" for c in cuentas),
             sum(c.total_vendido or 0 for c in cuentas), sum(c.total_creditos or 0 for c in cuentas),
             sum(c.comision or 0 for c in cuentas),
             r.total_creditos_cobrados, sum(c.abonado for c in cuentas), r.monto_recibido, r.get_medio_pago_display(),

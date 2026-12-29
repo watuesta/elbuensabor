@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.test import TestCase
@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from core.tests.utils import crear_usuario
 from operacion import entregas, servicios, ventas
+from operacion.models import Recepcion
 from operacion.tests.utils import crear_empleado, crear_producto
 from tablero import reportes
 from tablero.views import periodo_reporte
@@ -88,6 +89,12 @@ class ReportesTests(TestCase):
     def test_info_no_entra(self):
         self.client.force_login(crear_usuario(R.INFO))
         self.assertEqual(self.client.get(reverse("reportes")).status_code, 403)
+
+    def test_un_cierre_de_noche_sale_con_su_fecha_de_colombia(self):
+        hoy = timezone.localdate()
+        noche = timezone.make_aware(datetime.combine(hoy, time(20, 0)))  # en UTC ya es mañana
+        Recepcion.objects.update(creado_en=noche)
+        self.assertEqual([f[0] for f in reportes.cuentas_recibidas(hoy, hoy, hoy).filas], [hoy])
 
 
 class PeriodoTests(TestCase):
