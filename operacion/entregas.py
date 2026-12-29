@@ -1,6 +1,7 @@
 """Reglas de Entregas: cerrar la cuenta del día de cada repartidor (README: «Cierre de la cuenta»).
 
-Devoluciones, ventas a crédito, comisión (pagar hoy o acumular), dinero recibido (exactamente lo que debe entregar).
+Devoluciones, ventas a crédito, comisión (pagar hoy o acumular), entregas parciales y dinero recibido (exactamente lo
+que falta por entregar).
 Las vistas solo llaman a estas funciones; los montos que valen se calculan aquí.
 """
 
@@ -18,11 +19,12 @@ from core.permisos import puede
 from personas.models import Empleado
 
 from . import calculos
-from .models import ComisionMovimiento, CuentaDia, Credito, CreditoItem, Despacho, DespachoItem, Reapertura, Recepcion, Venta
+from .models import Abono, AbonoDia, ComisionMovimiento, CuentaDia, Credito, CreditoItem, Despacho, DespachoItem, Reapertura, Recepcion, Venta
 from .servicios import CANTIDAD_MAXIMA, LARGO_MOTIVO, TOTAL_MAXIMO, _guardar, exigir_permiso_si_reabierta, total_linea
 
 LARGO_DETALLE = 200
 LARGO_COMENTARIO = 300
+LARGO_MOTIVO_ANULACION = 100
 
 
 @dataclass
@@ -120,9 +122,9 @@ def saldos_de_vendedores():
 
 def version():
     """Huella de lo que muestra Entregas: cambia si algo se crea, edita o borra en despachos, cuentas,
-    créditos, recepciones, ventas o comisiones. La página la compara cada 30 s para avisar de cambios."""
+    créditos, recepciones, entregas parciales, ventas o comisiones. La página la compara cada 30 s para avisar de cambios."""
     partes = []
-    for modelo in (Despacho, DespachoItem, CuentaDia, Credito, Recepcion, ComisionMovimiento, Venta):
+    for modelo in (Despacho, DespachoItem, CuentaDia, Credito, Recepcion, ComisionMovimiento, Venta, Abono):
         datos = modelo.objects.aggregate(n=Count("pk"), ultimo=Max("actualizado_en"))
         partes.append(f"{datos['n']}:{datos['ultimo'].isoformat() if datos['ultimo'] else '-'}")
     return sha1("|".join(partes).encode()).hexdigest()[:16]
@@ -421,6 +423,149 @@ def deshacer_cobro(credito, usuario):
     return _guardar(credito, usuario, "Cobro deshecho")
 
 
+# ───────── Entregas parciales ─────────
+
+
+def abonado_por_cuenta(cuentas):
+    """{cuenta_id: entregado en parciales vigentes} de esas cuentas."""
+    filas = (
+        AbonoDia.objects.filter(cuenta__in=[c.pk for c in cuentas], abono__anulado=False)
+        .values("cuenta")
+        .annotate(total=Sum("valor"))
+        .values_list("cuenta", "total")
+    )
+    return dict(filas)
+
+
+def dias_por_abonar(vendedor, bloquear=False):
+    """([(cuenta, lo que le falta ese día)] de la más vieja a la nueva, total que falta entre todas).
+
+    Entran las cuentas sin recibir que no están reabiertas. El total es el de «recibir juntos» menos lo
+    ya entregado; ningún día recibe más de lo que debe por sí solo.
+    """
+    cuentas = (
+        pendientes()
+        .filter(despacho__empleado=vendedor, recepcion__isnull=True)
+        .select_related("despacho__empleado")
+        .order_by("despacho__fecha")
+    )
+    cuentas = list(cuentas.select_for_update() if bloquear else cuentas)
+    modo = CuentaDia.ModoComision.PAGAR_HOY
+    calculadas = [(cuenta, totales(cuenta)) for cuenta in cuentas]
+    pagos = repartir_ganancia_de_hoy(calculadas, modo)
+    abonos = abonado_por_cuenta(cuentas)
+    falta = sum(t.cobrado - pagos[cuenta.pk] for cuenta, t in calculadas) - sum(abonos.values())
+    dias = [(cuenta, max(0, t.dinero_a_recibir(modo) - abonos.get(cuenta.pk, 0))) for cuenta, t in calculadas]
+    return dias, max(0, falta)
+
+
+def repartir_abono(dias, valor):
+    """[(cuenta, parte)]: cubre primero el día más viejo."""
+    partes = []
+    for cuenta, falta in dias:
+        parte = min(valor, falta)
+        if parte > 0:
+            partes.append((cuenta, parte))
+            valor -= parte
+    return partes
+
+
+@transaction.atomic
+def registrar_abono(vendedor, valor, medio, usuario, efectivo=0, transferencia=0, visto=None):
+    """Recibe una parte de lo que debe el vendedor. Las cuentas siguen abiertas.
+
+    Siempre es menos de lo que falta: entregar todo es recibir la cuenta. `visto` es lo que la pantalla
+    decía que faltaba: si ya cambió, no se registra.
+    """
+    if not puede(usuario, "entregas", "recibir"):
+        raise ValidationError("No tienes permiso para recibir dinero.")
+    if medio not in Recepcion.Medio.values:
+        raise ValidationError("Elige el medio de pago.")
+    dias, falta = dias_por_abonar(vendedor, bloquear=True)
+    if not dias:
+        raise ValidationError(f"{vendedor} no tiene cuentas pendientes.")
+    if visto is not None and visto != falta:
+        raise ValidationError(f"La cuenta cambió: ahora faltan {formato_cop(falta)} por entregar. Revisa el valor.")
+    if not falta:
+        raise ValidationError(f"{vendedor} no debe dinero: recibe la cuenta.")
+    if valor <= 0:
+        raise ValidationError("El valor debe ser mayor que cero.")
+    if valor >= falta:
+        raise ValidationError(
+            f"Una entrega parcial debe ser menor que lo que falta ({formato_cop(falta)}). Si entrega todo, recibe la cuenta."
+        )
+    if medio == Recepcion.Medio.MIXTO:
+        if efectivo + transferencia != valor:
+            raise ValidationError("En pago mixto, efectivo + transferencia debe sumar el valor entregado.")
+    else:
+        efectivo = valor if medio == Recepcion.Medio.EFECTIVO else 0
+        transferencia = valor if medio == Recepcion.Medio.TRANSFERENCIA else 0
+
+    abono = Abono(vendedor=vendedor, valor=valor, medio_pago=medio, monto_efectivo=efectivo, monto_transferencia=transferencia)
+    _guardar(abono, usuario, "Entrega parcial")
+    for cuenta, parte in repartir_abono(dias, valor):
+        AbonoDia.objects.create(abono=abono, cuenta=cuenta, valor=parte)
+        _marcar_en_proceso(cuenta, usuario)
+    return abono
+
+
+def salidas_de_un_exceso(cuentas):
+    """Qué se puede hacer si lo entregado en parciales supera lo que ahora debe en estas cuentas.
+
+    TODO(decidir): si ese excedente se le puede devolver o dejar a favor. Hoy solo se corrige.
+    """
+    ids = [c.pk for c in cuentas]
+    recibidas = sorted(
+        {
+            parte.cuenta.fecha
+            for parte in AbonoDia.objects.filter(
+                abono__in=AbonoDia.objects.filter(cuenta__in=ids, abono__anulado=False).values("abono"),
+                cuenta__estado=CuentaDia.Estado.RECIBIDA,
+            ).select_related("cuenta__despacho")
+        }
+    )
+    if recibidas:
+        fechas = ", ".join(f"{f:%d/%m}" for f in recibidas)
+        salidas = [f"El Super admin puede reabrir la entrega del {fechas} y anular la entrega parcial"]
+    else:
+        salidas = ["Anula una entrega parcial"]
+    otras = pendientes().filter(despacho__empleado=cuentas[0].empleado, recepcion__isnull=True).exclude(pk__in=ids)
+    if not any(c.reabierta for c in cuentas) and otras.exists():
+        salidas.append("o recibe junto con otros días pendientes")
+    return ", ".join(salidas) + "."
+
+
+@transaction.atomic
+def anular_abono(abono, motivo, usuario):
+    """Anula una entrega parcial registrada por error. Solo mientras sus días no se hayan recibido."""
+    if not puede(usuario, "entregas", "anular_abono"):
+        raise ValidationError("No tienes permiso para anular entregas parciales.")
+    motivo = " ".join((motivo or "").split())
+    if not motivo:
+        raise ValidationError("Escribe por qué se anula.")
+    if len(motivo) > LARGO_MOTIVO_ANULACION:
+        raise ValidationError(f"El motivo puede tener máximo {LARGO_MOTIVO_ANULACION} caracteres.")
+    # Primero las cuentas, en el mismo orden que al recibirlas.
+    cuentas = list(
+        CuentaDia.objects.select_for_update()
+        .filter(pk__in=AbonoDia.objects.filter(abono=abono).values("cuenta"))
+        .select_related("despacho__empleado")
+        .order_by("despacho__fecha")
+    )
+    abono = Abono.objects.select_for_update().get(pk=abono.pk)
+    if abono.anulado:
+        raise ValidationError("Esa entrega parcial ya estaba anulada.")
+    for cuenta in cuentas:
+        if cuenta.recibida:
+            raise ValidationError(
+                f"Esta entrega parcial cubre la cuenta del {cuenta.fecha:%d/%m/%Y}, que ya se recibió: "
+                "para anularla, el Super admin tiene que reabrir esa entrega."
+            )
+        exigir_permiso_si_reabierta(cuenta, usuario)
+    abono.anulado, abono.anulado_en, abono.anulado_por, abono.motivo_anulacion = True, timezone.now(), usuario, motivo
+    return _guardar(abono, usuario, f"Anulada: {motivo}"[:LARGO_MOTIVO])
+
+
 # ───────── Paso 3: cerrar la cuenta ─────────
 
 
@@ -515,6 +660,8 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
     cobrados. Solo su valor se suma a lo que debe entregar (sin comisión: ya se causó el día de la
     venta) y quedan pagados con esta entrega; los que no vengan aquí siguen pendientes.
 
+    Las entregas parciales ya recibidas se descuentan: la recepción guarda solo lo que entra al cerrar.
+
     `monto` None: se recibe exactamente lo que debe entregar (la pantalla no lo pregunta). `visto` es
     el valor que se mostró: si ya no es el mismo (otra persona cambió la cuenta), no se recibe.
 
@@ -557,7 +704,13 @@ def recibir_cuentas(cuentas, modo, monto, medio, usuario, efectivo=0, transferen
     propios = creditos_que_trajo(corregida)
     anteriores = _creditos_a_cobrar(creditos, vendedor, bloqueadas, corregida)
     cobrados = sum(c.valor for c in anteriores)
-    esperado = sum(t.cobrado - pagos[cuenta.pk] for cuenta, t in calculadas) + cobrados
+    abonado = sum(abonado_por_cuenta(bloqueadas).values())
+    esperado = sum(t.cobrado - pagos[cuenta.pk] for cuenta, t in calculadas) + cobrados - abonado
+    if abonado and esperado < 0:
+        raise ValidationError(
+            f"Ya entregó {formato_cop(abonado)} en entregas parciales, {formato_cop(-esperado)} más de lo que ahora debe. "
+            f"{salidas_de_un_exceso(bloqueadas)}"
+        )
     if visto is not None and visto != esperado:
         raise ValidationError(f"La cuenta cambió: ahora debe entregar {formato_cop(esperado)}. Revísala y vuelve a recibir.")
     if monto is None:
@@ -645,6 +798,7 @@ def al_reabrir(recepcion):
         "cuentas": cuentas,
         "creditos": list(recepcion.creditos_cobrados.select_related("cliente", "cuenta__despacho")),
         "saldo": saldo_comision(recepcion.vendedor) - (libro["causada"] - libro["pagada"]),
+        "abonado": sum(abonado_por_cuenta(cuentas).values()),
     }
 
 
