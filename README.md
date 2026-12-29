@@ -169,6 +169,11 @@ más). El zoom con dos dedos sigue disponible.
   en `core/permisos.py`). Plegado muestra cuántas vistas guarda y un punto si ahí está la página
   actual. El navegador recuerda lo plegado, y el grupo de la página actual siempre abre.
 - En el rail de tablet no hay títulos: los grupos se ven completos.
+- **Barra superior**, fija en todas las vistas con sesión: a la izquierda la ruta (casita que lleva
+  al inicio del rol › grupo › vista, y el registro en las páginas de detalle) y a la derecha el
+  usuario, con sus iniciales (las de las dos primeras palabras del nombre: William Atuesta → WA),
+  nombre y rol. Su desplegable tiene **Cerrar sesión**. En el celular la barra muestra el botón del
+  menú, el título de la vista y las iniciales.
 
 ## Vistas en vivo
 
@@ -344,7 +349,7 @@ e Info en el Calendario.
   stepper de cantidad.
 - Todo lo que se crea o edita guarda quién y cuándo, y la interfaz lo muestra («Registrado por Will · Super admin»).
 - Responsive: escritorio (≥1200, menú lateral), tablet (768–1199, riel de íconos con su nombre) y móvil (<768, barra
-  superior y menú) son la misma plantilla adaptada. Objetivos táctiles de 44 px o más en móvil.
+  superior y menú en cajón) son la misma plantilla adaptada. Objetivos táctiles de 44 px o más en móvil.
 - Los estados nunca se distinguen solo por color: siempre llevan texto.
 - Colores y tipografía (Montserrat) salen de las variables de `static/css/tokens.css`.
 - Interfaz y mensajes en español de Colombia, formato `$127.000` y zona horaria `America/Bogota`.

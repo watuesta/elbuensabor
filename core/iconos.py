@@ -4,6 +4,7 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 TRAZOS = {
+    "inicio": '<path d="M3 11l9-8 9 8M5.5 9v11h13V9M10 20v-6h4v6"/>',
     "resumen": '<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>',
     "despachos": '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
     # Moto de domicilios con su caja.
