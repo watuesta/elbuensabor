@@ -1,0 +1,10 @@
+{% load formato %}
+{# Con `en_vivo` (portada) busca mientras se escribe y cambia solo los resultados; en las guías lleva a la portada. Sin JavaScript, con Enter. #}
+<form class="ayuda-buscador" role="search" method="get" action="{% url 'ayuda' %}"
+      {% if en_vivo %}hx-get="{% url 'ayuda' %}" hx-trigger="submit, input delay:250ms" hx-sync="this:replace" hx-target="#ayuda-contenido"
+      hx-select="#ayuda-contenido" hx-swap="outerHTML" hx-select-oob="#ayuda-estado:innerHTML" hx-replace-url="true"{% endif %}>
+  {% icono "buscar" %}
+  <input type="search" name="q" value="{{ q }}" maxlength="100" autocomplete="off" enterkeyhint="search"
+         aria-label="Buscar en la ayuda" placeholder="¿Qué necesitas hacer?">
+  <button type="submit" class="boton boton--primario boton--chico">Buscar</button>
+</form>

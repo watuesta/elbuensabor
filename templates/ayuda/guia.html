@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load formato ayuda %}
+
+{% block titulo %}Ayuda: {{ guia.titulo }}{% endblock %}
+{% block titulo_movil %}Ayuda{% endblock %}
+{% block ruta %}<li><a href="{% url 'ayuda' %}">Ayuda</a></li><li aria-current="page">{{ guia.titulo }}</li>{% endblock %}
+
+{% block encabezado %}
+  <header class="ayuda-cabeza">
+    <div class="ayuda-cabeza__arriba">
+      <a class="ayuda-cabeza__volver" href="{% url 'ayuda' %}">{% icono "izquierda" %}Todas las guías</a>
+      {% include "ayuda/_buscador.html" %}
+    </div>
+    <h1 class="ayuda-cabeza__titulo">{{ guia.titulo }}</h1>
+    <p class="ayuda-cabeza__resumen">{{ guia.resumen }}</p>
+    {% if guia.entrada %}<a class="boton boton--borde" href="{% url guia.entrada.url_name %}">{% icono guia.vista %}Ir a {{ guia.titulo }}</a>{% endif %}
+  </header>
+{% endblock %}
+
+{% block contenido %}
+<div class="ayuda-guia">
+  <nav class="ayuda-indice-guia" aria-labelledby="en-esta-guia">
+    <h2 id="en-esta-guia" class="ayuda-indice-guia__titulo">En esta guía</h2>
+    <ul>
+      {% for tarea in guia.tareas %}<li><a href="#{{ tarea.ancla }}">{{ tarea.titulo }}</a></li>{% endfor %}
+    </ul>
+  </nav>
+
+  <div class="ayuda-tareas">
+    {% for tarea in guia.tareas %}
+      <section class="ayuda-tarea" id="{{ tarea.ancla }}" aria-labelledby="titulo-{{ tarea.ancla }}">
+        <h2 id="titulo-{{ tarea.ancla }}" class="ayuda-tarea__titulo">{{ tarea.titulo }}</h2>
+        {% if tarea.intro %}<p class="ayuda-tarea__intro">{{ tarea.intro|negritas }}</p>{% endif %}
+        <ol class="ayuda-pasos">
+          {% for paso in tarea.pasos %}
+            <li class="ayuda-paso">
+              <span class="paso__numero" aria-hidden="true">{{ forloop.counter }}</span>
+              <div class="ayuda-paso__cuerpo">
+                <p>{{ paso.texto|negritas }}</p>
+                {% if paso.captura %}{% include "ayuda/_captura.html" with captura=paso.captura %}{% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+        {% if tarea.nota %}<p class="ayuda-nota">{% icono "info" %}<span><b>Ten en cuenta:</b> {{ tarea.nota|negritas }}</span></p>{% endif %}
+      </section>
+    {% endfor %}
+
+    <nav class="ayuda-vecinas" aria-label="Otras guías">
+      {% if anterior %}<a class="ayuda-vecina" href="{% url 'ayuda_guia' anterior.slug %}">{% icono "izquierda" %}<span><span>Guía anterior</span><b>{{ anterior.titulo }}</b></span></a>{% endif %}
+      {% if siguiente %}<a class="ayuda-vecina ayuda-vecina--siguiente" href="{% url 'ayuda_guia' siguiente.slug %}"><span><span>Guía siguiente</span><b>{{ siguiente.titulo }}</b></span>{% icono "derecha" %}</a>{% endif %}
+    </nav>
+  </div>
+</div>
+{% endblock %}

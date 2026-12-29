@@ -1,0 +1,3 @@
+# Solo para tomar las capturas de Ayuda en tu computador. La app no los usa.
+playwright==1.66.1
+pillow==13.0.0

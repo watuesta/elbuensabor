@@ -10,5 +10,6 @@ urlpatterns = [
     path("", include("tablero.urls")),
     path("", include("finanzas.urls")),
     path("usuarios/", include("usuarios.urls_gestion")),
+    path("", include("ayuda.urls")),
     path("", include("core.urls")),
 ]

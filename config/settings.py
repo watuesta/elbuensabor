@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "operacion",
     "tablero",
     "finanzas",
+    "ayuda",
 ]
 
 MIDDLEWARE = [

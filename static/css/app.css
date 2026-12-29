@@ -154,11 +154,11 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
 .usuario__ficha { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; padding: 8px 10px 12px; border-bottom: 1px solid var(--borde); font-size: 14px; overflow-wrap: anywhere; }
 .usuario__ficha span { font-size: 12px; color: var(--texto-suave); }
 .usuario__menu form { margin: 0; }
-.usuario__salir {
+.usuario__opcion {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px;
-  border: none; border-radius: var(--radio-sm); background: none; font: 600 14px var(--fuente-texto); color: var(--vinotinto); cursor: pointer;
+  border: none; border-radius: var(--radio-sm); background: none; font: 600 14px var(--fuente-texto); color: var(--vinotinto); text-decoration: none; cursor: pointer;
 }
-.usuario__salir:hover { background: var(--crema); }
+.usuario__opcion:hover { background: var(--crema); }
 
 .velo { display: none; }
 
@@ -2022,3 +2022,109 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
   .filtro-fecha input[type="date"], .filtros-reparto input[type="date"], .reportes__fechas input[type="date"],
   .filtros-caja__fecha input, .navegador-dia__fecha input, .stepper--chico .stepper__valor { font-size: 16px; }
 }
+
+/* ───────── Ayuda ───────── */
+.ayuda-indice { display: flex; flex-direction: column; gap: 32px; max-width: 1180px; }
+.ayuda-inicio {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 28px;
+  border-radius: var(--radio-lg); background: var(--vinotinto); color: var(--crema); text-decoration: none; line-height: 1.5;
+}
+.ayuda-inicio:hover { background: var(--vinotinto-700); color: var(--crema); }
+.ayuda-inicio__textos { display: flex; flex-direction: column; gap: 4px; max-width: 62ch; font-size: 15px; }
+.ayuda-inicio__titulo { font-size: 20px; line-height: 1.3; color: #fff; }
+.ayuda-inicio .boton { flex: none; }
+.ayuda-grupo { display: flex; flex-direction: column; gap: 12px; }
+.ayuda-grupo__titulo { margin: 0; font-size: 18px; font-weight: 700; color: var(--vinotinto); }
+.ayuda-grupo__lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ayuda-modulo {
+  display: flex; align-items: flex-start; gap: 14px; height: 100%; padding: 18px;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-lg); color: var(--texto); text-decoration: none;
+}
+.ayuda-modulo:hover { border-color: var(--vinotinto); color: var(--texto); }
+.ayuda-modulo__icono { display: flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border-radius: var(--radio); background: var(--crema); color: var(--vinotinto); }
+.ayuda-modulo__icono .icono { width: 22px; height: 22px; }
+.ayuda-modulo__textos { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px; line-height: 1.5; color: var(--texto-suave); }
+.ayuda-modulo__textos b { font-size: 16px; line-height: 1.3; color: var(--texto); }
+
+/* Buscador: grande en la portada; en las guías, compacto junto a «Todas las guías». */
+.ayuda-buscador {
+  display: flex; align-items: center; gap: 10px; width: 100%; max-width: 680px; height: 56px; margin: 0; padding: 0 8px 0 16px;
+  border: 1.5px solid var(--borde-fuerte); border-radius: var(--radio); background: var(--superficie); color: var(--vinotinto);
+}
+.ayuda-buscador:focus-within { border-color: var(--vinotinto); box-shadow: var(--foco); }
+.ayuda-buscador input { flex: 1 1 0; min-width: 0; height: 100%; border: none; outline: none; background: transparent; font: 500 16px var(--fuente-texto); color: var(--texto); }
+.ayuda-buscador input::placeholder { color: var(--texto-suave); }
+.ayuda-buscador .boton { flex: none; }
+.ayuda-resultados__cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; max-width: 820px; overflow-wrap: anywhere; }
+.ayuda-resultados__cabeza a { font-size: 14px; font-weight: 600; }
+.ayuda-resultados { max-width: 820px; margin: 0; padding: 0; list-style: none; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-lg); overflow: hidden; }
+.ayuda-resultados li + li { border-top: 1px solid var(--borde); }
+.ayuda-resultado { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; color: var(--texto); text-decoration: none; }
+.ayuda-resultado:hover { background: var(--fondo); color: var(--texto); }
+.ayuda-resultado:focus-visible { outline-offset: -3px; }
+.ayuda-resultado mark { background: var(--crema); color: var(--vinotinto-900); border-radius: 3px; }
+.ayuda-resultado__guia { font-size: 13px; font-weight: 600; color: var(--vinotinto); }
+.ayuda-sin-resultados { max-width: 68ch; margin: 0; font-size: 15px; line-height: 1.6; color: var(--texto-suave); }
+.ayuda-cabeza__arriba { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; width: 100%; max-width: 1100px; }
+.ayuda-cabeza__arriba .ayuda-buscador { width: 380px; max-width: 100%; height: 48px; }
+
+.ayuda-cabeza { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ayuda-cabeza__volver { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.ayuda-cabeza__volver:hover { text-decoration: underline; }
+.ayuda-cabeza__volver .icono { width: 16px; height: 16px; }
+.ayuda-cabeza__titulo { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: var(--vinotinto); }
+.ayuda-cabeza__resumen { max-width: 68ch; margin: 0 0 6px; font-size: 16px; line-height: 1.6; color: var(--texto-suave); }
+
+.ayuda-guia { display: grid; grid-template-columns: 240px minmax(0, 820px); gap: 40px; align-items: start; }
+.ayuda-indice-guia { position: sticky; top: calc(var(--barra) + 20px); max-height: calc(100vh - var(--barra) - 40px); overflow-y: auto; }
+.ayuda-indice-guia__titulo { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.ayuda-indice-guia ul { margin: 0; padding: 0; list-style: none; border-left: 2px solid var(--borde-fuerte); }
+.ayuda-indice-guia a { display: block; padding: 8px 12px; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--texto-suave); text-decoration: none; }
+.ayuda-indice-guia a:hover { color: var(--vinotinto); background: var(--superficie); }
+
+.ayuda-tareas { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.ayuda-tarea { display: flex; flex-direction: column; gap: 20px; padding: 28px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-lg); }
+.ayuda-tarea:target { border-color: var(--dorado); }
+.ayuda-tarea__titulo { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; color: var(--vinotinto); }
+.ayuda-tarea__intro { max-width: 68ch; margin: -8px 0 0; font-size: 15px; line-height: 1.6; color: var(--texto-suave); }
+/* La línea une un número con el siguiente: se lee de arriba abajo, como una receta. */
+.ayuda-pasos { margin: 0; padding: 0; list-style: none; }
+.ayuda-paso { position: relative; display: flex; gap: 16px; padding-bottom: 28px; }
+.ayuda-paso:last-child { padding-bottom: 0; }
+.ayuda-paso:not(:last-child)::before { content: ""; position: absolute; top: 38px; bottom: 8px; left: 14px; width: 2px; background: var(--crema); }
+.ayuda-paso__cuerpo { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.ayuda-paso__cuerpo p { max-width: 68ch; margin: 0; padding-top: 2px; font-size: 16px; line-height: 1.6; }
+.ayuda-captura { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 0; }
+/* El tamaño sale de medidas.json: la imagen ocupa su lugar antes de cargar y nunca pasa de 620px de alto. */
+.ayuda-captura__imagen { --w: var(--ancho); --h: var(--alto); display: block; width: min(100%, var(--w) * 1px, 620px * var(--w) / var(--h)); overflow: hidden; border: 1px solid var(--borde-fuerte); border-radius: var(--radio); cursor: zoom-in; }
+.ayuda-captura__imagen:has([data-en-marcha]) { width: 100%; }
+.ayuda-captura__imagen img { width: 100%; height: auto; background: var(--fondo); }
+.ayuda-captura__boton .icono { width: 16px; height: 16px; }
+.ayuda-nota { display: flex; gap: 10px; margin: 0; padding: 14px 16px; border-radius: var(--radio); background: var(--crema); font-size: 15px; line-height: 1.6; }
+.ayuda-nota .icono { margin-top: 2px; color: var(--vinotinto); }
+.ayuda-vecinas { display: flex; flex-wrap: wrap; gap: 12px; }
+.ayuda-vecina { display: flex; align-items: center; gap: 12px; flex: 1 1 240px; min-height: 64px; padding: 12px 16px; border: 1px solid var(--borde-fuerte); border-radius: var(--radio); text-decoration: none; }
+.ayuda-vecina:hover { background: var(--superficie); border-color: var(--vinotinto); }
+.ayuda-vecina > span { display: flex; flex-direction: column; font-size: 15px; }
+.ayuda-vecina > span > span { font-size: 13px; color: var(--texto-suave); }
+.ayuda-vecina--siguiente { justify-content: flex-end; text-align: right; }
+
+@media (max-width: 1199px) {
+  .ayuda-guia { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .ayuda-indice-guia { position: static; max-height: none; }
+}
+@media (max-width: 767px) {
+  .ayuda-inicio { flex-direction: column; align-items: flex-start; padding: 20px; }
+  .ayuda-grupo__lista { grid-template-columns: minmax(0, 1fr); }
+  .ayuda-cabeza__titulo { font-size: 26px; }
+  .ayuda-cabeza__arriba .ayuda-buscador { width: 100%; }
+  .ayuda-indice-guia a { display: flex; align-items: center; min-height: 44px; }
+  .ayuda-tarea { padding: 20px 16px; }
+  .ayuda-tarea__titulo { font-size: 20px; }
+  /* La imagen ocupa todo el ancho de la tarjeta: el número queda arriba, al lado del texto. */
+  .ayuda-paso { gap: 12px; }
+  .ayuda-paso:not(:last-child)::before { content: none; }
+  .ayuda-captura { margin-left: -42px; }
+  .ayuda-captura--celular .ayuda-captura__imagen { --w: var(--ancho-celular); --h: var(--alto-celular); align-self: center; }
+}
+@media print { .ayuda-buscador, .ayuda-indice-guia, .ayuda-vecinas, .ayuda-captura__boton { display: none; } }

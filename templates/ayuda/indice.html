@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load formato %}
+
+{% block titulo %}Ayuda{% endblock %}
+{% block titulo_movil %}Ayuda{% endblock %}
+{% block ruta %}<li aria-current="page">Ayuda</li>{% endblock %}
+{% block titulo_vista %}Ayuda{% endblock %}
+{% block subtitulo %}<p class="subtitulo-vista">Cómo hacer cada cosa en la app, paso a paso. Aquí están los módulos de tu rol: {{ user.get_rol_display }}.</p>{% endblock %}
+
+{% block contenido %}
+{% include "ayuda/_buscador.html" with en_vivo=True %}
+<p id="ayuda-estado" class="visualmente-oculto" role="status">{% if buscando %}{{ resultados|length }} resultado{{ resultados|length|pluralize }} para «{{ q }}»{% endif %}</p>
+<div id="ayuda-contenido" class="ayuda-indice">
+{% if buscando %}
+  <section class="ayuda-grupo" aria-labelledby="ayuda-resultados">
+    <div class="ayuda-resultados__cabeza">
+      <h2 id="ayuda-resultados" class="ayuda-grupo__titulo">{% if resultados.0.completo %}{{ resultados|length }} resultado{{ resultados|length|pluralize }} para «{{ q }}»{% elif resultados %}Lo más parecido a «{{ q }}»{% else %}No encontramos «{{ q }}»{% endif %}</h2>
+      <a href="{% url 'ayuda' %}">Ver todas las guías</a>
+    </div>
+    {% if resultados %}
+      <ul class="ayuda-resultados">
+        {% for r in resultados %}
+          <li><a class="ayuda-resultado" href="{% url 'ayuda_guia' r.guia.slug %}{% if r.tarea %}#{{ r.tarea.ancla }}{% endif %}">
+            <span class="ayuda-modulo__icono">{% if r.guia.entrada %}{% icono r.guia.vista %}{% else %}{% icono "ayuda" %}{% endif %}</span>
+            <span class="ayuda-modulo__textos"><b>{{ r.titulo }}</b><span class="ayuda-resultado__guia">{% if r.tarea %}{{ r.guia.titulo }}{% else %}Guía completa{% endif %}</span><span>{{ r.fragmento }}</span></span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="ayuda-sin-resultados">Prueba con menos palabras o con otra, como «crédito», «pedido» o «contraseña». Aquí solo sale lo que puede hacer tu rol.</p>
+    {% endif %}
+  </section>
+{% else %}
+  <a class="ayuda-inicio" href="{% url 'ayuda_guia' primeros.slug %}">
+    <span class="ayuda-inicio__textos">
+      <b class="ayuda-inicio__titulo">¿Es tu primera vez? Empieza aquí</b>
+      <span>{{ primeros.resumen }}</span>
+    </span>
+    <span class="boton boton--accion">Primeros pasos{% icono "derecha" %}</span>
+  </a>
+  {% for grupo, guias in grupos %}
+    <section class="ayuda-grupo" aria-labelledby="ayuda-{{ grupo|slugify }}">
+      <h2 id="ayuda-{{ grupo|slugify }}" class="ayuda-grupo__titulo">{{ grupo }}</h2>
+      <ul class="ayuda-grupo__lista">
+        {% for guia in guias %}
+          <li><a class="ayuda-modulo" href="{% url 'ayuda_guia' guia.slug %}">
+            <span class="ayuda-modulo__icono">{% icono guia.vista %}</span>
+            <span class="ayuda-modulo__textos"><b>{{ guia.titulo }}</b><span>{{ guia.resumen }}</span></span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endfor %}
+{% endif %}
+</div>
+{% endblock %}
