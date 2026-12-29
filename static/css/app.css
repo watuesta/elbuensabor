@@ -124,6 +124,7 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
   display: flex; align-items: center; justify-content: center;
 }
 .tarjeta-usuario__salir:hover { background: rgba(246, 227, 180, .12); color: #fff; }
+.tarjeta-usuario__salir-texto { display: none; }
 
 .barra-movil, .velo { display: none; }
 
@@ -862,13 +863,13 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   .catalogo .roles { margin-bottom: 72px; }
 }
 
-/* ───────── Tablet: rail de íconos (768–1199) ───────── */
+/* ───────── Tablet: rail de íconos con nombre (768–1199) ───────── */
 
 @media (max-width: 1199px) {
   .lateral {
     width: var(--rail); align-items: center; gap: 8px; padding: 20px 0;
   }
-  .lateral__logo, .nav__titulo, .nav__texto, .tarjeta-usuario__datos { display: none; }
+  .lateral__logo, .nav__titulo, .tarjeta-usuario__datos { display: none; }
   .lateral__chef { display: block; width: 60px; height: 60px; padding: 4px; margin-bottom: 12px; }
   .nav { gap: 8px; align-items: center; }
   .nav__grupo, .nav__items-dentro { gap: 8px; align-items: center; }
@@ -888,8 +889,26 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 /* En el rail no hay títulos: los grupos siempre se ven completos. */
 @media (767px < width <= 1199px) {  /* el complemento exacto del cajón (max-width: 767px) */
   html .nav__items { grid-template-rows: 1fr !important; }
-  html .nav__items-dentro { visibility: visible !important; overflow: visible; }
+  html .nav__items-dentro { visibility: visible !important; overflow: visible; padding: 0; margin: 0; }
+
+  /* Delgada: donde la barra ocupa sitio (ventana angosta en computador), los 84 px aún caben. */
+  .lateral { scrollbar-width: thin; scrollbar-color: rgba(246, 227, 180, .35) transparent; }
+  /* Nombre debajo del ícono. Va aquí y no en el bloque de arriba para no afectar el cajón móvil. */
+  .nav a {
+    flex-direction: column; gap: 4px;
+    width: 84px; height: auto; min-height: 52px; padding: 8px 2px;
+    font-size: 11px; line-height: 1.25; text-align: center;
+  }
+  .tarjeta-usuario__salir {
+    flex-direction: column; gap: 4px;
+    width: 84px; height: auto; min-height: 52px; padding: 8px 2px;
+    font: 500 11px/1.25 var(--fuente-texto);
+  }
+  .tarjeta-usuario__salir-texto { display: block; }
 }
+
+/* Tablet angosta: el contenido recupera los 12 px que ocupa de más el riel con nombres. */
+@media (767px < width < 900px) { .contenido { padding-inline: 18px; } }
 
 /* ───────── Móvil: barra superior y cajón (< 768) ───────── */
 

@@ -38,7 +38,7 @@
 
     <div class="velo" x-show="menuAbierto" x-transition.opacity @click="menuAbierto = false" x-cloak></div>
 
-    {# Un solo menú: sidebar en desktop, rail de íconos en tablet, cajón en móvil #}
+    {# Un solo menú: sidebar en desktop, rail de íconos con nombre en tablet, cajón en móvil #}
     <aside id="navegacion" class="lateral" :class="{ 'lateral--abierta': menuAbierto }" aria-label="Menú principal">
       <button type="button" class="lateral__cerrar" aria-label="Cerrar menú" @click="menuAbierto = false">
         {% icono "cerrar" %}
@@ -84,7 +84,7 @@
         <form method="post" action="{% url 'logout' %}" data-confirmar="¿Seguro que deseas cerrar sesión?"
               data-confirmar-titulo="Cerrar sesión" data-confirmar-boton="Sí, cerrar sesión">
           {% csrf_token %}
-          <button type="submit" class="tarjeta-usuario__salir" aria-label="Cerrar sesión" title="Cerrar sesión">{% icono "salir" %}</button>
+          <button type="submit" class="tarjeta-usuario__salir" aria-label="Cerrar sesión" title="Cerrar sesión">{% icono "salir" %}<span class="tarjeta-usuario__salir-texto">Cerrar sesión</span></button>
         </form>
       </div>
     </aside>
