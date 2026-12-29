@@ -4,6 +4,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 [x-cloak] { display: none !important; }
 
+/* Sin zoom por doble toque (descuadraba la vista en el celular); pellizcar con dos dedos sigue funcionando. */
+html { touch-action: manipulation; }
 body {
   margin: 0;
   font-family: var(--fuente-texto);
@@ -1964,3 +1966,12 @@ p.campo__fijo { display: flex; align-items: center; margin: 0; }
 .acciones-detalle { display: flex; flex-wrap: wrap; gap: 10px; }
 .acciones-detalle form { margin: 0; }
 @media (max-width: 767px) { .filtros-caja .lista__filtro { flex: 1 1 140px; } .filtros-caja .lista__filtro select { width: 100%; } }
+
+/* En pantallas táctiles ningún campo baja de 16px: con menos, el iPhone acerca la página al tocarlo.
+   Va al final para ganarle a las reglas de cada vista; los campos más grandes (pesos, cantidades) no se tocan. */
+@media (pointer: coarse) {
+  .campo input, .campo select, .campo textarea, .modal textarea, .modal input[type="date"], .modal .campo input[type="time"],
+  .combobox__campo input, .combobox__crear-campos input, .lista__filtro select, .abono-nomina select,
+  .filtro-fecha input[type="date"], .filtros-reparto input[type="date"], .reportes__fechas input[type="date"],
+  .filtros-caja__fecha input, .navegador-dia__fecha input, .stepper--chico .stepper__valor { font-size: 16px; }
+}
