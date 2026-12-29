@@ -193,11 +193,11 @@
  ],
  "entregas/cuentas": [
   1128,
-  302
+  326
  ],
  "entregas/cuentas-celular": [
   374,
-  383
+  404
  ],
  "entregas/devoluciones": [
   676,
@@ -215,6 +215,14 @@
   676,
   565
  ],
+ "entregas/parcial": [
+  752,
+  536
+ ],
+ "entregas/parciales": [
+  676,
+  219
+ ],
  "entregas/por-cobrar": [
   676,
   237
@@ -225,7 +233,7 @@
  ],
  "entregas/recibir": [
   464,
-  666
+  732
  ],
  "entregas/recibir-animacion": [
   960,
@@ -233,7 +241,7 @@
  ],
  "entregas/recibir-celular": [
   374,
-  688
+  742
  ],
  "gastos/formulario": [
   752,

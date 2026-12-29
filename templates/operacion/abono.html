@@ -1,0 +1,53 @@
+{% extends base_popup %}
+{% load formato %}
+{% block modal_titulo %}Entrega parcial{% endblock %}
+{% block modal_subtitulo %}{{ vendedor.nombre_con_apodo }}{% endblock %}
+{% block contenido_modal %}
+<form method="post" class="modal__form" novalidate action="{% url 'abono_registrar' vendedor.pk %}"
+      hx-post="{% url 'abono_registrar' vendedor.pk %}" hx-target="#modal" hx-swap="innerHTML" hx-disabled-elt="find [type=submit]" @input="cambios = true">
+  {% csrf_token %}
+  <input type="hidden" name="volver" value="{{ volver }}">
+  <input type="hidden" name="visto" value="{{ falta }}">
+  {% if cuenta %}<input type="hidden" name="cuenta" value="{{ cuenta.pk }}">{% endif %}
+  {% for campo, texto in campos_devueltos %}<input type="hidden" name="{{ campo }}" value="{{ texto }}">{% endfor %}
+  {{ dias_js|json_script:"dias-parcial" }}
+  <div class="modal__cuerpo" x-data="entregaParcial({ dias: JSON.parse(document.getElementById('dias-parcial').textContent), falta: {{ falta }}, valor: '{{ valor|escapejs }}', medio: '{{ medio|escapejs }}' })">
+    {% if errores %}<p class="alerta alerta--error" role="alert">{{ errores|join:" " }}</p>{% endif %}
+    <p class="cierre__dato"><span>Falta por entregar{% if dias_js|length > 1 %} ({{ dias_js|length }} días){% endif %}</span><b class="dinero dinero--linea">{{ falta|cop }}</b></p>
+    <div class="campo">
+      <label class="campo__etiqueta" for="valor-parcial">¿Cuánto entrega?<span class="obligatorio" aria-hidden="true">*</span></label>
+      <span class="campo__grupo campo__grupo--dinero"><span class="campo__afijo">$</span><input id="valor-parcial" name="valor" inputmode="numeric" autocomplete="off" autofocus x-model="valor" value="{{ valor }}"></span>
+      <p class="campo__error" x-show="falta && numero >= falta" x-cloak>Debe ser menor que lo que falta. Si entrega todo, recibe la cuenta.</p>
+    </div>
+    <ul class="parcial-reparto" x-show="partes.length && numero < falta" x-cloak aria-live="polite">
+      <template x-for="dia in partes" :key="dia.fecha">
+        <li><span x-text="dia.fecha"></span><span><b class="dinero" x-text="pesos(dia.parte)"></b> <span x-text="dia.queda ? 'faltan ' + pesos(dia.queda) : 'cubierto'"></span></span></li>
+      </template>
+    </ul>
+    <fieldset class="segmentado cierre__medio">
+      <legend class="campo__etiqueta">Medio de pago</legend>
+      {% for clave, etiqueta in medios %}
+        <label class="segmentado__opcion">
+          <input type="radio" name="medio" value="{{ clave }}" x-model="medio"{% if medio == clave %} checked{% endif %}>
+          <span>{{ etiqueta }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+    <div class="campos-par" x-show="medio === 'MIXTO'" x-cloak>
+      <div class="campo">
+        <label class="campo__etiqueta" for="parcial-efectivo">En efectivo</label>
+        <span class="campo__grupo campo__grupo--dinero"><span class="campo__afijo">$</span><input id="parcial-efectivo" name="efectivo" inputmode="numeric" autocomplete="off" value="{{ efectivo }}"></span>
+      </div>
+      <div class="campo">
+        <label class="campo__etiqueta" for="parcial-transferencia">Por transferencia</label>
+        <span class="campo__grupo campo__grupo--dinero"><span class="campo__afijo">$</span><input id="parcial-transferencia" name="transferencia" inputmode="numeric" autocomplete="off" value="{{ transferencia }}"></span>
+      </div>
+    </div>
+    <p class="campo__ayuda">La cuenta queda abierta. Se cubre primero el día más viejo. Si además trae créditos anteriores, márcalos al recibir la cuenta.</p>
+  </div>
+  <footer class="modal__pie">
+    <button type="button" class="boton boton--borde" @click="cerrar()">Cancelar</button>
+    <button type="submit" class="boton boton--accion">{% icono "check" %}Registrar entrega</button>
+  </footer>
+</form>
+{% endblock %}

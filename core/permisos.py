@@ -50,6 +50,7 @@ PERMISOS = {
         "recibir": OPERACION,  # devoluciones y cerrar la cuenta
         # Reabrir una entrega ya recibida, corregirla y volver a recibirla: nadie más la toca mientras tanto.
         "reabrir": frozenset({SA}),
+        "anular_abono": OPERACION,  # una entrega parcial registrada por error
         "pagar_comision": OPERACION,  # la ganancia acumulada del repartidor se paga en Entregas
     },
     # Venta genérica de contado, por fuera de un despacho. Info no: mueve dinero y comisión.

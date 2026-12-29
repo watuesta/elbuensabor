@@ -15,6 +15,8 @@ class BuscarTests(SimpleTestCase):
 
     def test_lo_que_preguntaria_una_persona(self):
         casos = {
+            "entrega parcial": "Recibir una entrega parcial",
+            "anular abono del repartidor": "Anular una entrega parcial",
             "cómo programo un pedido": "Programar un pedido",
             "CANCELAR PEDIDOS": "Cancelar un pedido",
             "olvidé la clave": "Si olvidaste la contraseña",

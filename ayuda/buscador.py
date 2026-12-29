@@ -35,6 +35,7 @@ SINONIMOS = (
     ("nomina", "sueldo", "salario", "quincena"),
     ("anticipo", "adelanto"),
     ("dinero", "plata", "efectivo"),
+    ("parcial", "abono", "abona"),
     ("devol", "devuel"),
     ("celular", "telefono", "movil"),
     ("corregir", "corrig", "correc", "cambi", "edit", "edic", "modific"),

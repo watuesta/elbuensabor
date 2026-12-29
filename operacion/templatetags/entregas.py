@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from django import template
 
 register = template.Library()
@@ -9,6 +11,15 @@ def entregas_url(nav, **cambios):
     from operacion.views_entregas import url_entregas
 
     return url_entregas(**{**nav, **cambios})
+
+
+@register.simple_tag
+def entregas_volver(nav):
+    """La página actual, lista para ir en `?volver=`. Codificar la salida de `entregas_url` no sirve:
+    ya viene con «&amp;» y al volver se pierden todos los parámetros menos el primero."""
+    from operacion.views_entregas import url_entregas
+
+    return quote(url_entregas(**nav), safe="/")
 
 
 @register.filter

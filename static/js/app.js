@@ -336,6 +336,7 @@ document.addEventListener("alpine:init", () => {
     // Créditos de días anteriores que el repartidor trae cobrados: solo su valor, sin comisión.
     anteriores: datos.anteriores || [],
     cobrar: (datos.cobrar || []).map(String),
+    abonado: datos.abonado || 0, // entregas parciales ya recibidas
 
     // Entrega reabierta: conserva lo escrito si la página se recarga (guardar una devolución, un crédito…).
     init() {
@@ -403,11 +404,32 @@ document.addEventListener("alpine:init", () => {
       return this.anteriores.filter((c) => this.cobrar.includes(String(c.id))).reduce((s, c) => s + c.valor, 0);
     },
     get nCobros() { return this.anteriores.filter((c) => this.cobrar.includes(String(c.id))).length; },
-    get aRecibir() { return this.cobrado - this.pagadaHoy + this.cobrosAnteriores; },
+    get aRecibir() { return this.cobrado - this.pagadaHoy + this.cobrosAnteriores - this.abonado; },
     get acumulada() { return this.comision - this.pagadaHoy; },
     get mixtoDescuadrado() {
       const escrito = String(this.efectivo ?? "").trim() || String(this.transferencia ?? "").trim();
       return Boolean(escrito) && aNumero(this.efectivo) + aNumero(this.transferencia) !== this.aRecibir;
+    },
+  }));
+});
+
+// Popup «Entrega parcial»: qué días cubre lo que se escribe (el servidor reparte igual: entregas.repartir_abono).
+document.addEventListener("alpine:init", () => {
+  window.Alpine.data("entregaParcial", (datos) => ({
+    dias: datos.dias,
+    falta: datos.falta,
+    valor: datos.valor,
+    medio: datos.medio,
+    get numero() { return aNumero(this.valor); },
+    get partes() {
+      let resto = this.numero;
+      return this.dias
+        .map((dia) => {
+          const parte = Math.min(resto, dia.falta);
+          resto -= parte;
+          return { fecha: dia.fecha, parte, queda: dia.falta - parte };
+        })
+        .filter((dia) => dia.parte > 0);
     },
   }));
 });

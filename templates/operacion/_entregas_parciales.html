@@ -1,0 +1,29 @@
+{% load formato entregas %}
+{# Entregas parciales de la cuenta (o de los días juntos). Las anuladas se quedan a la vista, con su motivo. #}
+{% if abonos %}
+  <section class="tarjeta paso" aria-labelledby="paso-parciales">
+    <div class="paso__textos">
+      <h3 id="paso-parciales" class="paso__titulo">Entregas parciales</h3>
+      <p class="paso__ayuda">Dinero que ya entregó. Se descuenta al recibir la cuenta.</p>
+    </div>
+    <ul class="creditos-cuenta">
+      {% for abono in abonos %}
+        <li class="credito{% if abono.anulado %} parcial--anulada{% endif %}">
+          <div class="credito__datos">
+            <b>{{ abono.creado_en|date:"j b Y" }} a las {{ abono.creado_en|time:"g:i a" }}</b>
+            <span class="credito__meta">{{ abono.get_medio_pago_display }}{% if abono.medio_pago == "MIXTO" %} ({{ abono.monto_efectivo|cop }} efectivo, {{ abono.monto_transferencia|cop }} transferencia){% endif %} · registró {{ abono.creado_por }}</span>
+            {% if abono.partes.all|length > 1 %}<span class="credito__meta">Cubre {% for p in abono.partes.all %}{{ p.cuenta.despacho.fecha|date:"j b" }} ({{ p.valor|cop }}){% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+            {% if abono.anulado %}<span class="credito__meta vino">Anulada el {{ abono.anulado_en|date:"j b Y" }} por {{ abono.anulado_por }}: {{ abono.motivo_anulacion }}</span>{% endif %}
+          </div>
+          <b class="credito__valor dinero dinero--linea">{{ abono.valor|cop }}</b>
+          {% if not abono.anulado and not abono.cerrado and puede_anular_abono %}
+            <div class="acciones credito__acciones">
+              <button type="button" class="boton boton--borde boton--chico" aria-label="Anular la entrega parcial de {{ abono.valor|cop }}"
+                      hx-get="{% url 'abono_anular' abono.pk %}?volver={% entregas_volver nav %}" hx-target="#modal" hx-swap="innerHTML" hx-select=".modal">Anular</button>
+            </div>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}

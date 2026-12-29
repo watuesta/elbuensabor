@@ -202,9 +202,13 @@ def editar_despacho(despacho, empleado, fecha, filas, motivo, usuario):
             raise ValidationError("La entrega está reabierta: corrige productos y cantidades, pero no el repartidor ni la fecha.")
         exigir_repartidor(empleado)
         cuenta = CuentaDia.objects.filter(despacho=despacho).first()
-        if cuenta and (cuenta.creditos.exists() or despacho.items.filter(devuelto__gt=0).exists()):
+        if cuenta and (
+            cuenta.creditos.exists()
+            or despacho.items.filter(devuelto__gt=0).exists()
+            or cuenta.partes.filter(abono__anulado=False).exists()
+        ):
             raise ValidationError(
-                "La cuenta de este despacho ya tiene devoluciones o créditos en Entregas: no se puede pasar a otro empleado ni a otro día."
+                "La cuenta de este despacho ya tiene devoluciones, créditos o entregas parciales en Entregas: no se puede pasar a otro empleado ni a otro día."
             )
 
     actuales = {item.pk: item for item in despacho.items.select_related("producto")}

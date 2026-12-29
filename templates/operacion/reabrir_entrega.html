@@ -23,6 +23,7 @@
       <ul>
         <li>El dinero y la ganancia de esta entrega dejan de contar hasta que la recibas otra vez. Entonces vuelven a contar en su fecha original.</li>
         <li>Mientras tanto, solo el Super admin puede cambiarla.</li>
+        {% if abonado %}<li>Las entregas parciales ({{ abonado|cop }}) siguen contando en la fecha en que entraron.</li>{% endif %}
         {% if cuentas|length > 1 %}<li>Estos {{ cuentas|length }} días se recibieron con un solo pago: se reabren y se reciben juntos.</li>{% endif %}
         {% if creditos %}<li>Vuelven a quedar pendientes los créditos anteriores que trajo cobrados: {% for c in creditos %}{{ c.cliente.nombre_completo }} ({{ c.valor|cop }}){% if not forloop.last %}, {% endif %}{% endfor %}. Llegan marcados para confirmarlos.</li>{% endif %}
         {% if saldo < 0 %}<li><b>Ya se le pagó ganancia de esta entrega:</b> su saldo queda en {{ saldo|cop }} mientras la corriges.</li>{% endif %}

@@ -39,7 +39,7 @@
     <div class="kpi">
       <span class="kpi__etiqueta">RECIBIDO {{ periodo_texto|upper }}</span>
       <span class="kpi__valor dinero dinero--tarjeta">{{ k.recibido|cop }}</span>
-      <span class="kpi__detalle">{{ k.cuentas_cerradas }} cuenta{{ k.cuentas_cerradas|pluralize }} cerrada{{ k.cuentas_cerradas|pluralize }}{% if k.ventas_genericas %} · {{ k.ventas_genericas }} venta{{ k.ventas_genericas|pluralize }}{% endif %}{% if k.medio_recibido %} · {{ k.medio_recibido }}{% endif %}</span>
+      <span class="kpi__detalle">{{ k.cuentas_cerradas }} cuenta{{ k.cuentas_cerradas|pluralize }} cerrada{{ k.cuentas_cerradas|pluralize }}{% if k.entregas_parciales %} · {{ k.entregas_parciales }} entrega{{ k.entregas_parciales|pluralize }} parcial{{ k.entregas_parciales|pluralize:"es" }}{% endif %}{% if k.ventas_genericas %} · {{ k.ventas_genericas }} venta{{ k.ventas_genericas|pluralize }}{% endif %}{% if k.medio_recibido %} · {{ k.medio_recibido }}{% endif %}</span>
     </div>
     {% if not mes_pasado %}
     <a class="kpi kpi--enlace" href="{% url 'entregas' %}?pestana=todo">

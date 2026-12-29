@@ -242,6 +242,11 @@ class CuentaDia(Auditable):
         return self.estado == self.Estado.RECIBIDA
 
     @property
+    def abonado(self):
+        """Lo que ya entregó en entregas parciales vigentes. En listas, traer `partes__abono` de una vez."""
+        return sum(parte.valor for parte in self.partes.all() if not parte.abono.anulado)
+
+    @property
     def reabierta(self):
         """Ya se había recibido y el Super admin la reabrió: conserva su recepción y el porcentaje aplicado."""
         return not self.recibida and self.recepcion_id is not None
@@ -253,6 +258,50 @@ class CuentaDia(Auditable):
     @property
     def fecha(self):
         return self.despacho.fecha
+
+
+class Abono(Auditable):
+    """Entrega parcial: dinero que el repartidor adelanta de cuentas que siguen abiertas.
+
+    Cuenta como recibido el día en que se registra. Al recibir la cuenta solo se recibe lo que falta.
+    No se borra: se anula, con su motivo.
+    """
+
+    vendedor = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="abonos")
+    valor = models.PositiveIntegerField("valor")
+    medio_pago = models.CharField("medio de pago", max_length=13, choices=Recepcion.Medio.choices)
+    monto_efectivo = models.PositiveIntegerField("en efectivo", default=0)
+    monto_transferencia = models.PositiveIntegerField("por transferencia", default=0)
+    anulado = models.BooleanField("anulada", default=False)
+    anulado_en = models.DateTimeField("anulada en", null=True, blank=True)
+    anulado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    motivo_anulacion = models.CharField("motivo de la anulación", max_length=100, blank=True)
+    history = HistoricalRecords(verbose_name="historial de la entrega parcial")
+
+    class Meta:
+        verbose_name = "entrega parcial"
+        verbose_name_plural = "entregas parciales"
+        ordering = ["creado_en", "pk"]
+
+    def __str__(self):
+        return f"{self.vendedor} · {self.valor}"
+
+
+class AbonoDia(models.Model):
+    """Qué parte de una entrega parcial cubre cada cuenta del día."""
+
+    abono = models.ForeignKey(Abono, on_delete=models.CASCADE, related_name="partes")
+    cuenta = models.ForeignKey(CuentaDia, on_delete=models.PROTECT, related_name="partes")
+    valor = models.PositiveIntegerField("valor")
+
+    class Meta:
+        verbose_name = "día de la entrega parcial"
+        verbose_name_plural = "días de las entregas parciales"
+
+    def __str__(self):
+        return f"{self.cuenta} · {self.valor}"
 
 
 class Credito(Auditable):
