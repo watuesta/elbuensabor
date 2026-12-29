@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import dateformat, timezone
+from django.utils.formats import date_format
 
 from catalogo.models import Producto
 from core.tests.utils import crear_usuario
@@ -729,6 +730,28 @@ class ConfirmarRecibirTests(BaseEntregas):
         self.client.post(reverse("entrega_recibir"), {"cuentas": cuenta.pk, "medio": EFECTIVO})
         pagina = self.client.get(reverse("entregas"), {"cuenta": cuenta.pk})
         self.assertNotContains(pagina, 'data-confirmar-boton="Sí, recibir"')
+
+
+class HoraDeLosPagosTests(BaseEntregas):
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def test_estado_de_cuenta_lista_los_pagos_de_ganancia_con_hora(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        url = reverse("entregas_estado", args=[self.carlos.pk])
+        self.assertContains(self.client.get(url), "Todavía no se le ha pagado.")
+        self.client.post(reverse("entrega_recibir"), {"cuentas": cuenta.pk, "medio": EFECTIVO})
+        pagina = self.client.get(url)
+        pago, = pagina.context["estado_pagos"]
+        self.assertContains(pagina, "En la entrega del")
+        self.assertContains(pagina, date_format(timezone.localtime(pago.creado_en), "g:i a"))
+
+    def test_credito_cobrado_muestra_la_hora(self):
+        cuenta, _ = self.despachar(self.carlos, [(self.paquete, 10)])
+        credito = entregas.agregar_credito(cuenta, self.cliente, 2000, cuenta.fecha, "", self.gestion, cobrado_con=EFECTIVO)
+        credito.refresh_from_db()
+        hora = date_format(timezone.localtime(credito.pagado_en), "g:i a")
+        self.assertContains(self.client.get(reverse("entregas"), {"cuenta": cuenta.pk}), f"a las {hora}")
 
 
 class BotonRegistrarPagoTests(BaseEntregas):

@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Prefetch, Sum
+from django.db.models import Prefetch, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -422,7 +422,14 @@ def estado_de_cuenta(vendedor, hoy):
     )
     for credito in creditos:
         credito.url = url_entregas(fecha=credito.cuenta.despacho.fecha, pestana="dia", cuenta=credito.cuenta_id)
+    # Lo de una entrega reabierta no cuenta hasta que se reciba otra vez (como en el saldo).
+    pagos = (
+        vendedor.comisiones.filter(tipo=ComisionMovimiento.Tipo.PAGADA, valor__gt=0)
+        .filter(Q(cuenta__isnull=True) | Q(cuenta__estado=CuentaDia.Estado.RECIBIDA))
+        .select_related("creado_por", "cuenta__despacho").order_by("-creado_en", "-pk")[:10]
+    )
     return {
+        "estado_pagos": pagos,
         "estado_dias": dias,
         "estado_por_recibir": sum(c.despachado for c in sin_recibir),
         "estado_n_por_recibir": len(sin_recibir),

@@ -4,6 +4,7 @@ from django import template
 from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.templatetags.static import static
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
@@ -27,6 +28,17 @@ def cantidad(valor):
 @register.filter
 def porcentaje(valor):
     return formato_porcentaje(valor)
+
+
+@register.filter
+def hora_registro(momento, fecha):
+    """La hora en que se registró un pago. Si se anotó otro día distinto al del pago, lo dice, para que la
+    hora no engañe: «registrado el 28 dic, 3:45 p.m.»."""
+    if not momento:
+        return ""
+    momento = timezone.localtime(momento)
+    hora = date_format(momento, "g:i a")
+    return hora if momento.date() == fecha else f"registrado el {date_format(momento, 'j b')}, {hora}"
 
 
 @register.simple_tag
