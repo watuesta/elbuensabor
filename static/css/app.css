@@ -119,7 +119,7 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
   padding: 0 40px; background: var(--superficie); border-bottom: 1px solid var(--borde);
 }
 /* Con el menú de usuario abierto, la barra pasa por encima de los avisos para que no tapen «Cerrar sesión». */
-.barra:has(.usuario__boton[aria-expanded="true"]) { z-index: 210; }
+.barra:has(.usuario[open]) { z-index: 210; }
 .barra__menu, .barra__titulo { display: none; }
 
 .ruta { flex: 1 1 0; min-width: 0; }
@@ -136,11 +136,12 @@ html[data-menu-plegados~="finanzas"] .nav__grupo--finanzas .nav__items-dentro { 
 .usuario { position: relative; flex: none; }
 .usuario__boton {
   display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 8px;
-  border: none; border-radius: var(--radio); background: none; font: inherit; text-align: left; color: var(--texto); cursor: pointer;
+  border: none; border-radius: var(--radio); background: none; font: inherit; text-align: left; color: var(--texto); cursor: pointer; list-style: none;
 }
-.usuario__boton:hover, .usuario__boton[aria-expanded="true"] { background: var(--fondo); }
+.usuario__boton::-webkit-details-marker { display: none; }
+.usuario__boton:hover, .usuario[open] > .usuario__boton { background: var(--fondo); }
 .usuario__boton > .icono { width: 16px; height: 16px; color: var(--texto-suave); transition: transform .2s ease; }
-.usuario__boton[aria-expanded="true"] > .icono { transform: rotate(180deg); }
+.usuario[open] > .usuario__boton > .icono { transform: rotate(180deg); }
 .usuario__avatar { width: 40px; height: 40px; background: var(--vinotinto); color: var(--crema); }
 .usuario__datos { display: flex; flex-direction: column; max-width: 220px; min-width: 0; }
 .usuario__nombre, .usuario__rol { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -959,7 +960,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   }
   .ruta, .usuario__datos, .usuario__boton > .icono { display: none; }
   .usuario__boton { justify-content: center; width: 48px; padding: 0; }
-  .usuario__boton:hover, .usuario__boton[aria-expanded="true"] { background: rgba(246, 227, 180, .12); }
+  .usuario__boton:hover, .usuario[open] > .usuario__boton { background: rgba(246, 227, 180, .12); }
   .usuario__avatar { width: 44px; height: 44px; background: var(--crema); color: var(--vinotinto); }
 
   .velo {

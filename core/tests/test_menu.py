@@ -75,3 +75,11 @@ class BarraSuperiorTests(TestCase):
                 self.assertContains(pagina, 'class="usuario__boton"', count=1)
                 self.assertContains(pagina, f'action="{reverse("logout")}"', count=1)
                 self.assertContains(pagina, ">PI</span>")
+
+    def test_el_menu_de_usuario_abre_sin_javascript(self):
+        self.client.force_login(crear_usuario(R.INFO))
+        html = self.client.get(reverse("calendario")).content.decode()
+        menu = re.search(r'<details class="usuario".*?</details>', html, re.S).group(0)
+        self.assertIn("<summary", menu)
+        self.assertIn(f'action="{reverse("logout")}"', menu)
+        self.assertNotIn("x-cloak", menu)
