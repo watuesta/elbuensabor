@@ -120,8 +120,9 @@ class Usuario(ConCodigo, AbstractUser):
     @property
     def iniciales(self):
         """Primera letra de las dos primeras palabras del nombre: «William Atuesta» -> WA."""
-        letras = "".join(p[0] for p in self.nombre.split()[:2]).upper()
-        return letras or self.documento[:1]
+        # Un guion o un paréntesis suelto no es una inicial: «Pedro - Domicilios» -> PD.
+        letras = [p[0] for p in self.nombre.split() if p[0].isalnum()]
+        return "".join(letras[:2]).upper() or self.documento[:1]
 
     @property
     def firma(self):

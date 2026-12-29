@@ -171,7 +171,7 @@ más). El zoom con dos dedos sigue disponible.
 - En el rail de tablet no hay títulos: los grupos se ven completos.
 - **Barra superior**, fija en todas las vistas con sesión: a la izquierda la ruta (casita que lleva
   al inicio del rol › grupo › vista, y el registro en las páginas de detalle) y a la derecha el
-  usuario, con sus iniciales (las de las dos primeras palabras del nombre: William Atuesta → WA),
+  usuario, con sus iniciales (las de las dos primeras palabras del nombre, sin contar guiones ni paréntesis: William Atuesta → WA),
   nombre y rol. Su desplegable tiene **Cerrar sesión**. En el celular la barra muestra el botón del
   menú, el título de la vista y las iniciales.
 

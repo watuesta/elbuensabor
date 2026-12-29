@@ -19,7 +19,8 @@ class UsuarioTests(TestCase):
         self.assertFalse(usuario.has_usable_password())
 
     def test_iniciales(self):
-        casos = {"William Atuesta": "WA", "Juan Carlos Pérez": "JC", "  ana   gómez ": "AG", "Will": "W", "": "1", "   ": "1"}
+        casos = {"William Atuesta": "WA", "Juan Carlos Pérez": "JC", "  ana   gómez ": "AG", "Will": "W", "": "1", "   ": "1",
+                 "Pedro - Domicilios": "PD", "Ana (reparto)": "A", "-": "1"}
         for nombre, iniciales in casos.items():
             with self.subTest(nombre=nombre):
                 self.assertEqual(Usuario(nombre=nombre, documento="1234567").iniciales, iniciales)
