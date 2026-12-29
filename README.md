@@ -274,12 +274,16 @@ Plata que entra o sale y **no** es venta, compra, nómina ni gasto. **El capital
 | Tipo | Dinero | Afecta la ganancia |
 |---|---|---|
 | Aporte y retiro del dueño | Entra / sale | No |
-| Inversión y ahorro | Sale y vuelve | Solo el rendimiento y la pérdida |
+| Inversión | Sale y vuelve | Solo el rendimiento y la pérdida |
+| Ahorro | Se guarda en un bolsillo y se puede sacar | No |
 | Préstamo recibido | Entra y se paga | Solo el interés pagado (resta) |
 | Préstamo otorgado (empleado o tercero) | Sale y vuelve | Interés cobrado (suma) y pérdida si no vuelve |
 
-- **Inversión y ahorro:** cada devolución recupera primero el capital; el excedente es rendimiento, en la fecha en
+- **Inversión:** cada devolución recupera primero el capital; el excedente es rendimiento, en la fecha en
   que se recibe. Ejemplo: salen $5.000.000 y vuelven $5.050.000: rendimiento $50.000. Se cierran a mano.
+- **Ahorro:** es un bolsillo. Se le **agrega** plata y se le **saca**; el total es el valor inicial más lo agregado
+  menos lo sacado, y ningún día puede quedar en negativo (tampoco al corregir o eliminar un registro). No tiene
+  estado, no se cierra, no rinde ni genera pérdida. Si llega a dar intereses, se registran como aporte del dueño.
 - **Cerrar:** el capital que no volvió es **pérdida en la fecha del cierre** (con motivo). Lo que llegue después es
   «pérdida recuperada» en la fecha en que llega; el mes del cierre no cambia. «Deshacer cierre» corrige un error y
   no se puede si ya hay pagos posteriores.
@@ -649,7 +653,7 @@ Pantalla de inicio de Admin y Super admin (`tablero/kpis.py`). Se refresca sola 
 - **Ventas por día** del mes (o de la semana) con hoy resaltado, festivos y promedio diario.
 - **En números:** utilidad estimada (ver [Cifras del Resumen](#cifras-del-resumen)). Compras, nómina y gastos salen
   de Finanzas; los rendimientos, pérdidas e intereses, de Movimientos de caja y solo se listan si hay.
-- **Plata por fuera y deudas** (a hoy): invertido, ahorrado y prestado sin volver, y lo que el negocio debe.
+- **Plata por fuera y deudas** (a hoy): invertido y prestado sin volver, lo ahorrado y lo que el negocio debe.
 - **Ventas por vendedor**, **qué se vende** (Arepas vs Masa, devoluciones y los 3 productos más vendidos en pesos),
   **para atender** (cada alerta lleva a donde se resuelve; incluye las cuotas de préstamos por pagar o cobrar
   vencidas o que vencen en 3 días o menos, con su capital e interés) y **próximos pedidos** con festivos.
@@ -692,8 +696,10 @@ Eliminar es borrado lógico y cada registro guarda su historial.
 Vista propia en Finanzas (`/movimientos-caja/`, reglas en `finanzas/caja.py`).
 
 - **Lista** del mes con filtros por tipo, estado, persona o destino y fechas (desde/hasta). «Abierto» muestra
-  todas las fechas. Arriba, lo que está por fuera y lo que se debe.
-- **Detalle** de cada movimiento: calendario de cuotas, devoluciones o abonos, cerrar y deshacer el cierre.
+  todas las fechas, igual que el tipo «Ahorro», y cada ahorro muestra su total. Arriba, lo que está por
+  fuera, lo ahorrado y lo que se debe.
+- **Detalle** de cada movimiento: calendario de cuotas, devoluciones o abonos, cerrar y deshacer el cierre. En un ahorro: total,
+  agregar, sacar y los registros con el total que quedó después de cada uno.
 - El capital, el rendimiento o interés y lo recuperado de cada abono se guardan separados, con historial.
 
 ## Estructura

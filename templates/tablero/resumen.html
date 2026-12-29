@@ -231,7 +231,7 @@
       </div>
       <dl class="numeros">
         <div><dt>Invertido sin volver</dt><dd class="dinero dinero--linea">{{ caja.invertido|cop }}</dd></div>
-        <div><dt>Ahorrado sin volver</dt><dd class="dinero dinero--linea">{{ caja.ahorrado|cop }}</dd></div>
+        <div><dt><a class="enlace" href="{% url 'movimientos_caja' %}?tipo=AHORRO">Ahorrado</a></dt><dd class="dinero dinero--linea">{{ caja.ahorrado|cop }}</dd></div>
         <div><dt>Prestado sin volver</dt><dd class="dinero dinero--linea">{{ caja.prestado|cop }}</dd></div>
         <div><dt>El negocio debe</dt><dd class="dinero dinero--linea">{{ caja.debe|cop }}</dd></div>
       </dl>

@@ -212,7 +212,7 @@ class MovimientoCaja(Movimiento):
         ABIERTO = "ABIERTO", "Abierto"
         CERRADO = "CERRADO", "Cerrado"
 
-    COLOCACIONES = (Tipo.INVERSION, Tipo.AHORRO)  # salen y vuelven, con rendimiento
+    COLOCACIONES = (Tipo.INVERSION,)  # salen y vuelven, con rendimiento
     PRESTAMOS = (Tipo.PRESTAMO_RECIBIDO, Tipo.PRESTAMO_OTORGADO)
     CON_ESTADO = (*COLOCACIONES, *PRESTAMOS)
     ENTRADAS = (Tipo.APORTE, Tipo.PRESTAMO_RECIBIDO)
@@ -268,6 +268,11 @@ class MovimientoCaja(Movimiento):
         return self.tipo in self.COLOCACIONES
 
     @property
+    def es_ahorro(self):
+        """Un bolsillo: se le agrega y se le saca. No rinde, no se cierra y nunca cambia la ganancia."""
+        return self.tipo == self.Tipo.AHORRO
+
+    @property
     def tiene_estado(self):
         return self.tipo in self.CON_ESTADO
 
@@ -281,10 +286,11 @@ class MovimientoCaja(Movimiento):
 
 
 class AbonoCaja(Auditable):
-    """Una devolución (inversión, ahorro) o un abono (préstamo), separada en capital, extra y recuperado.
+    """Una devolución (inversión), un abono (préstamo) o un registro de un ahorro.
 
-    `extra` es rendimiento o interés según el tipo del movimiento. `recuperado` es lo que llega después
-    de haberlo cerrado como pérdida.
+    Se separa en capital, extra y recuperado: `extra` es rendimiento o interés según el tipo del movimiento y
+    `recuperado` es lo que llega después de haberlo cerrado como pérdida. En un ahorro, `agregado` es lo que
+    entra al bolsillo y `capital` lo que se saca.
     """
 
     movimiento = models.ForeignKey(MovimientoCaja, on_delete=models.PROTECT, related_name="abonos")
@@ -293,6 +299,7 @@ class AbonoCaja(Auditable):
     capital = models.PositiveIntegerField("capital", default=0)
     extra = models.PositiveIntegerField("rendimiento o interés", default=0)
     recuperado = models.PositiveIntegerField("pérdida recuperada", default=0)
+    agregado = models.PositiveIntegerField("agregado al ahorro", default=0)
     tras_cierre = models.BooleanField("recibido después del cierre", default=False)
     # Si salió de un pago de nómina: solo se cambia desde allí (y no tiene medio).
     pago_nomina = models.ForeignKey(PagoNomina, on_delete=models.PROTECT, null=True, blank=True, related_name="abonos")
@@ -316,4 +323,4 @@ class AbonoCaja(Auditable):
 
     @property
     def total(self):
-        return self.capital + self.extra + self.recuperado
+        return self.capital + self.extra + self.recuperado + self.agregado
