@@ -19,15 +19,17 @@
 {# En vivo: se refresca cada 30 s (y al volver a la pestaña), salvo con un popup abierto o escribiendo. #}
 <div id="trabajo" class="zona-en-vivo" hx-get="{{ request.get_full_path }}" hx-trigger="every 30s [puedeRefrescar()], visibilitychange[!document.hidden && puedeRefrescar()] from:document" hx-headers='{"X-En-Vivo": "1"}' data-en-vivo hx-select="#trabajo" hx-target="this" hx-swap="outerHTML" hx-disinherit="*" hx-select-oob="#en-vivo">
   <div class="kpis kpis--reparto">
-    <div class="kpi"><span class="kpi__etiqueta">PEDIDOS EN REPARTO</span><span class="kpi__valor dinero dinero--tarjeta">{{ despachos|length }}</span></div>
-    <div class="kpi kpi--destacado"><span class="kpi__etiqueta">TOTAL DESPACHADO {% if es_hoy %}HOY{% else %}{{ fecha|date:"j M"|upper }}{% endif %}</span><span class="kpi__valor dinero dinero--tarjeta">{{ total_dia|cop }}</span></div>
+    <div class="kpi"><span class="kpi__etiqueta">{% icono "despachos" %}PEDIDOS DESPACHADOS</span><span class="kpi__valor dinero dinero--tarjeta">{{ despachos|length }}</span></div>
+    <div class="kpi kpi--entregadas"><span class="kpi__etiqueta">{% icono "check" %}CUENTAS ENTREGADAS</span><span class="kpi__valor dinero dinero--tarjeta">{{ n_entregadas }}</span></div>
+    <div class="kpi"><span class="kpi__etiqueta">{% icono "entregas" %}POR RECIBIR CUENTAS</span><span class="kpi__valor dinero dinero--tarjeta">{{ n_por_recibir }}</span></div>
+    <div class="kpi kpi--destacado"><span class="kpi__etiqueta">{% icono "nomina" %}TOTAL DESPACHADO {% if es_hoy %}HOY{% else %}{{ fecha|date:"j M"|upper }}{% endif %}</span><span class="kpi__valor dinero dinero--tarjeta">{{ total_dia|cop }}</span></div>
   </div>
 
   {% if despachos %}
     <div class="repartos">
       {% for despacho in despachos %}
         {% with items=despacho.items.all %}
-        <article class="reparto">
+        <article class="reparto{% if despacho.cuenta_recibida %} reparto--entregado{% endif %}">
           <header class="reparto__cabeza">
             <span class="avatar avatar--grande" aria-hidden="true">{{ despacho.empleado.iniciales }}</span>
             <div class="reparto__quien">
@@ -72,7 +74,7 @@
             {% endif %}
           </div>
           {% endif %}
-          <footer class="reparto__total"><span>TOTAL ENTREGADO</span><b class="dinero dinero--tarjeta">{{ despacho.total|cop }}</b></footer>
+          <footer class="reparto__total"><span>TOTAL DESPACHADO</span><b class="dinero dinero--tarjeta">{{ despacho.total|cop }}</b></footer>
         </article>
         {% endwith %}
       {% endfor %}

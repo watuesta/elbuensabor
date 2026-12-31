@@ -670,7 +670,16 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 }
 
 /* En reparto */
-.kpis--reparto .kpi { flex: 0 1 372px; padding: 18px 20px; }
+.kpis--reparto { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1500px; }
+.kpis--reparto .kpi { padding: 18px 20px; }
+.kpis--reparto .kpi__etiqueta { display: flex; align-items: center; gap: 8px; }
+.kpis--reparto .kpi__etiqueta .icono { flex: none; width: 20px; height: 20px; }
+/* Verde: cuentas ya entregadas, en el KPI y en el total de sus tarjetas. */
+.kpi--entregadas { background: var(--exito); border-color: var(--exito); }
+.kpis--reparto .kpi--entregadas :is(.kpi__etiqueta, .kpi__valor) { color: #fff; }
+@media (max-width: 899px) {
+  .kpis--reparto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .repartos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 20px; align-items: start; }
 .reparto { background: #fff; border: 1px solid var(--borde); border-radius: 16px; overflow: hidden; }
 .reparto__cabeza { display: flex; align-items: flex-start; gap: 12px; padding: 18px; border-bottom: 1px solid var(--borde); }
@@ -688,6 +697,9 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 }
 .reparto__total span { font-size: 13px; font-weight: 700; letter-spacing: .06em; }
 .reparto__total b { font-size: 26px; color: #fff; }
+.reparto--entregado { border-color: var(--exito); }
+.reparto--entregado .reparto__total { background: var(--exito); }
+.reparto--entregado .reparto__total span { color: #fff; }
 
 @media (max-width: 1199px) {
   .despachos__fila { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1100,8 +1112,7 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
   .barra-accion__boton { width: 100%; background: var(--dorado); color: var(--vinotinto-900); }
   .despacho-salido__botones { width: 100%; flex-direction: column; }
   .filtros-reparto, .filtros-reparto__empleado, .filtros-reparto .filtro-fecha__campo, .filtros-reparto input[type="date"] { width: 100%; }
-  .kpis--reparto { flex-direction: row; }
-  .kpis--reparto .kpi { flex: 1 1 0; padding: 14px; }
+  .kpis--reparto .kpi { padding: 14px; }
   .repartos { gap: 14px; }
   .modal { padding: 0; align-items: flex-end; }
   .modal__caja { width: 100%; max-height: 92dvh; border-radius: 20px 20px 0 0; }

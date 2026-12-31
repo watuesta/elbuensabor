@@ -394,6 +394,54 @@ class CuentasEntregadasTests(TestCase):
         self.assertNotContains(despachos, editar)
 
 
+class KpisEnRepartoTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.gestion = crear_usuario(R.GESTION)
+        producto = crear_producto(cls.gestion)
+        cls.despachos = {}
+        for nombre in ("Ana", "Beto", "Zoe"):
+            empleado = crear_empleado(cls.gestion, nombre=nombre)
+            item = servicios.agregar_item(empleado, timezone.localdate(), producto, Decimal("10"), cls.gestion)
+            servicios.despachar(item.despacho, cls.gestion)
+            cls.despachos[nombre] = item.despacho
+
+    def setUp(self):
+        self.client.force_login(self.gestion)
+
+    def recibir(self, nombre):
+        from operacion import entregas
+
+        return entregas.recibir_cuentas([self.despachos[nombre].cuenta], "ACUMULAR", 20000, "EFECTIVO", self.gestion)
+
+    def ver(self, **datos):
+        contexto = self.client.get(reverse("en_reparto"), datos).context
+        orden = [d.empleado.primer_nombre for d in contexto["despachos"]]
+        return orden, contexto["n_entregadas"], contexto["n_por_recibir"]
+
+    def test_sin_recibir_todas_estan_por_recibir(self):
+        self.assertEqual(self.ver(), (["Ana", "Beto", "Zoe"], 0, 3))
+
+    def test_las_entregadas_salen_primero_y_se_cuentan(self):
+        self.recibir("Zoe")
+        self.assertEqual(self.ver(), (["Zoe", "Ana", "Beto"], 1, 2))
+        self.assertContains(self.client.get(reverse("en_reparto")), "POR RECIBIR CUENTAS")
+
+    def test_una_reabierta_vuelve_a_estar_por_recibir(self):
+        from operacion import entregas
+
+        self.recibir("Zoe")
+        cuenta = self.despachos["Zoe"].cuenta
+        cuenta.refresh_from_db()
+        entregas.reabrir_entrega(cuenta.recepcion, "Corregir", crear_usuario(R.SUPER_ADMIN))
+        self.assertEqual(self.ver(), (["Ana", "Beto", "Zoe"], 0, 3))
+
+    def test_respeta_el_filtro_de_empleado(self):
+        self.recibir("Zoe")
+        self.assertEqual(self.ver(empleado=self.despachos["Zoe"].empleado_id), (["Zoe"], 1, 0))
+        self.assertEqual(self.ver(empleado=self.despachos["Ana"].empleado_id), (["Ana"], 0, 1))
+
+
 class EnRepartoParaInfoTests(TestCase):
     def test_info_ve_en_reparto_sin_el_detalle(self):
         gestion = crear_usuario(R.GESTION)
