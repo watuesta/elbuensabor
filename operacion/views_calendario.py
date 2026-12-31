@@ -12,6 +12,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
@@ -93,7 +94,7 @@ def calendario_vista(request):
     primero = leer_mes(request.GET.get("mes"))
     semanas_qs = calendar.Calendar(firstweekday=0).monthdatescalendar(primero.year, primero.month)
     desde, hasta = semanas_qs[0][0], semanas_qs[-1][-1]
-    base = Pedido.objects.select_related("producto", "cliente", "empleado", "item_despacho", "creado_por")
+    base = Pedido.objects.select_related("producto", "cliente", "empleado", "item_despacho__despacho", "creado_por")
     # Lo cancelado no se ve en la cuadrícula: solo en la lista, con su filtro.
     del_calendario = list(base.filter(fecha_entrega__range=(desde, hasta)).exclude(estado=Pedido.Estado.CANCELADO))
 
@@ -294,11 +295,20 @@ def ver_pedido(request, pk):
 def entregar_pedido(request, pk):
     pedido = get_object_or_404(Pedido.objects.select_related("producto", "cliente"), pk=pk)
     volver = url_calendario(request)
+    # Solo llega desde el popup «cuenta recibida»: el día que el usuario aceptó.
+    dia = leer_fecha(request.POST.get("dia"), None)
     try:
-        item = servicios.entregar_al_empleado(pedido, request.user)
+        item = servicios.entregar_al_empleado(pedido, request.user, dia)
+        fecha = item.despacho.fecha
+        cuando = "de hoy" if fecha == timezone.localdate() else f"del {date_format(fecha, r'l j \d\e F')}"
         messages.success(
-            request, f"Pedido {pedido.codigo} asignado: se sumó a las cuentas de hoy de {item.despacho.empleado}."
+            request, f"Pedido {pedido.codigo} asignado: se sumó a las cuentas {cuando} de {item.despacho.empleado}."
         )
+    except servicios.CuentaDeHoyRecibida as aviso:
+        # El pedido trae el repartidor bloqueado dentro del servicio: se vuelve a leer para el popup.
+        pedido = Pedido.objects.select_related("producto", "cliente", "empleado").get(pk=pedido.pk)
+        contexto = {"pedido": pedido, "dia": aviso.dia, "volver": volver, **permisos_calendario(request.user)}
+        return render_popup(request, "operacion/pedido_cuenta_recibida.html", contexto)
     except servicios.PedidoSinRepartidor:
         contexto = {"pedido": pedido, "volver": volver, **permisos_calendario(request.user)}
         return render_popup(request, "operacion/pedido_sin_repartidor.html", contexto)

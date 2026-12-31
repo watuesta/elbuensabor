@@ -129,8 +129,7 @@ def agregar_item(empleado, fecha, producto, cantidad, usuario, origen=DespachoIt
     exigir_cuenta_sin_recibir(
         despacho,
         usuario,
-        f"La cuenta de hoy de {empleado} ya se recibió en Entregas: el pedido no se puede sumar a sus cuentas de hoy. "
-        "Asígnaselo mañana o cámbialo a otro repartidor."
+        f"La cuenta del {fecha:%d/%m/%Y} de {empleado} se acaba de recibir en Entregas: vuelve a presionar «Asignar»."
         if pedido is not None
         else None,
     )
@@ -291,16 +290,44 @@ class PedidoSinRepartidor(ValidationError):
     """Se intentó entregar un pedido que todavía no tiene repartidor."""
 
 
+class CuentaDeHoyRecibida(ValidationError):
+    """El repartidor ya cerró la cuenta de hoy: hay que confirmar a qué día se suma el pedido."""
+
+    def __init__(self, pedido, dia):
+        super().__init__(
+            f"La cuenta de hoy de {pedido.empleado} ya se recibió: confirma que el pedido {pedido.codigo} "
+            f"se suma a sus cuentas del {dia:%d/%m/%Y}."
+        )
+        self.dia = dia
+
+
+def dia_para_asignar(empleado):
+    """Hoy o, si esa cuenta ya se recibió, el primer día siguiente cuya cuenta no lo esté."""
+    dia = timezone.localdate()
+    recibidos = set(
+        CuentaDia.objects.filter(
+            despacho__empleado=empleado, despacho__fecha__gte=dia, estado=CuentaDia.Estado.RECIBIDA
+        ).values_list("despacho__fecha", flat=True)
+    )
+    while dia in recibidos:
+        dia += timedelta(days=1)
+    return dia
+
+
 def _pedido_bloqueado(pedido):
     # of=("self",): el repartidor puede ser nulo y PostgreSQL no bloquea el lado opcional de una unión.
     return Pedido.objects.select_for_update(of=("self",)).select_related("producto", "empleado").get(pk=pedido.pk)
 
 
 @transaction.atomic
-def entregar_al_empleado(pedido, usuario):
+def entregar_al_empleado(pedido, usuario, dia_confirmado=None):
     """ACTIVO → ENTREGADO: suma el pedido a las cuentas de hoy del empleado.
 
-    Agrega un ítem con origen CALENDARIO al despacho de hoy del empleado (lo crea si no existe),
+    Si la cuenta de hoy ya se recibió, va a las del primer día siguiente sin recibir, pero solo si
+    `dia_confirmado` es ese día: nunca se suma a un día que el usuario no vio. La fecha de entrega
+    del pedido no cambia.
+
+    Agrega un ítem con origen CALENDARIO al despacho de ese día (lo crea si no existe),
     aunque ese despacho ya haya salido. Ej.: Carlos tenía 50 paquetes + 10 kg; con el pedido #1
     (5 kg) quedó con 50 paquetes + 15 kg.
     """
@@ -309,9 +336,15 @@ def entregar_al_empleado(pedido, usuario):
         raise ValidationError(f"El pedido {pedido.codigo} está {pedido.get_estado_display().lower()}: ya no se puede asignar.")
     if pedido.empleado is None:
         raise PedidoSinRepartidor(f"El pedido {pedido.codigo} no tiene repartidor: elige uno antes de asignarlo.")
+    dia = dia_para_asignar(pedido.empleado)
+    if dia != timezone.localdate() and dia != dia_confirmado:
+        raise CuentaDeHoyRecibida(pedido, dia)
+    if dia_confirmado and dia != dia_confirmado:
+        # La cuenta de hoy se reabrió con el popup abierto: ya no es el día que el usuario aceptó.
+        raise ValidationError("Las cuentas del repartidor cambiaron: vuelve a presionar «Asignar».")
     item = agregar_item(
         pedido.empleado,
-        timezone.localdate(),
+        dia,
         pedido.producto,
         pedido.cantidad,
         usuario,

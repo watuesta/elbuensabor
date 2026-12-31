@@ -129,7 +129,7 @@
         <p class="lista-vacia__texto">No hay pedidos {% if estado != "todos" %}{{ estado }} {% endif %}en {{ primero|date:"F"|lower }}.</p>
       {% endif %}
       {% if puede_entregar %}
-        <p class="alerta nota-pedidos">{% icono "en_reparto" %}<span><b>Asignar al repartidor</b> cambia el pedido de ACTIVO a ASIGNADO y lo suma a las cuentas de hoy de ese repartidor. Ej.: Carlos tenía 50 paquetes + 10 kg y con el pedido PE-1001 quedó con 50 paquetes + 15 kg. Si no tiene repartidor, primero hay que elegirlo. Un pedido CANCELADO no se asigna a nadie.</span></p>
+        <p class="alerta nota-pedidos">{% icono "en_reparto" %}<span><b>Asignar al repartidor</b> cambia el pedido de ACTIVO a ASIGNADO y lo suma a las cuentas de hoy de ese repartidor (si ya las cerró, la app pregunta y lo suma a las del día siguiente). Ej.: Carlos tenía 50 paquetes + 10 kg y con el pedido PE-1001 quedó con 50 paquetes + 15 kg. Si no tiene repartidor, primero hay que elegirlo. Un pedido CANCELADO no se asigna a nadie.</span></p>
       {% endif %}
     </section>
   {% endif %}
