@@ -917,7 +917,7 @@ class HallazgosDeRevisionTests(BaseEntregas):
         pedido = Pedido(producto=self.masa, cantidad=Decimal("2"), fecha_entrega=self.hoy, hora_entrega="08:00", cliente=self.cliente, empleado=self.carlos)
         pedido.registrar_autor(self.gestion)
         pedido.save()
-        with self.assertRaisesMessage(ValidationError, "otro repartidor"):
+        with self.assertRaises(servicios.CuentaDeHoyRecibida):
             servicios.entregar_al_empleado(pedido, self.gestion)
         pedido.refresh_from_db()
         self.assertTrue(pedido.activo)

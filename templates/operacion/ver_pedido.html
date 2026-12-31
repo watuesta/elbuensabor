@@ -20,8 +20,8 @@
       <div><dt>ASIGNADO AL REPARTIDOR</dt><dd>{{ pedido.entregado_en|date:"j b Y" }} · {{ pedido.entregado_en|time:"g:i a" }} por {{ pedido.entregado_por }}</dd></div>
     {% endif %}
   </dl>
-  {% if pedido.estado == "ENTREGADO" %}
-    <p class="alerta">Se sumó a las cuentas de {{ pedido.empleado.primer_nombre }} del {{ pedido.entregado_en|date:"j b" }}.</p>
+  {% if pedido.estado == "ENTREGADO" and pedido.item_despacho %}
+    <p class="alerta">Se sumó a las cuentas de {{ pedido.empleado.primer_nombre }} del {{ pedido.item_despacho.despacho.fecha|date:"j b" }}.</p>
   {% endif %}
 {% endblock %}
 {% block modal_pie %}

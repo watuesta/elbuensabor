@@ -380,6 +380,7 @@ CALENDARIO = Guia(
                     Captura("calendario/asignar", "Pedido de la lista con el botón Asignar señalado."),
                 ),
                 Paso("El pedido pasa a **Asignado** y se suma al despacho de **hoy** de ese repartidor."),
+                Paso("Si su cuenta de hoy ya se recibió, la app pregunta si lo sumas a la del día siguiente. La fecha de entrega del pedido no cambia."),
                 Paso("Si no tiene repartidor, la app te pide elegirlo. Guárdalo y vuelve a tocar **Asignar**."),
             ),
             permiso=("calendario", "entregar"),

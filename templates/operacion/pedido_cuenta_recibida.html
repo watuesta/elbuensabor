@@ -1,0 +1,27 @@
+{% extends base_popup %}
+{% load formato %}
+{# Se presionó «Asignar» y el repartidor ya cerró la cuenta de hoy: se confirma a qué día se suma. #}
+{% block modal_titulo %}La cuenta de hoy ya se recibió{% endblock %}
+{% block modal_subtitulo %}Pedido {{ pedido.codigo }} · {{ pedido.fecha_entrega|date:"l j \d\e F"|capfirst }}, {{ pedido.hora_entrega|time:"g:i a" }}{% endblock %}
+{% block modal_cuerpo %}
+  <div class="aviso-popup" role="alert">
+    <span class="confirmacion__icono" aria-hidden="true">{% icono "alerta" %}</span>
+    <div>
+      <p class="confirmacion__texto"><b>¿Sumar el pedido a las cuentas de {{ pedido.empleado.primer_nombre }} del {{ dia|date:"l j \d\e F" }}?</b></p>
+      <p class="confirmacion__texto">{{ pedido.producto.nombre }} · {{ pedido.cantidad|cantidad }} {{ pedido.producto.unidad_corta }} para {{ pedido.cliente.nombre_completo }}. La fecha de entrega del pedido no cambia. Quedará en Despachos de ese día, por despachar.</p>
+    </div>
+  </div>
+{% endblock %}
+{% block modal_pie %}
+  <button type="button" class="boton boton--borde" @click="cerrar()">Cancelar</button>
+  {% if puede_editar %}
+    <a class="boton boton--borde" href="{% url 'pedido_editar' pedido.pk %}?enfocar=empleado&volver={{ volver|urlencode }}"
+       hx-get="{% url 'pedido_editar' pedido.pk %}?enfocar=empleado&volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML">{% icono "persona" %}Elegir otro repartidor</a>
+  {% endif %}
+  <form method="post" action="{% url 'pedido_entregar' pedido.pk %}?volver={{ volver|urlencode }}"
+        hx-post="{% url 'pedido_entregar' pedido.pk %}?volver={{ volver|urlencode }}" hx-target="#modal" hx-swap="innerHTML" hx-disabled-elt="find button">
+    {% csrf_token %}
+    <input type="hidden" name="dia" value="{{ dia|date:'Y-m-d' }}">
+    <button type="submit" class="boton boton--primario">Sí, sumar al {{ dia|date:"j b" }}</button>
+  </form>
+{% endblock %}

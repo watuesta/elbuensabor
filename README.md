@@ -539,7 +539,12 @@ arriba de la página. Las notas fijas y los errores de formulario siguen dentro 
   y asignados; los cancelados solo salen en su filtro **Cancelados**; la página conserva el mes,
   el estado y los filtros de empleado y cliente (`core/paginacion.py`, el mismo componente de Reportes).
 - **Asignar al repartidor:** pasa el pedido de ACTIVO a ASIGNADO y lo suma a las cuentas de **hoy**
-  de ese repartidor (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido).
+  de ese repartidor (un ítem con origen «calendario» en su despacho del día, aunque ya haya salido),
+  sea cual sea la fecha de entrega del pedido.
+  **Si la cuenta de hoy ya se recibió**, un popup pregunta antes de sumarlo a las cuentas del día
+  siguiente (o del primero que no esté recibido); también deja elegir otro repartidor. La fecha de
+  entrega del pedido no cambia. Queda en el despacho de ese día: si todavía no había salido, hay
+  que **Despachar** para que pase a En reparto, Entregas y Reportes.
   Si no tiene repartidor, no se asigna: un popup lo avisa y **«Elegir repartidor»** abre la edición
   en ese campo; después de guardar se vuelve a presionar «Asignar».
   Un pedido CANCELADO no se asigna a nadie y no tiene vuelta atrás.

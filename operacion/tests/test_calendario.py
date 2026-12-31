@@ -5,11 +5,12 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 
 from catalogo.models import Producto
 from core.tests.utils import crear_usuario
 from operacion import servicios
-from operacion.models import Despacho, DespachoItem, Pedido
+from operacion.models import CuentaDia, Despacho, DespachoItem, Pedido
 from personas.models import Cliente
 from usuarios.models import Usuario
 
@@ -517,3 +518,71 @@ class PedidoSinRepartidorTests(BaseCalendario):
         for url in (reverse("calendario") + f"?mes={dia:%Y-%m}", reverse("pedido_ver", args=[pedido.pk]), reverse("pedidos_dia", args=[dia.isoformat()])):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), "Sin repartidor")
+
+
+class CuentaDeHoyRecibidaTests(BaseCalendario):
+    def setUp(self):
+        self.manana = self.hoy + timedelta(days=1)
+        self.cerrar(self.hoy)
+        self.client.force_login(self.gestion)
+
+    def cerrar(self, fecha):
+        """Un despacho de ese día con su cuenta ya recibida."""
+        despacho = Despacho.objects.create(
+            empleado=self.carlos, fecha=fecha, estado=Despacho.Estado.EN_REPARTO, creado_por=self.gestion
+        )
+        CuentaDia.objects.create(despacho=despacho, estado=CuentaDia.Estado.RECIBIDA, creado_por=self.gestion)
+
+    def asignar(self, pedido, **datos):
+        return self.client.post(reverse("pedido_entregar", args=[pedido.pk]), datos, HTTP_HX_REQUEST="true")
+
+    def test_sin_confirmar_pregunta_y_no_cambia_nada(self):
+        pedido = self.pedido(dias=0)
+        respuesta = self.asignar(pedido)
+        self.assertContains(respuesta, "La cuenta de hoy ya se recibió")
+        self.assertContains(respuesta, f'name="dia" value="{self.manana.isoformat()}"')
+        pedido.refresh_from_db()
+        self.assertTrue(pedido.activo)
+        self.assertEqual(Despacho.objects.count(), 1)
+
+    def test_confirmado_se_suma_a_manana_sin_cambiar_la_fecha_de_entrega(self):
+        for dias in (0, 6):  # para hoy y con fecha futura
+            with self.subTest(dias=dias):
+                pedido = self.pedido(dias=dias)
+                respuesta = self.asignar(pedido, dia=self.manana.isoformat())
+                self.assertEqual(respuesta["HX-Redirect"], reverse("calendario"))
+                pedido.refresh_from_db()
+                self.assertEqual(pedido.item_despacho.despacho.fecha, self.manana)
+                self.assertEqual(pedido.fecha_entrega, self.hoy + timedelta(days=dias))
+        self.assertFalse(Despacho.objects.get(fecha=self.hoy).items.exists())
+        self.assertTrue(Despacho.objects.get(fecha=self.manana).abierto)
+
+    def test_si_manana_tambien_esta_recibida_propone_el_dia_siguiente(self):
+        self.cerrar(self.manana)
+        with self.assertRaises(servicios.CuentaDeHoyRecibida) as aviso:
+            servicios.entregar_al_empleado(self.pedido(), self.gestion)
+        self.assertEqual(aviso.exception.dia, self.hoy + timedelta(days=2))
+
+    def test_un_dia_distinto_o_invalido_vuelve_a_preguntar(self):
+        pedido = self.pedido()
+        for dia in (self.hoy.isoformat(), (self.hoy + timedelta(days=5)).isoformat(), "basura"):
+            with self.subTest(dia=dia):
+                self.assertContains(self.asignar(pedido, dia=dia), "La cuenta de hoy ya se recibió")
+        pedido.refresh_from_db()
+        self.assertTrue(pedido.activo)
+
+    def test_lista_y_detalle_muestran_el_dia_de_la_cuenta(self):
+        pedido = self.pedido()
+        servicios.entregar_al_empleado(pedido, self.gestion, self.manana)
+        texto = f"cuentas de Carlos del {date_format(self.manana, 'j b')}"
+        mes = {"mes": pedido.fecha_entrega.strftime("%Y-%m"), "estado": "asignados"}
+        self.assertContains(self.client.get(reverse("calendario"), mes), texto)
+        self.assertContains(self.client.get(reverse("pedido_ver", args=[pedido.pk])), texto)
+
+    def test_si_reabren_la_cuenta_de_hoy_no_se_suma_a_un_dia_sin_confirmar(self):
+        CuentaDia.objects.update(estado=CuentaDia.Estado.EN_PROCESO)
+        pedido = self.pedido()
+        with self.assertRaisesMessage(ValidationError, "cambiaron"):
+            servicios.entregar_al_empleado(pedido, self.gestion, self.manana)
+        pedido.refresh_from_db()
+        self.assertTrue(pedido.activo)
