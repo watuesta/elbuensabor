@@ -280,6 +280,7 @@ EN_REPARTO = Guia(
                         info=Captura("en-reparto/tarjetas-info", "Tarjetas de En reparto con los productos de cada repartidor.", celular=True),
                     ),
                 ),
+                Paso("Arriba ves cuántos pedidos salieron, cuántos ya entregaron cuentas y cuántos faltan por recibir. Los que ya entregaron salen primero, en verde."),
                 Paso("Usa las flechas o la fecha para ver otro día, y el buscador para ver un solo repartidor."),
                 Paso("Toca **Ver detalle** para ver el porcentaje y lo que se le paga.", permiso=("despachos", "ver")),
             ),
