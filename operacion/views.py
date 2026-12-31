@@ -327,6 +327,9 @@ def en_reparto(request):
         despacho.creditos = list(cuenta.creditos.all()) if cuenta else []
         despacho.total_creditos = sum(c.valor for c in despacho.creditos)
         despacho.total_cobrados = sum(c.valor for c in despacho.creditos if c.pagado)
+    # Primero los que ya entregaron cuentas; el orden es estable, así que dentro de cada grupo siguen por nombre.
+    lista.sort(key=lambda d: d.cuenta_recibida is None)
+    n_entregadas = sum(1 for d in lista if d.cuenta_recibida)
     return render(
         request,
         "operacion/en_reparto.html",
@@ -335,6 +338,8 @@ def en_reparto(request):
             "es_hoy": fecha == timezone.localdate(),
             "empleado": empleado,
             "despachos": lista,
+            "n_entregadas": n_entregadas,
+            "n_por_recibir": len(lista) - n_entregadas,
             "total_dia": sum(d.total for d in lista),
             "puede_editar": puede(request.user, "despachos", "editar"),
             "puede_ver_detalle": puede(request.user, "despachos", "ver"),

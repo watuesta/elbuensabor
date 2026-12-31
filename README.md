@@ -497,6 +497,9 @@ arriba de la página. Las notas fijas y los errores de formulario siguen dentro 
   decide la comisión.
 - **En reparto** muestra lo que cada empleado tiene en la calle, sin el porcentaje de comisión.
   Se navega por días como Entregas (‹ fecha › Hoy) y conserva el filtro de empleado.
+  Arriba muestra los pedidos despachados (uno por repartidor y día), cuántos ya entregaron cuentas,
+  cuántos faltan por recibir (incluye las entregas parciales y reabiertas) y el total despachado en pesos.
+  Las tarjetas con las cuentas ya entregadas van en verde (como su indicador) y salen primero; dentro de cada grupo, por nombre.
 - **Cuentas entregadas:** cuando la cuenta del día se recibe en Entregas, el despacho muestra
   «Cuentas entregadas» (en En reparto, en Despachos y en el detalle) y ya no ofrece «Editar
   despacho»; el servidor también lo rechaza. Para venderle algo más a ese repartidor se usa **Ventas**.
