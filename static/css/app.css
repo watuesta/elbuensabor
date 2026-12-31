@@ -1229,8 +1229,9 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .pestanas--suaves .pestanas__opcion[aria-current="page"] { background: #fff; color: var(--vinotinto); box-shadow: 0 1px 3px rgba(59, 7, 16, .12); }
 .fichas-cuenta { list-style: none; margin: 0; padding: 0; flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .fichas-cuenta li { min-width: 0; }
+/* El valor y el estado van debajo, a todo el ancho: al lado le quitaban espacio al nombre. */
 .ficha-cuenta {
-  display: flex; align-items: center; gap: 12px; height: 100%; min-height: 80px; padding: 12px 16px;
+  display: flex; flex-wrap: wrap; align-content: space-between; align-items: center; gap: 12px; height: 100%; min-height: 80px; padding: 12px 16px;
   border: 1.5px solid var(--borde-fuerte); border-radius: 14px; background: #fff; text-decoration: none; color: var(--texto);
 }
 .ficha-cuenta:hover { border-color: var(--vinotinto); }
@@ -1242,8 +1243,10 @@ b + .pastilla--apodo-compacto, span + .pastilla--apodo-compacto { margin-left: 6
 .ficha-cuenta__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; font-size: 13px; color: var(--texto-suave); }
 .ficha-cuenta__meta .pastilla--apodo { align-self: center; min-width: 0; }
 .ficha-cuenta__fecha { flex: none; }
-.ficha-cuenta__cifras { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; }
+.ficha-cuenta__cifras { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; white-space: nowrap; }
 .ficha-cuenta__valor { font-size: 17px; font-weight: 700; }
+/* Si no cabe junto al valor, el estado baja y sigue a la derecha. */
+.ficha-cuenta__recibida, .ficha-cuenta__estado { margin-left: auto; }
 .ficha-cuenta__recibida { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--exito); }
 .ficha-cuenta__recibida .icono { width: 15px; height: 15px; }
 .ficha-cuenta__estado { padding: 3px 10px; border-radius: 999px; background: var(--crema); color: var(--vinotinto-900); font-size: 12px; font-weight: 700; }
